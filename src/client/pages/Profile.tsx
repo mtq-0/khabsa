@@ -5,7 +5,8 @@ import { GAMES, isGameId } from '../../shared/games.ts';
 import { rankForLevel, xpForLevel, type PublicUser } from '../../shared/protocol.ts';
 import { api, errorText } from '../lib/api.ts';
 import { useSession } from '../lib/session.ts';
-import { Avatar, Button, EmptyState, Skeleton, toast } from '../components/ui.tsx';
+import { Mascot } from '../art/index.tsx';
+import { Bust, Button, EmptyState, Skeleton, avatarTones, toast } from '../components/ui.tsx';
 
 interface ProfileData {
   user: PublicUser & { favoriteGames: string[]; createdAt: string };
@@ -43,6 +44,7 @@ export default function ProfilePage() {
   const cur = xpForLevel(u.level);
   const next = xpForLevel(u.level + 1);
   const pct = ((u.xp - cur) / (next - cur)) * 100;
+  const tones = avatarTones(u.avatar);
   const winRate = data.stats.games ? Math.round((data.stats.wins / data.stats.games) * 100) : 0;
 
   const relAction = async (fn: () => Promise<unknown>, msg: string) => {
@@ -57,20 +59,22 @@ export default function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <div className="card relative overflow-hidden p-6">
-        <div className="absolute -end-16 -top-16 size-56 rounded-full bg-brand-500/25 blur-3xl" />
-        <div className="relative flex flex-wrap items-center gap-5">
-          <Avatar avatar={u.avatar} url={u.avatarUrl} size={96} ring />
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-4xl">{u.displayName}</h1>
+      <div className="card relative overflow-hidden">
+        <div className="relative flex flex-wrap items-end gap-x-6 gap-y-3 pb-5 sm:pe-6 sm:pb-0">
+          <div className="relative flex h-52 w-full items-end justify-center overflow-hidden sm:w-60" style={{ background: tones.from }}>
+            <span className="absolute -bottom-24 size-64 rounded-full" style={{ background: tones.to }} aria-hidden />
+            <Bust avatar={u.avatar} url={u.avatarUrl} size={190} className="relative" />
+          </div>
+          <div className="min-w-0 flex-1 self-center px-6 sm:px-0">
+            <h1 className="font-display text-5xl leading-tight">{u.displayName}</h1>
             <p className="text-sm text-ink-400" dir="ltr">
               @{u.username}
             </p>
             <p className="mt-2 text-sm">
               {rank.emoji} {rank.name} · المستوى <b>{u.level}</b>
             </p>
-            <div className="mt-2 h-2.5 max-w-xs overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-gradient-to-l from-volt-400 to-brand-500" style={{ width: `${pct}%` }} />
+            <div className="mt-2 h-4 max-w-xs overflow-hidden rounded-full bg-white/10">
+              <div className="h-full rounded-full bg-volt-400" style={{ width: `${pct}%` }} />
             </div>
             <p className="mt-1 text-xs text-ink-400">
               <bdi dir="ltr">{u.xp} / {next} XP</bdi>
@@ -113,15 +117,14 @@ export default function ProfilePage() {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          ['🎮', 'ألعاب', data.stats.games],
-          ['🏆', 'فوز', data.stats.wins],
-          ['😅', 'خسارة', data.stats.losses],
-          ['📈', 'نسبة الفوز', `${winRate}%`],
-        ].map(([e, l, v]) => (
-          <div key={String(l)} className="card p-4 text-center">
-            <p className="text-2xl">{e}</p>
-            <p className="font-display text-3xl">{v}</p>
-            <p className="text-xs text-ink-400">{l}</p>
+          ['#ffc42e', 'ألعاب', data.stats.games],
+          ['#64c36e', 'فوز', data.stats.wins],
+          ['#ff8db4', 'خسارة', data.stats.losses],
+          ['#58bfeb', 'نسبة الفوز', `${winRate}%`],
+        ].map(([bg, l, v]) => (
+          <div key={String(l)} className="rounded-3xl px-5 py-4 text-[#1d1518]" style={{ background: String(bg) }}>
+            <p className="font-display text-5xl leading-none">{v}</p>
+            <p className="font-bold">{l}</p>
           </div>
         ))}
       </div>
@@ -133,7 +136,7 @@ export default function ProfilePage() {
             <ul className="space-y-2 text-sm">
               {data.stats.perGame.map((g) => (
                 <li key={g.game_id} className="flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2">
-                  <span>{isGameId(g.game_id) ? GAMES[g.game_id].emoji : '🎲'}</span>
+                  <Mascot game={isGameId(g.game_id) ? g.game_id : null} className="size-9 shrink-0" />
                   <span className="flex-1 truncate">{isGameId(g.game_id) ? GAMES[g.game_id].name : g.game_id}</span>
                   <span className="text-ink-400">
                     <bdi dir="ltr">{g.wins}/{g.games}</bdi> فوز

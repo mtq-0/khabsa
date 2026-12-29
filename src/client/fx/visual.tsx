@@ -47,7 +47,7 @@ export const vfx = {
   },
 };
 
-const COLORS = ['#8b4dff', '#3ce7ff', '#ff3d9a', '#ffd84d', '#a6ff4d', '#ffffff'];
+const COLORS = ['#e8431f', '#ffc42e', '#ff8db4', '#58bfeb', '#64c36e', '#fff6e3'];
 
 /** Canvas confetti: a few hundred particles, cleans itself up. */
 function Confetti({ power, onDone }: { power: number; onDone: () => void }) {
@@ -87,7 +87,11 @@ function Confetti({ power, onDone }: { power: number; onDone: () => void }) {
         ctx.translate(p.x, p.y);
         ctx.rotate(p.r);
         ctx.fillStyle = p.color;
-        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        if (p.w > 9) {
+          // the dot of خ
+          ctx.rotate(Math.PI / 4);
+          ctx.fillRect(-p.w / 2, -p.w / 2, p.w, p.w);
+        } else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
         ctx.restore();
       }
       if (elapsed < 2600) raf = requestAnimationFrame(frame);
@@ -108,7 +112,7 @@ export function FxLayer() {
       ))}
       <div className="pointer-events-none fixed inset-x-0 top-1/3 z-[71] flex flex-col items-center gap-2" aria-live="polite">
         {floaters.map((f) => (
-          <span key={f.id} className={`fx-float font-display text-5xl drop-shadow-[0_4px_20px_rgb(0_0_0/0.6)] ${f.tone === 'good' ? 'text-lime-400' : 'text-zing-400'}`} data-testid="fx-float" dir="ltr">
+          <span key={f.id} className={`fx-float font-display text-5xl [paint-order:stroke] [-webkit-text-stroke:8px_#1d1518] ${f.tone === 'good' ? 'text-lime-400' : 'text-zing-400'}`} data-testid="fx-float" dir="auto">
             {f.text}
           </span>
         ))}

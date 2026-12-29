@@ -7,6 +7,7 @@ import { useSession } from '../lib/session.ts';
 import { errorText } from '../lib/api.ts';
 import { reconnectSocket } from '../lib/socket.ts';
 import { PAGES } from '../lib/mode.ts';
+import { Mascot } from '../art/index.tsx';
 import { Avatar, Button, cx, Spinner } from './ui.tsx';
 
 export function AvatarPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -18,8 +19,8 @@ export function AvatarPicker({ value, onChange }: { value: string; onChange: (v:
   return (
     <div>
       <div className="mb-3 flex items-center gap-3">
-        <Avatar avatar={value} size={56} />
-        <p className="min-w-0 flex-1 truncate font-bold" data-testid="avatar-name">
+        <Avatar avatar={value} size={76} />
+        <p className="min-w-0 flex-1 font-display text-xl leading-tight" data-testid="avatar-name">
           {parseAvatar(value).name}
         </p>
         <Button type="button" variant="secondary" size="sm" icon={<Shuffle className="size-4" />} onClick={() => onChange(randomAvatar())}>
@@ -36,7 +37,7 @@ export function AvatarPicker({ value, onChange }: { value: string; onChange: (v:
             aria-label={ch}
             title={ch}
             onClick={() => onChange(`${i}-${p}`)}
-            className={cx('aspect-square overflow-hidden rounded-xl transition', i === c ? 'bg-brand-500/40 ring-2 ring-brand-400' : 'bg-white/5 hover:bg-white/10')}
+            className={cx('aspect-square overflow-hidden rounded-xl transition', i === c ? 'bg-[#ffc42e]' : 'bg-white/5 hover:bg-white/10')}
           >
             <img src={characterUrl(i)} alt="" className="size-full" loading="lazy" draggable={false} />
           </button>
@@ -58,7 +59,7 @@ export function AvatarPicker({ value, onChange }: { value: string; onChange: (v:
             aria-label={`لون ${i + 1}`}
             onClick={() => onChange(`${c}-${i}`)}
             className={cx('size-8 rounded-full transition', i === p && 'ring-2 ring-white ring-offset-2 ring-offset-ink-850')}
-            style={{ background: `linear-gradient(135deg, ${pal[0]}, ${pal[1]})` }}
+            style={{ background: `radial-gradient(circle at 50% 112%, ${pal[1]} 58%, ${pal[0]} 59%)` }}
           />
         ))}
       </div>
@@ -128,9 +129,10 @@ export function RequireSession({ children, title = 'قبل ما نبلّش...' }
   if (loading) return <Spinner label="لحظة..." />;
   if (user) return <>{children}</>;
   return (
-    <div className="mx-auto max-w-md py-6">
-      <div className="card p-6">
-        <h2 className="mb-1 font-display text-3xl">{title}</h2>
+    <div className="mx-auto max-w-md pt-24 pb-6">
+      <div className="card relative p-6">
+        <Mascot mood="laugh" className="pointer-events-none absolute -top-[6.6rem] start-4 size-28" />
+        <h2 className="mb-1 font-display text-4xl">{title}</h2>
         <p className="mb-5 text-sm text-ink-300">اختار اسم وشكل وخلّينا نخبّص.</p>
         <GuestForm />
       </div>

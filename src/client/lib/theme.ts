@@ -7,7 +7,7 @@ import { create } from 'zustand';
 
 export type Theme = 'dark' | 'light';
 const KEY = 'khabsa:theme';
-const COLORS: Record<Theme, string> = { dark: '#0c0819', light: '#f5f2ff' };
+const COLORS: Record<Theme, string> = { dark: '#0b2427', light: '#ffefc2' };
 
 function saved(): Theme {
   try {

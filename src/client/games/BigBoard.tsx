@@ -63,7 +63,7 @@ export function BigToggle({ big, onToggle, className }: { big: boolean; onToggle
       aria-label={big ? 'صغّر اللوحة' : 'كبّر اللوحة'}
       title={big ? 'صغّر اللوحة' : 'كبّر اللوحة (ملء الشاشة)'}
       data-testid={big ? 'big-board-close' : 'big-board-open'}
-      className={cx('inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold', big ? 'bg-white/10 hover:bg-white/20' : 'bg-volt-400 text-[#07050f] hover:brightness-110', className)}
+      className={cx('inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold', big ? 'bg-white/10 hover:bg-white/20' : 'bg-volt-400 text-[#1d1518] hover:brightness-110', className)}
     >
       {big ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
       {big ? 'صغّر' : 'كبّر اللوحة'}
@@ -132,7 +132,7 @@ function BigLayout({ onClose, header, side, children }: { onClose: () => void; h
   }, [onClose]);
 
   return (
-    <div className="theme-dark fixed inset-0 z-[90] flex flex-col bg-[#07050f] text-white" style={{ height: '100dvh' }} data-testid="big-board" dir="rtl">
+    <div className="theme-dark fixed inset-0 z-[90] flex flex-col bg-[#071b1e] text-white" style={{ height: '100dvh' }} data-testid="big-board" dir="rtl">
       <div className="flex items-center gap-2 border-b border-white/10 px-3 py-1">
         <div className="min-w-0 flex-1">{header}</div>
         <BigToggle big onToggle={onClose} />

@@ -45,7 +45,7 @@ function Settings() {
     <div className="mx-auto max-w-2xl space-y-5">
       <PageTitle title="حسابي" emoji="⚙️" />
       {u.isGuest && !PAGES && (
-        <div className="card border-volt-400/30 p-5">
+        <div className="card p-5">
           <p className="font-bold">إنت بتلعب كضيف 👤</p>
           <p className="mt-1 text-sm text-ink-300">جلستك محفوظة على هالجهاز. سجّل حساب لتحفظ نقاطك، تضيف أصحاب، وتدخل من أي جهاز.</p>
           <Link to="/register">
@@ -142,7 +142,7 @@ function Settings() {
               return (
                 <button
                   key={id}
-                  className={cx('chip px-3 py-2 text-sm', on && 'border-sun-400 bg-sun-400/15 text-white')}
+                  className={cx('chip px-3 py-2 text-sm', on && 'bg-[#ffc42e]! text-[#1d1518]!')}
                   onClick={() => void patch({ favoriteGames: on ? u.favoriteGames.filter((g) => g !== id) : [...u.favoriteGames, id] }, on ? 'انشالت من المفضلة' : 'انضافت للمفضلة ⭐')}
                   aria-pressed={on}
                 >

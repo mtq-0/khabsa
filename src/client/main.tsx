@@ -7,6 +7,7 @@ import '@fontsource/lalezar/arabic-400.css';
 import '@fontsource/lalezar/latin-400.css';
 import './styles.css';
 import { Layout } from './components/Layout.tsx';
+import { Mascot } from './art/index.tsx';
 import { Button, Spinner } from './components/ui.tsx';
 import { useSession } from './lib/session.ts';
 import { initTheme } from './lib/theme.ts';
@@ -45,7 +46,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
       const chunk = /dynamically imported module|Failed to fetch|Loading chunk/i.test(this.state.error.message);
       return (
         <div className="mx-auto max-w-md py-20 text-center">
-          <p className="text-6xl">🫠</p>
+          <Mascot mood="dizzy" className="mx-auto size-40" />
           <h1 className="mt-4 font-display text-3xl">{chunk ? 'صار تحديث أو انقطع النت' : 'صارت خبصة غير متوقعة'}</h1>
           <p className="mt-2 text-ink-300">{chunk ? 'حدّث الصفحة لتحميل آخر نسخة.' : 'جرّب تحدّث الصفحة. إذا ضلت المشكلة بلّغنا.'}</p>
           <Button className="mt-6" onClick={() => location.reload()}>

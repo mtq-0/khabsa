@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Ban, Check, SkipForward } from 'lucide-react';
 import type { RoomView } from '../../shared/protocol.ts';
+import { Mascot } from '../art/index.tsx';
 import { Button, cx } from '../components/ui.tsx';
 import { PhaseHeader, PlayerTag, useGameAction, useMembers } from '../room/common.tsx';
 
@@ -21,8 +22,8 @@ interface TabooView {
 }
 
 const TEAM = [
-  { name: 'البنفسجي', cls: 'from-brand-500 to-brand-700', dot: 'bg-brand-400' },
-  { name: 'الكهربائي', cls: 'from-volt-500 to-brand-600', dot: 'bg-volt-400' },
+  { name: 'البنفسجي', cls: 'bg-[#6d3f94]', dot: 'bg-[#8f5cc0]' },
+  { name: 'الكهربائي', cls: 'bg-[#1273b8]', dot: 'bg-[#2b9be6]' },
 ];
 
 export function TabooGame({ view }: { view: RoomView }) {
@@ -38,7 +39,7 @@ export function TabooGame({ view }: { view: RoomView }) {
       <PhaseHeader game={{ ...g, round: g.turnNumber, totalRounds: g.totalTurns }} title={g.phase === 'ready' ? 'استعدوا!' : g.phase === 'turn' ? `دور ${TEAM[g.turnTeam].name}` : 'خلص الدور'} total={60} />
       <div className="mb-5 grid grid-cols-2 gap-3">
         {[0, 1].map((t) => (
-          <div key={t} className={cx('theme-dark rounded-2xl bg-gradient-to-br p-3', TEAM[t].cls, g.turnTeam === t ? 'ring-2 ring-white/70' : 'opacity-70')}>
+          <div key={t} className={cx('theme-dark rounded-3xl p-4', TEAM[t].cls, g.turnTeam === t ? 'ring-4 ring-[#ffc42e]' : 'opacity-65')}>
             <p className="text-sm font-bold">الفريق {TEAM[t].name}</p>
             <p className="font-display text-4xl" data-testid={`team-score-${t}`}>
               {g.teamScores[t]}
@@ -73,21 +74,21 @@ export function TabooGame({ view }: { view: RoomView }) {
       {g.phase === 'turn' && (
         <div className="space-y-4">
           {g.card ? (
-            <div className="mx-auto max-w-sm animate-flip overflow-hidden rounded-3xl border border-white/15 bg-ink-800 shadow-glow" data-testid="taboo-card">
-              <div className="theme-dark bg-gradient-to-l from-zing-500 to-brand-600 p-5 text-center">
-                <p className="font-display text-4xl">{g.card.word}</p>
+            <div className="mx-auto max-w-sm animate-flip overflow-hidden rounded-[2rem] bg-[#fff6e3] p-2.5 text-[#1d1518] shadow-[0_7px_0_rgb(0_0_0/0.28)]" data-testid="taboo-card">
+              <div className="theme-dark dots rounded-[1.5rem] bg-[#d93917] p-5 text-center text-[#fff]">
+                <p className="font-display text-5xl">{g.card.word}</p>
               </div>
               <ul className="space-y-1 p-4 text-center">
                 {g.card.forbidden.map((f) => (
-                  <li key={f} className="flex items-center justify-center gap-2 text-lg text-ink-200">
-                    <Ban className="size-4 text-zing-400" /> {f}
+                  <li key={f} className="flex items-center justify-center gap-2 text-xl font-bold text-[#1d1518]">
+                    <Ban className="size-5 text-[#d93917]" /> {f}
                   </li>
                 ))}
               </ul>
             </div>
           ) : (
             <div className="card p-8 text-center">
-              <p className="text-5xl">🤔</p>
+              <Mascot game="taboo" mood="think" className="mx-auto size-28" />
               <p className="mt-2 text-lg">
                 <b>{name(g.explainer)}</b> عم يشرح... خمّنوا بالصوت أو اكتبوا!
               </p>

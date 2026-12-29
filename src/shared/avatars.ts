@@ -1,6 +1,6 @@
 /**
  * Avatar system: an original cartoon character (Arab / Jordanian, drawn in
- * src/shared/characters.ts — names here, same order) on a branded gradient. Encoded as
+ * src/shared/characters.ts — names here, same order) on two flat tones. Encoded as
  * "<characterIndex>-<paletteIndex>" so it is tiny on the wire and easy to validate.
  * Registered users may also upload a profile picture (avatarUrl).
  */
@@ -40,16 +40,16 @@ export const AVATAR_CHARACTERS = [
 ] as const;
 
 export const AVATAR_PALETTES = [
-  ['#7c3aed', '#22d3ee'],
-  ['#a21caf', '#f472b6'],
-  ['#4f46e5', '#38bdf8'],
-  ['#9333ea', '#facc15'],
-  ['#0ea5e9', '#22c55e'],
-  ['#e11d48', '#fb923c'],
-  ['#6d28d9', '#14b8a6'],
-  ['#be185d', '#8b5cf6'],
-  ['#0f766e', '#a3e635'],
-  ['#1d4ed8', '#c084fc'],
+  ['#ffc42e', '#ff9440'],
+  ['#ff8db4', '#e8528a'],
+  ['#58bfeb', '#2784bd'],
+  ['#ff7f5c', '#c93a18'],
+  ['#8fdcc0', '#3fa284'],
+  ['#b58ad8', '#6d3f94'],
+  ['#a5dc6a', '#4f9a35'],
+  ['#ffe3a1', '#e0a63a'],
+  ['#2f8a94', '#12525a'],
+  ['#c9d3e8', '#6f86b8'],
 ] as const;
 
 export type AvatarCode = `${number}-${number}`;

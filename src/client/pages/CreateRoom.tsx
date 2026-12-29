@@ -4,6 +4,7 @@ import { Globe, Lock } from 'lucide-react';
 import { GAME_IDS, GAMES, isGameId, type GameId } from '../../shared/games.ts';
 import { api, errorText, uid } from '../lib/api.ts';
 import { useSession } from '../lib/session.ts';
+import { WORLD } from '../art/index.tsx';
 import { PAGES } from '../lib/mode.ts';
 import { RequireSession } from '../components/GuestGate.tsx';
 import { Button, GameArt, PageTitle, cx } from '../components/ui.tsx';
@@ -49,7 +50,7 @@ function CreateRoomForm() {
         }}
       >
         <section className="card p-5">
-          <h2 className="mb-4 font-bold">اللعبة</h2>
+          <h2 className="mb-4 font-display text-3xl">اللعبة</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {GAME_IDS.map((id) => (
               <button
@@ -57,10 +58,10 @@ function CreateRoomForm() {
                 type="button"
                 onClick={() => setGameId(id)}
                 aria-pressed={gameId === id}
-                className={cx('overflow-hidden rounded-2xl border text-start transition', gameId === id ? 'border-volt-400 shadow-glow-volt' : 'border-white/10 hover:border-white/25')}
+                className={cx('press overflow-hidden rounded-2xl text-start', gameId === id ? 'ring-4 ring-[#ffc42e]' : 'hover:-translate-y-1')}
               >
-                <GameArt gameId={id} className="h-16 [&>span]:text-3xl" />
-                <span className="block truncate px-2 py-2 text-xs font-bold">{GAMES[id].name}</span>
+                <GameArt gameId={id} className="h-24" />
+                <span className="block truncate px-2 py-2 text-center font-display text-lg" style={{ backgroundColor: WORLD[id].deep, color: WORLD[id].ink }}>{GAMES[id].name}</span>
               </button>
             ))}
           </div>
@@ -85,7 +86,7 @@ function CreateRoomForm() {
                   ['public', Globe, 'عامة', 'بتظهر بالغرف العامة'],
                 ] as const
               ).map(([v, Icon, t, d]) => (
-                <button key={v} type="button" onClick={() => setVisibility(v)} aria-pressed={visibility === v} className={cx('rounded-xl border p-3 text-start transition', visibility === v ? 'border-brand-400 bg-brand-500/15' : 'border-white/10')}>
+                <button key={v} type="button" onClick={() => setVisibility(v)} aria-pressed={visibility === v} className={cx('rounded-2xl p-3 text-start transition', visibility === v ? 'bg-ink-600 ring-3 ring-[#ffc42e]' : '')}>
                   <Icon className="mb-1 size-5 text-volt-300" />
                   <span className="block text-sm font-bold">{t}</span>
                   <span className="block text-xs text-ink-400">{d}</span>
@@ -108,7 +109,7 @@ function CreateRoomForm() {
         )}
         {err && <p className="rounded-xl bg-zing-500/15 px-4 py-3 text-sm text-zing-400" role="alert">{err}</p>}
         <Button type="submit" size="lg" className="w-full" loading={busy} data-testid="create-submit">
-          اعمل الغرفة 🚀
+          اعمل الغرفة
         </Button>
       </form>
     </div>

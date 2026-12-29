@@ -69,11 +69,11 @@ function Matchmaking() {
         }
       />
       <div className="scrollbar-thin mb-5 flex gap-2 overflow-x-auto pb-1">
-        <button onClick={() => setGame(null)} className={cx('chip shrink-0 px-4 py-2 text-sm', !game && 'border-brand-400 bg-brand-500/25 text-white')}>
+        <button onClick={() => setGame(null)} className={cx('chip shrink-0 px-4 py-2 text-sm', !game && 'bg-[#ffc42e]! text-[#1d1518]!')}>
           كل الألعاب
         </button>
         {GAME_IDS.map((id) => (
-          <button key={id} onClick={() => setGame(id)} className={cx('chip shrink-0 px-4 py-2 text-sm', game === id && 'border-brand-400 bg-brand-500/25 text-white')}>
+          <button key={id} onClick={() => setGame(id)} className={cx('chip shrink-0 px-4 py-2 text-sm', game === id && 'bg-[#ffc42e]! text-[#1d1518]!')}>
             {GAMES[id].emoji} {GAMES[id].name}
           </button>
         ))}
@@ -100,7 +100,7 @@ function Matchmaking() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((r) => (
             <button key={r.code} onClick={() => nav(`/r/${r.code}`)} className="card flex items-center gap-4 overflow-hidden p-3 text-start transition hover:-translate-y-0.5 hover:shadow-glow">
-              <GameArt gameId={r.gameId} className="size-20 shrink-0 rounded-xl [&>span]:text-4xl" />
+              <GameArt gameId={r.gameId} className="h-24 w-32 shrink-0 rounded-2xl" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{r.name}</p>
                 <p className="text-xs text-ink-300">{GAMES[r.gameId].name}</p>

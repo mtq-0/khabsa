@@ -1,4 +1,5 @@
 import type { RoomView } from '../../shared/protocol.ts';
+import { Mascot } from '../art/index.tsx';
 import { cx } from '../components/ui.tsx';
 import { PhaseHeader, Scoreboard, useGameAction, useMembers } from '../room/common.tsx';
 
@@ -13,7 +14,7 @@ interface QuizView {
   reveal: null | { answers: Record<string, number>; roundPoints: Record<string, number>; firstCorrect: string | null; streaks: Record<string, number> };
 }
 
-const COLORS = ['from-brand-500 to-brand-700', 'from-volt-500 to-sky-700', 'from-zing-500 to-rose-700', 'from-amber-400 to-orange-600'];
+const COLORS = ['bg-[#d93917] [--edge:#8c210a]', 'bg-[#1273b8] [--edge:#0a4a78]', 'bg-[#6d3f94] [--edge:#452363]', 'bg-[#2b7f3a] [--edge:#1a5225]'];
 const LETTERS = ['أ', 'ب', 'ج', 'د'];
 
 export function SpeedQuizGame({ view }: { view: RoomView }) {
@@ -23,7 +24,8 @@ export function SpeedQuizGame({ view }: { view: RoomView }) {
   if (g.phase === 'countdown')
     return (
       <div className="py-16 text-center">
-        <p className="font-display text-6xl text-gradient">استعدوا!</p>
+        <Mascot game="speed-quiz" mood="shock" className="mx-auto size-48" />
+        <p className="font-display text-7xl text-gradient">استعدوا!</p>
         <p className="mt-3 text-ink-300">أول سؤال جاي هلأ... ⚡</p>
       </div>
     );
@@ -34,7 +36,7 @@ export function SpeedQuizGame({ view }: { view: RoomView }) {
     <div>
       <PhaseHeader game={g} title={`سؤال ${g.round}`} subtitle={q.category} total={15} />
       <div className="card mb-3 p-4 text-center sm:mb-5 sm:p-6">
-        <p className="text-xl font-bold leading-snug sm:text-3xl sm:leading-relaxed" data-testid="quiz-question">
+        <p className="font-display text-2xl leading-snug sm:text-4xl" data-testid="quiz-question">
           {q.text}
         </p>
       </div>
@@ -50,7 +52,7 @@ export function SpeedQuizGame({ view }: { view: RoomView }) {
               onClick={() => void act('answer', { choice: i })}
               data-testid={`quiz-option-${i}`}
               className={cx(
-                'theme-dark flex min-h-14 items-center gap-2 rounded-2xl bg-gradient-to-l p-2.5 text-start text-base font-bold leading-snug text-[#fff] transition active:scale-[0.98] sm:min-h-16 sm:gap-3 sm:p-4 sm:text-lg',
+                'theme-dark press flex min-h-16 items-center gap-2 rounded-2xl p-2.5 text-start text-base font-bold leading-snug text-[#fff] shadow-[0_6px_0_var(--edge)] not-disabled:hover:brightness-110 sm:min-h-20 sm:gap-3 sm:p-4 sm:text-xl',
                 COLORS[i],
                 mine && !revealed && 'ring-4 ring-[#fff]',
                 right && 'ring-4 ring-lime-400',
@@ -59,7 +61,7 @@ export function SpeedQuizGame({ view }: { view: RoomView }) {
                 g.me.answer != null && !mine && !revealed && 'opacity-50',
               )}
             >
-              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-black/25 text-sm sm:size-9 sm:rounded-xl sm:text-base">{LETTERS[i]}</span>
+              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[#fff6e3] font-display text-lg text-[#1d1518] sm:size-11 sm:rounded-xl sm:text-base">{LETTERS[i]}</span>
               <span className="min-w-0">{o}</span>
               {right && <span className="ms-auto">✅</span>}
             </button>

@@ -4,7 +4,7 @@ try {
   document.documentElement.setAttribute('data-theme', t);
   document.addEventListener('DOMContentLoaded', function () {
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', t === 'light' ? '#f5f2ff' : '#0c0819');
+    if (m) m.setAttribute('content', t === 'light' ? '#ffefc2' : '#0b2427');
   });
 } catch (e) {
   document.documentElement.setAttribute('data-theme', 'dark');
