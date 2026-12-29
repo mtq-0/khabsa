@@ -206,6 +206,37 @@ test('registered user flow and admin dashboard access control', async ({ browser
   await expect(page.getByText('المستخدمين').first()).toBeVisible();
   await page.goto('/admin/content');
   await expect(page.getByText(/\d+ عنصر/)).toBeVisible();
+
+  // the panel's controls really change things, and survive a reload
+  await page.goto('/admin');
+  const nav = page.getByRole('navigation', { name: 'أقسام الإدارة' });
+  await expect(nav.locator('[aria-current=page]')).toHaveText('نظرة عامة');
+  await nav.getByRole('link', { name: 'الألعاب' }).click();
+  const featured = page.getByRole('switch').nth(1);
+  const was = await featured.getAttribute('aria-checked');
+  await featured.click();
+  await expect(featured).toHaveAttribute('aria-checked', was === 'true' ? 'false' : 'true');
+  await page.reload();
+  await expect(page.getByRole('switch').nth(1)).toHaveAttribute('aria-checked', was === 'true' ? 'false' : 'true');
+  await page.getByRole('switch').nth(1).click();
+
+  await nav.getByRole('link', { name: 'المحتوى' }).click();
+  await page.getByRole('button', { name: 'أسئلة السرعة' }).click();
+  await expect(page.getByRole('button', { name: 'أسئلة السرعة' })).toHaveAttribute('aria-pressed', 'true');
+  const first = page.locator('main li').first();
+  await expect(first).toContainText('✅');
+  await first.getByRole('button', { name: 'وقّف' }).click();
+  await page.getByLabel('الحالة').selectOption('disabled');
+  await page.locator('main li').first().getByRole('button', { name: 'فعّل' }).click();
+  await page.getByRole('button', { name: '+ عنصر' }).click();
+  await expect(page.getByRole('heading', { name: 'عنصر جديد' })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  // phones: every section tab is on screen and an item's text gets a readable width
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/admin/content');
+  for (const link of await nav.getByRole('link').all()) await expect(link).toBeInViewport({ ratio: 1 });
+  expect((await page.locator('main li p').first().boundingBox())!.width).toBeGreaterThan(250);
   await ctx.close();
 
   const other = await player(browser, null);
