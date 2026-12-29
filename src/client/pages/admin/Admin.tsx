@@ -1,46 +1,70 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { NavLink, Route, Routes } from 'react-router';
-import { Download, Upload } from 'lucide-react';
-import { GAMES, isGameId } from '../../../shared/games.ts';
+import { Link, Route, Routes, useLocation } from 'react-router';
+import { Clapperboard, Download, Flag, Gamepad2, Gauge, Images as ImagesIcon, ListChecks, ScrollText, Settings2, Tags, Upload, Users as UsersIcon } from 'lucide-react';
+import { GAMES, isGameId, type GameId } from '../../../shared/games.ts';
 import { api, errorText } from '../../lib/api.ts';
 import { useSession } from '../../lib/session.ts';
-import { Button, EmptyState, Modal, PageTitle, Skeleton, Toggle, cx, toast } from '../../components/ui.tsx';
+import { Avatar, Button, EmptyState, GameArt, Modal, Skeleton, Toggle, cx, toast } from '../../components/ui.tsx';
 import { linesToItems } from '../Packs.tsx';
+import { Mascot, WORLD } from '../../art/index.tsx';
+import type { Mood } from '../../art/kit.tsx';
 import { TmdbNotice } from '../../components/TmdbNotice.tsx';
 
-const KINDS = [
-  ['word', 'كلمات برا السالفة'],
-  ['question-pair', 'أسئلة الأطرش'],
-  ['picture-pair', 'أزواج الصور'],
-  ['most-likely', 'مين غالباً'],
-  ['taboo-card', 'بطاقات ممنوع تحكي'],
-  ['trivia', 'أسئلة السرعة'],
-  ['draw-word', 'كلمات الرسم'],
-] as const;
+const KINDS: readonly (readonly [string, string, GameId])[] = [
+  ['word', 'كلمات برا السالفة', 'outsider-word'],
+  ['question-pair', 'أسئلة الأطرش', 'odd-question'],
+  ['picture-pair', 'أزواج الصور', 'outsider-picture'],
+  ['most-likely', 'مين غالباً', 'most-likely'],
+  ['taboo-card', 'بطاقات ممنوع تحكي', 'taboo'],
+  ['trivia', 'أسئلة السرعة', 'speed-quiz'],
+  ['draw-word', 'كلمات الرسم', 'draw-guess'],
+];
+const STATUS: Record<string, { label: string; dot: string }> = {
+  active: { label: 'فعّال', dot: '#64c36e' },
+  pending: { label: 'بانتظار المراجعة', dot: '#ffc42e' },
+  disabled: { label: 'موقوف', dot: '#ff8db4' },
+};
+const LEVEL: Record<string, string> = { easy: 'سهل', medium: 'متوسط', hard: 'صعب' };
+
+const TABS: { path: string; label: string; hint: string; icon: typeof Gauge; mood: Mood }[] = [
+  { path: '', label: 'نظرة عامة', hint: 'شو صاير بالطنجرة هلأ', icon: Gauge, mood: 'happy' },
+  { path: 'games', label: 'الألعاب', hint: 'مين بيطلع ع الطاولة ومين بيرتاح', icon: Gamepad2, mood: 'laugh' },
+  { path: 'content', label: 'المحتوى', hint: 'الأسئلة والكلمات والبطاقات', icon: ListChecks, mood: 'think' },
+  { path: 'images', label: 'الصور', hint: 'ضيف أزواج جديدة لـ «مين برا الصورة»', icon: ImagesIcon, mood: 'happy' },
+  { path: 'tmdb', label: 'صور TMDB', hint: 'بوسترات الأفلام والمسلسلات', icon: Clapperboard, mood: 'happy' },
+  { path: 'categories', label: 'التصنيفات', hint: 'رتّب المكوّنات', icon: Tags, mood: 'think' },
+  { path: 'reports', label: 'البلاغات', hint: 'مين خرّب الطبخة؟', icon: Flag, mood: 'sly' },
+  { path: 'users', label: 'المستخدمين', hint: 'كل اللي ذاقوا الخبصة', icon: UsersIcon, mood: 'laugh' },
+  { path: 'settings', label: 'الإعدادات', hint: 'مفاتيح اللعبة كلها هون', icon: Settings2, mood: 'think' },
+  { path: 'audit', label: 'السجل', hint: 'مين غيّر شو، وإيمتى', icon: ScrollText, mood: 'sleep' },
+];
 
 export default function AdminPage() {
   const user = useSession((s) => s.user);
+  const section = useLocation().pathname.split('/')[2] ?? '';
   if (!user || user.role !== 'admin') return <EmptyState emoji="⛔" title="هالصفحة للإدارة بس" />;
-  const tabs = [
-    ['', 'نظرة عامة'],
-    ['games', 'الألعاب'],
-    ['content', 'المحتوى'],
-    ['images', 'الصور'],
-    ['tmdb', 'صور TMDB'],
-    ['categories', 'التصنيفات'],
-    ['reports', 'البلاغات'],
-    ['users', 'المستخدمين'],
-    ['settings', 'الإعدادات'],
-    ['audit', 'السجل'],
-  ];
+  const tab = TABS.find((t) => t.path === section) ?? TABS[0];
   return (
     <div>
-      <PageTitle title="لوحة الإدارة" emoji="🛡️" />
-      <nav className="scrollbar-thin mb-5 flex gap-1 overflow-x-auto rounded-2xl bg-white/5 p-1">
-        {tabs.map(([p, l]) => (
-          <NavLink key={p} to={`/admin/${p}`} end className={({ isActive }) => cx('shrink-0 rounded-xl px-4 py-2 text-sm font-semibold', isActive ? 'bg-brand-500 text-white' : 'text-ink-300')}>
-            {l}
-          </NavLink>
+      <header className="dots mb-4 flex items-end gap-3 overflow-hidden rounded-[var(--radius-card)] bg-[#ffc42e] px-5 pt-4 text-[#1d1518] sm:px-7">
+        <div className="min-w-0 flex-1 self-center pb-4">
+          <h1 className="font-display text-4xl leading-none sm:text-5xl">لوحة الإدارة</h1>
+          <p className="mt-2 text-sm font-semibold sm:text-base">{tab.hint}</p>
+        </div>
+        <Mascot mood={tab.mood} className="-mb-2 size-24 shrink-0 sm:size-32" />
+      </header>
+      {/* every section stays on screen: two rows of five on phones, one row on desktop */}
+      <nav className="mb-6 grid grid-cols-5 gap-1 rounded-2xl bg-ink-900 p-1 lg:grid-cols-10" aria-label="أقسام الإدارة">
+        {TABS.map(({ path, label, icon: Icon }) => (
+          <Link
+            key={path}
+            to={`/admin/${path}`}
+            aria-current={tab.path === path ? 'page' : undefined}
+            className={cx('press flex min-w-0 flex-col items-center gap-1 rounded-xl px-0.5 py-2 text-center text-[11px] leading-tight font-semibold sm:text-sm', tab.path === path ? 'bg-brand-500 text-[#fff]' : 'text-ink-300 hover:bg-white/8 hover:text-ink-100')}
+          >
+            <Icon className="size-5" aria-hidden />
+            {label}
+          </Link>
         ))}
       </nav>
       <Routes>
@@ -82,54 +106,98 @@ function Overview() {
   const [d] = useLoad<Record<string, any>>('/api/admin/overview');
   if (!d) return <Skeleton className="h-64" />;
   const max = Math.max(1, ...d.daily.map((x: { matches: number }) => x.matches));
+  const maxGame = Math.max(1, ...d.perGame.map((g: { matches: number }) => g.matches));
+  const count = (kind: string, status: string): number => d.contentByKind.find((c: { kind: string; status: string }) => c.kind === kind && c.status === status)?.n ?? 0;
+  const now: [string, number, string, string][] = [
+    ['أونلاين الآن', d.live.online, '#64c36e', '#1d1518'],
+    ['غرف مفتوحة', d.live.rooms, '#58bfeb', '#1d1518'],
+    ['ألعاب اليوم', d.matchesToday, '#ff9440', '#1d1518'],
+    ['بلاغات مفتوحة', d.reportsOpen, d.reportsOpen ? '#d93917' : '#8fdcc0', d.reportsOpen ? '#fff' : '#1d1518'],
+  ];
+  const totals: [string, number][] = [
+    ['المستخدمين', d.users],
+    ['المسجلين', d.registered],
+    ['جدد هالأسبوع', d.newUsersWeek],
+    ['ألعاب منتهية', d.matches],
+  ];
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {[
-          ['المستخدمين', d.users],
-          ['المسجلين', d.registered],
-          ['جدد هالأسبوع', d.newUsersWeek],
-          ['ألعاب منتهية', d.matches],
-          ['ألعاب اليوم', d.matchesToday],
-          ['أونلاين الآن', d.live.online],
-          ['غرف مفتوحة', d.live.rooms],
-          ['بلاغات مفتوحة', d.reportsOpen],
-        ].map(([l, v]) => (
-          <div key={l} className="card p-4">
-            <p className="text-xs text-ink-400">{l}</p>
-            <p className="font-display text-3xl">{v}</p>
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {now.map(([l, v, bg, ink]) => (
+          <div key={l} className="dots flex flex-col justify-between rounded-[var(--radius-card)] p-4" style={{ backgroundColor: bg, color: ink }}>
+            <p className="text-sm font-bold">{l}</p>
+            <p className="font-display text-6xl leading-none">{v}</p>
           </div>
         ))}
       </div>
-      <div className="card p-5">
-        <p className="mb-3 font-bold">الألعاب آخر 14 يوم</p>
-        <div className="flex h-32 items-end gap-1">
-          {d.daily.map((x: { day: string; matches: number }) => (
-            <div key={x.day} className="flex flex-1 flex-col items-center gap-1" title={`${x.day}: ${x.matches}`}>
-              <div className="w-full rounded-t bg-brand-500" style={{ height: `${(x.matches / max) * 100}%` }} />
-              <span className="text-[9px] text-ink-500">{x.day.slice(5)}</span>
-            </div>
-          ))}
-          {!d.daily.length && <p className="text-sm text-ink-400">ما في بيانات لسا.</p>}
-        </div>
-      </div>
-      <div className="grid gap-5 md:grid-cols-2">
-        <div className="card p-5">
-          <p className="mb-2 font-bold">حسب اللعبة</p>
-          {d.perGame.map((g: { game_id: string; matches: number; avg_players: number }) => (
-            <p key={g.game_id} className="text-sm">
-              {isGameId(g.game_id) ? GAMES[g.game_id].name : g.game_id}: {g.matches} لعبة · {g.avg_players.toFixed(1)} لاعب
-            </p>
-          ))}
-        </div>
-        <div className="card p-5">
-          <p className="mb-2 font-bold">المحتوى</p>
-          {d.contentByKind.map((c: { kind: string; status: string; n: number }) => (
-            <p key={c.kind + c.status} className="text-sm">
-              {c.kind} ({c.status}): {c.n}
-            </p>
-          ))}
-        </div>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-y-3 border-dashed border-ink-700 py-4 lg:grid-cols-4">
+        {totals.map(([l, v]) => (
+          <div key={l} className="flex items-baseline gap-2">
+            <dd className="font-display text-3xl">{v}</dd>
+            <dt className="text-sm text-ink-300">{l}</dt>
+          </div>
+        ))}
+      </dl>
+      <section>
+        <h2 className="mb-3 font-display text-2xl">الألعاب آخر 14 يوم</h2>
+        {d.daily.length ? (
+          <div className="flex h-40 items-end gap-1.5">
+            {d.daily.map((x: { day: string; matches: number }) => (
+              <div key={x.day} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1" title={`${x.day}: ${x.matches}`}>
+                <span className="text-xs font-bold">{x.matches}</span>
+                <div className="min-h-1 w-full max-w-14 rounded-t-lg bg-[#ffc42e]" style={{ height: `${(x.matches / max) * 75}%` }} />
+                <span className="text-[10px] text-ink-400" dir="ltr">{x.day.slice(5)}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="flex items-center gap-3">
+            <Mascot mood="sleep" className="size-16" />
+            <p className="text-ink-300">ما حدا لعب لسا. أول لعبة بتخلص بتطلع هون.</p>
+          </div>
+        )}
+      </section>
+      <div className="grid gap-8 lg:grid-cols-2">
+        {d.perGame.length > 0 && (
+          <section>
+            <h2 className="mb-3 font-display text-2xl">حسب اللعبة</h2>
+            <ul className="space-y-2">
+              {d.perGame.map((g: { game_id: string; matches: number; avg_players: number }) => (
+                <li key={g.game_id} className="flex items-center gap-3">
+                  <Mascot game={isGameId(g.game_id) ? g.game_id : null} className="size-11 shrink-0" />
+                  <div className="min-w-0 flex-1">
+                    <p className="flex justify-between gap-2 text-sm">
+                      <b>{isGameId(g.game_id) ? GAMES[g.game_id].name : g.game_id}</b>
+                      <span className="text-ink-300">
+                        {g.matches} لعبة · {g.avg_players.toFixed(1)} لاعب
+                      </span>
+                    </p>
+                    <div className="mt-1 h-2.5 rounded-full bg-ink-900">
+                      <div className="h-full rounded-full" style={{ width: `${(g.matches / maxGame) * 100}%`, backgroundColor: isGameId(g.game_id) ? WORLD[g.game_id].bg : '#ffc42e' }} />
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <section className={cx(!d.perGame.length && 'lg:col-span-2')}>
+          <h2 className="mb-3 font-display text-2xl">المحتوى</h2>
+          <ul className={cx('grid gap-x-8 gap-y-2', !d.perGame.length && 'lg:grid-cols-2')}>
+            {KINDS.map(([kind, label, game]) => (
+              <li key={kind} className="flex items-center gap-3">
+                <Mascot game={game} className="size-11 shrink-0" />
+                <p className="min-w-0 flex-1 text-sm">
+                  <b className="block">{label}</b>
+                  <span className="text-ink-400">
+                    {[count(kind, 'pending') && `${count(kind, 'pending')} بانتظار المراجعة`, count(kind, 'disabled') && `${count(kind, 'disabled')} موقوف`].filter(Boolean).join(' · ') || 'كله فعّال'}
+                  </span>
+                </p>
+                <span className="font-display text-2xl">{count(kind, 'active')}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     </div>
   );
@@ -141,10 +209,13 @@ function Games() {
   return (
     <div className="grid gap-3 md:grid-cols-2">
       {d.games.map((g) => (
-        <div key={g.id} className="card p-4">
-          <p className="font-bold">{isGameId(g.id) ? `${GAMES[g.id].emoji} ${GAMES[g.id].name}` : g.id}</p>
+        <div key={g.id} className="card flex overflow-hidden">
+          {isGameId(g.id) && <GameArt gameId={g.id} className={cx('w-28 shrink-0 transition sm:w-40', !g.enabled && 'opacity-40 grayscale')} />}
+          <div className="min-w-0 flex-1 p-4">
+          <p className="mb-1 font-display text-2xl leading-tight">{isGameId(g.id) ? GAMES[g.id].name : g.id}</p>
           <Toggle label="مفعّلة" checked={g.enabled} onChange={(v) => run(() => api(`/api/admin/games/${g.id}`, { method: 'PATCH', body: { enabled: v } }), load)} />
           <Toggle label="مميزة بالرئيسية" checked={g.featured} onChange={(v) => run(() => api(`/api/admin/games/${g.id}`, { method: 'PATCH', body: { featured: v } }), load)} />
+          </div>
         </div>
       ))}
     </div>
@@ -193,22 +264,30 @@ function Content() {
 
   return (
     <div className="space-y-4">
-      <div className="card flex flex-wrap gap-2 p-3">
-        <select className="field w-auto py-2" value={kind} onChange={(e) => { setKind(e.target.value); setPage(1); }}>
-          {KINDS.map(([k, l]) => (
-            <option key={k} value={k}>
-              {l}
-            </option>
-          ))}
-        </select>
-        <select className="field w-auto py-2" value={status} onChange={(e) => setStatus(e.target.value)}>
+      <div className="grid grid-cols-4 gap-2 lg:grid-cols-7" role="group" aria-label="نوع المحتوى">
+        {KINDS.map(([k, l, game]) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={kind === k}
+            onClick={() => { setKind(k); setPage(1); }}
+            className={cx('press flex min-w-0 flex-col items-center gap-1 rounded-2xl px-1 pt-2 pb-2.5 text-center text-xs leading-tight font-bold sm:text-sm', kind !== k && 'bg-ink-850 text-ink-200 hover:bg-ink-700')}
+            style={kind === k ? { backgroundColor: WORLD[game].bg, color: WORLD[game].ink } : undefined}
+          >
+            <Mascot game={game} className="size-12 sm:size-14" />
+            {l}
+          </button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <select className="field w-auto flex-1 py-2 sm:flex-none" aria-label="الحالة" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
           <option value="">كل الحالات</option>
           <option value="active">فعّال</option>
           <option value="pending">بانتظار المراجعة</option>
           <option value="disabled">موقوف</option>
         </select>
-        <input className="field w-48 py-2" placeholder="بحث" value={q} onChange={(e) => setQ(e.target.value)} />
-        <div className="ms-auto flex gap-2">
+        <input className="field w-40 flex-1 py-2 sm:max-w-xs" placeholder="بحث" aria-label="بحث" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} />
+        <div className="flex w-full flex-wrap gap-2 md:ms-auto md:w-auto">
           {kind !== 'picture-pair' && (
             <Button size="sm" onClick={() => setEdit({ category: cats[0]?.slug ?? 'general', difficulty: 'medium', json: '{}', status: 'active' })}>
               + عنصر
@@ -234,11 +313,17 @@ function Content() {
           <p className="text-sm text-ink-400">{data.total} عنصر</p>
           <ul className="space-y-1.5">
             {data.items.map((it) => (
-              <li key={it.id} className="card flex flex-wrap items-center gap-2 p-3 text-sm">
-                <span className={cx('chip', it.status === 'active' ? 'text-lime-400' : it.status === 'pending' ? 'text-sun-400' : 'text-zing-400')}>{it.status}</span>
-                <span className="chip">{it.category}</span>
-                <span className="chip">{it.difficulty}</span>
-                <span className="min-w-0 flex-1 truncate">{summarize(kind, it.data)}</span>
+              <li key={it.id} className={cx('card flex flex-col gap-2 p-3 ps-4 text-sm md:flex-row md:items-center', it.status === 'disabled' && 'opacity-70')}>
+                <div className="min-w-0 flex-1">
+                  <p className="text-base leading-snug font-semibold break-words">{summarize(kind, it.data)}</p>
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-ink-300">
+                    <span className="size-2.5 rotate-45 rounded-[2px]" style={{ backgroundColor: STATUS[it.status]?.dot }} aria-hidden />
+                    <span>{STATUS[it.status]?.label ?? it.status}</span>
+                    <span>· {cats.find((c) => c.slug === it.category)?.name ?? it.category}</span>
+                    <span>· {LEVEL[it.difficulty] ?? it.difficulty}</span>
+                  </p>
+                </div>
+                <div className="-ms-3 flex shrink-0 md:ms-0">
                 <Button size="sm" variant="ghost" onClick={() => setEdit({ id: it.id, category: it.category, difficulty: it.difficulty, json: JSON.stringify(it.data, null, 2), status: it.status })}>
                   تعديل
                 </Button>
@@ -248,9 +333,11 @@ function Content() {
                 <Button size="sm" variant="ghost" onClick={() => confirm('حذف نهائي؟') && run(() => api(`/api/admin/content/${it.id}`, { method: 'DELETE' }), load)}>
                   حذف
                 </Button>
+                </div>
               </li>
             ))}
           </ul>
+          {!data.items.length && <EmptyState emoji="🤷" title="ما لقينا إشي" text="جرّب كلمة ثانية أو غيّر الحالة." />}
           <div className="flex justify-center gap-2">
             <Button size="sm" variant="secondary" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
               السابق
@@ -392,18 +479,18 @@ function Images() {
   const Slot = ({ id, set, label }: { id: string | null; set: (v: string) => void; label: string }) => (
     <label className="card flex cursor-pointer flex-col items-center gap-2 p-4 text-center">
       <span className="font-bold">{label}</span>
-      {id ? <img src={`/api/admin/images/${id}`} alt="" className="aspect-[4/3] w-full rounded-xl object-cover" /> : <span className="grid aspect-[4/3] w-full place-items-center rounded-xl border border-dashed border-white/20 text-ink-400">اختار صورة</span>}
+      {id ? <img src={`/api/admin/images/${id}`} alt="" className="aspect-[4/3] w-full rounded-xl object-cover" /> : <span className="grid aspect-[4/3] w-full place-items-center rounded-xl border-3 border-dashed border-ink-600 text-ink-300"><span className="flex flex-col items-center gap-1"><Mascot game="outsider-picture" className="size-20" />اختار صورة</span></span>}
       <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0], set)} />
     </label>
   );
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-300">ارفع صورتين (الأغلبية والبرّا) لتعمل زوج جديد للعبة "مين برا الصورة". الصور بتنعاد معالجتها وبتتخزن بشكل خاص، وما بتوصل للاعبين إلا بروابط مؤقتة.</p>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid max-w-3xl grid-cols-2 gap-3 sm:gap-4">
         <Slot id={a} set={setA} label="صورة الأغلبية (A)" />
         <Slot id={b} set={setB} label="صورة البرّا (B)" />
       </div>
-      <div className="card grid gap-3 p-4 sm:grid-cols-4">
+      <div className="grid max-w-3xl gap-3 sm:grid-cols-2">
         <input className="field" placeholder="وصف A" value={form.labelA} onChange={(e) => setForm({ ...form, labelA: e.target.value })} />
         <input className="field" placeholder="وصف B" value={form.labelB} onChange={(e) => setForm({ ...form, labelB: e.target.value })} />
         <select className="field" value={form.mode} onChange={(e) => setForm({ ...form, mode: e.target.value })}>
@@ -444,7 +531,7 @@ function TmdbPosters() {
   if (!d.configured)
     return (
       <div className="card max-w-2xl space-y-2 p-5 text-sm">
-        <p className="font-bold">TMDB مش مفعّل لسا</p>
+        <p className="font-display text-2xl">TMDB مش مفعّل لسا</p>
         <p className="text-ink-300">١. اعمل حساب ببلاش على themoviedb.org ← Settings ← API ← اطلب مفتاح (Developer).</p>
         <p className="text-ink-300">٢. انسخ <b>API Read Access Token</b> (الطويل اللي بيبلّش بـ eyJ).</p>
         <p className="text-ink-300">٣. بـ Render: khabsa ← Environment ← ضيف <code dir="ltr">TMDB_TOKEN</code> والصق المفتاح ← Save. لا تبعته لحدا.</p>
@@ -544,7 +631,7 @@ function Categories() {
   const [f, setF] = useState({ slug: '', name: '', emoji: '🎲' });
   return (
     <div className="space-y-4">
-      <form className="card flex flex-wrap gap-2 p-3" onSubmit={(e) => { e.preventDefault(); void run(() => api('/api/admin/categories', { body: f }), () => { setF({ slug: '', name: '', emoji: '🎲' }); void load(); }); }}>
+      <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); void run(() => api('/api/admin/categories', { body: f }), () => { setF({ slug: '', name: '', emoji: '🎲' }); void load(); }); }}>
         <input className="field w-32" placeholder="slug" dir="ltr" value={f.slug} onChange={(e) => setF({ ...f, slug: e.target.value })} required pattern="[a-z0-9-]{1,40}" />
         <input className="field w-48" placeholder="الاسم" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required />
         <input className="field w-20" value={f.emoji} onChange={(e) => setF({ ...f, emoji: e.target.value })} />
@@ -558,11 +645,11 @@ function Categories() {
               {c.name} <span className="text-ink-500" dir="ltr">({c.slug})</span>
             </span>
             <span className="chip">{c.items}</span>
-            <button className="text-ink-400" onClick={() => setF({ slug: c.slug, name: c.name, emoji: c.emoji })}>
+            <button className="rounded-lg px-2 py-1 font-semibold text-ink-200 hover:bg-white/8" onClick={() => setF({ slug: c.slug, name: c.name, emoji: c.emoji })}>
               تعديل
             </button>
             {!c.items && (
-              <button className="text-zing-400" onClick={() => run(() => api(`/api/admin/categories/${c.slug}`, { method: 'DELETE' }), load)}>
+              <button className="rounded-lg px-2 py-1 font-semibold text-zing-400 hover:bg-white/8" onClick={() => run(() => api(`/api/admin/categories/${c.slug}`, { method: 'DELETE' }), load)}>
                 حذف
               </button>
             )}
@@ -636,8 +723,9 @@ function Users() {
       <ul className="space-y-1.5">
         {d?.users.map((u) => (
           <li key={u.id} className="card flex flex-wrap items-center gap-2 p-3 text-sm">
-            <span className="flex-1 truncate">
-              <b>{u.displayName}</b> <span className="text-ink-400" dir="ltr">@{u.username}</span> {u.email && <span className="text-ink-500" dir="ltr">{u.email}</span>}
+            <Avatar avatar={u.avatar} url={u.avatarUrl} size={40} name={u.displayName} />
+            <span className="min-w-[60%] flex-1 truncate sm:min-w-0">
+              <b className="text-base">{u.displayName}</b> <span className="text-ink-400" dir="ltr">@{u.username}</span> {u.email && <span className="text-ink-500" dir="ltr">{u.email}</span>}
             </span>
             {u.isGuest && <span className="chip">ضيف</span>}
             {u.role === 'admin' && <span className="chip text-sun-400">أدمن</span>}
@@ -665,8 +753,13 @@ function PlatformSettings() {
   const s = d.settings;
   const save = (body: Record<string, unknown>) => run(() => api('/api/admin/settings', { method: 'PATCH', body }), load);
   return (
-    <div className="card max-w-xl space-y-2 p-5">
+    <div className="grid items-start gap-4 lg:grid-cols-2">
+      <section className="card divide-y divide-ink-700 p-5">
+      <h2 className="pb-2 font-display text-2xl">اللعب</h2>
+      <div className={cx(s.maintenance && 'text-sun-400')}>
       <Toggle label="وضع الصيانة (يمنع إنشاء غرف)" checked={s.maintenance} onChange={(v) => save({ maintenance: v })} />
+      {s.maintenance && <p className="pb-2 text-sm font-semibold">الصيانة شغالة: ما حدا بيقدر يعمل غرفة جديدة هلأ.</p>}
+      </div>
       <Toggle label="السماح بالدخول كضيف" checked={s.guestAccess} onChange={(v) => save({ guestAccess: v })} />
       <Toggle label="السماح بالغرف العامة" checked={s.allowPublicRooms} onChange={(v) => save({ allowPublicRooms: v })} />
       <Toggle label="الشات مفعّل" checked={s.chatEnabled} onChange={(v) => save({ chatEnabled: v })} />
@@ -674,11 +767,14 @@ function PlatformSettings() {
         أقصى عدد لاعبين بالغرفة
         <input type="number" min={2} max={12} className="field w-24 py-2" defaultValue={s.maxRoomCapacity} onBlur={(e) => save({ maxRoomCapacity: Number(e.target.value) })} />
       </label>
-      <label className="block pt-2 text-sm">
-        إعلان بالرئيسية
+      </section>
+      <section className="card space-y-3 p-5">
+      <label className="block">
+        <span className="font-display text-2xl">إعلان بالرئيسية</span>
         <textarea className="field mt-1" maxLength={300} value={ann ?? s.announcement} onChange={(e) => setAnn(e.target.value)} />
       </label>
       <Button onClick={() => save({ announcement: ann ?? s.announcement })}>احفظ الإعلان</Button>
+      </section>
     </div>
   );
 }
@@ -688,7 +784,7 @@ function Audit() {
   return (
     <ul className="space-y-1 text-sm">
       {d?.entries.map((e) => (
-        <li key={e.id} className="card flex flex-wrap gap-2 p-2">
+        <li key={e.id} className="flex flex-wrap items-baseline gap-x-2 border-b-2 border-dashed border-ink-700 px-1 py-2">
           <span className="text-ink-500">{new Date(e.created_at).toLocaleString('ar')}</span>
           <b>{e.actor}</b>
           <span className="font-mono text-volt-300" dir="ltr">
