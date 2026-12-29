@@ -70,7 +70,7 @@ export async function playDrawRound(players: { page: Page; name: string }[], lap
   for (const p of insiders) await p.page.getByRole('button', { name: new RegExp(outsider.name) }).first().click();
   await outsider.page.locator('[data-testid^="vote-"]:not([disabled])').first().click();
 
-  await expect(insiders[0].page.getByText('انكشف! 😱')).toBeVisible({ timeout: 15_000 });
+  await expect(insiders[0].page.getByText('انكشف!', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
   await expect(outsider.page.getByTestId('guess-option').first()).toBeVisible({ timeout: 15_000 });
   await outsider.page.getByTestId('guess-option').filter({ hasText: new RegExp(`^${word}$`) }).click();
   for (const p of players) await expect(p.page.getByTestId('answer-word')).toHaveText(word, { timeout: 15_000 });

@@ -54,9 +54,9 @@ export default function LeaderboardPage() {
       ) : (
         <ol className="space-y-2">
           {entries.map((e) => (
-            <li key={e.user.id} className={cx('card flex items-center gap-3 p-3', e.user.id === me?.id && 'border-volt-400', e.rank <= 3 && 'bg-gradient-to-l from-sun-400/10 to-transparent')}>
-              <span className="w-8 text-center font-display text-2xl">{['🥇', '🥈', '🥉'][e.rank - 1] ?? e.rank}</span>
-              <Avatar avatar={e.user.avatar} url={e.user.avatarUrl} size={40} />
+            <li key={e.user.id} className={cx('card flex items-center gap-3 p-3', e.user.id === me?.id && 'ring-3 ring-[#ffc42e]')}>
+              <span className={cx('grid size-11 shrink-0 place-items-center rounded-xl font-display text-2xl', e.rank <= 3 && 'text-[#1d1518]', ['bg-[#ffc42e]', 'bg-[#d6e4ea]', 'bg-[#e8a56a]'][e.rank - 1])}>{e.rank}</span>
+              <Avatar avatar={e.user.avatar} url={e.user.avatarUrl} size={52} />
               <Link to={`/u/${e.user.username}`} className="min-w-0 flex-1 hover:underline">
                 <p className="truncate font-semibold">{e.user.displayName}</p>
                 <p className="text-xs text-ink-400">

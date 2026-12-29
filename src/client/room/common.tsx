@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { Crown } from 'lucide-react';
 import type { GameViewBase, MemberView, RoomView } from '../../shared/protocol.ts';
-import { Avatar, Countdown, cx } from '../components/ui.tsx';
+import type { GameId } from '../../shared/games.ts';
+import { Mascot, WORLD, type Mood } from '../art/index.tsx';
+import { Avatar, Bust, Countdown, avatarTones, cx } from '../components/ui.tsx';
 import { useRoomContext } from '../lib/room.ts';
 import { toast } from '../components/ui.tsx';
 
@@ -27,17 +29,22 @@ export function PlayerTag({ m, size = 28, sub, highlight }: { m: MemberView | un
   );
 }
 
-/** Title row for a game phase with the shared server-synced countdown. */
+/** Title band of a game phase: flooded with the game's own colour, its mascot reacting, and the server-synced countdown. */
 export function PhaseHeader({ game, title, subtitle, total }: { game: GameViewBase; title: ReactNode; subtitle?: ReactNode; total?: number }) {
   const { clockOffset } = useRoomContext();
+  const w = WORLD[game.gameId];
+  const mood: Mood = game.phase === 'vote' ? 'sly' : /verdict|reveal|results|roundEnd|turnEnd/.test(game.phase) ? 'shock' : /discuss|guess|answer|choose/.test(game.phase) ? 'think' : 'happy';
   return (
-    <div className="mb-4 flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <p className="text-xs font-semibold text-ink-400">
+    <div className="dots relative mb-5 flex min-h-24 items-center gap-3 overflow-hidden rounded-3xl py-3 ps-24 pe-4 sm:min-h-28 sm:ps-32" style={{ backgroundColor: w.bg, color: w.ink }}>
+      <span className="absolute -bottom-3 start-1 sm:start-3" key={game.phaseKey}>
+        <Mascot game={game.gameId} mood={mood} className="size-24 animate-pop sm:size-28" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs font-bold opacity-85">
           الجولة {Math.max(1, game.round)} من {game.totalRounds}
         </p>
-        <h2 className="font-display text-3xl leading-tight sm:text-4xl">{title}</h2>
-        {subtitle && <p className="mt-1 text-sm text-ink-300">{subtitle}</p>}
+        <h2 className="font-display text-3xl leading-tight sm:text-5xl">{title}</h2>
+        {subtitle && <p className="mt-0.5 text-sm font-semibold opacity-85">{subtitle}</p>}
       </div>
       <Countdown deadline={game.deadline} offset={clockOffset} total={game.phaseSeconds || total} />
     </div>
@@ -67,17 +74,26 @@ export function VoteGrid({ candidates, view, voted, onVote, disabledIds = [], co
             disabled={disabled}
             onClick={() => onVote?.(id)}
             data-testid={`vote-${id}`}
+            aria-pressed={voted === id}
             className={cx(
-              'relative flex items-center gap-2 rounded-2xl border p-3 text-start transition',
-              voted === id ? 'border-volt-400 bg-volt-400/15 shadow-glow-volt' : 'border-white/10 bg-white/5',
-              !disabled && 'hover:border-brand-400 active:scale-[0.98]',
-              highlight?.includes(id) && 'border-zing-400 bg-zing-500/15',
-              disabled && voted !== id && 'opacity-60',
+              'press group relative flex flex-col overflow-hidden rounded-2xl bg-ink-700 shadow-[0_5px_0_rgb(0_0_0/0.28)]',
+              voted === id && 'ring-4 ring-[#ffc42e]',
+              highlight?.includes(id) && 'ring-4 ring-zing-500',
+              !disabled && 'hover:-translate-y-1',
+              disabled && voted !== id && 'opacity-60 saturate-50',
             )}
           >
-            {m ? <Avatar avatar={m.avatar} url={m.avatarUrl} size={36} voiceId={m.id} /> : <span className="size-9 rounded-full bg-white/10" />}
-            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{name(id)}</span>
-            {counts && <span className="rounded-lg bg-white/10 px-2 py-0.5 text-sm font-bold tabular-nums">{counts[id] ?? 0}</span>}
+            <span className="relative flex h-24 w-full items-end justify-center overflow-hidden sm:h-28" style={{ background: m ? avatarTones(m.avatar).from : '#31686d' }}>
+              {m && <span className="absolute -bottom-10 size-28 rounded-full" style={{ background: avatarTones(m.avatar).to }} aria-hidden />}
+              {m && <Bust avatar={m.avatar} url={m.avatarUrl} size={92} offline={!m.connected} className={cx('relative transition-transform duration-200', !disabled && 'group-hover:scale-110 group-hover:-rotate-3')} />}
+              {voted === id && (
+                <span className="stamp absolute start-2 top-2 rounded-md bg-[#fff6e3] px-2 py-0.5 font-display text-lg text-[#d93917] ring-3 ring-[#d93917]" aria-hidden>
+                  صوتي
+                </span>
+              )}
+              {counts && <span className="absolute end-2 top-2 rounded-lg bg-[#1d1518] px-2 py-0.5 text-sm font-bold text-[#fff] tabular-nums">{counts[id] ?? 0}</span>}
+            </span>
+            <span className="w-full truncate px-2 py-2 text-center text-sm font-bold">{name(id)}</span>
           </button>
         );
       })}
@@ -92,9 +108,9 @@ export function Scoreboard({ view, scores, teams }: { view: RoomView; scores: Re
     <ol className="space-y-1.5">
       {rows.map(([id, s], i) => (
         <li key={id} className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2">
-          <span className="w-5 text-center text-sm font-bold text-ink-400">{i + 1}</span>
+          <span className="w-6 text-center font-display text-xl text-ink-300">{i + 1}</span>
           <PlayerTag m={byId.get(id)} size={26} />
-          {teams && <span className={cx('size-2.5 rounded-full', teams[id] === 0 ? 'bg-brand-400' : 'bg-volt-400')} />}
+          {teams && <span className={cx('size-2.5 rounded-full', teams[id] === 0 ? 'bg-[#8f5cc0]' : 'bg-[#2b9be6]')} />}
           <span className="ms-auto font-bold tabular-nums text-volt-300">{s}</span>
         </li>
       ))}
@@ -102,12 +118,18 @@ export function Scoreboard({ view, scores, teams }: { view: RoomView; scores: Re
   );
 }
 
-export function SecretCard({ children, tone = 'brand', testId }: { children: ReactNode; tone?: 'brand' | 'zing' | 'volt'; testId?: string }) {
-  const tones = { brand: 'from-brand-600 to-brand-700 border-brand-400/40', zing: 'from-zing-500 to-brand-700 border-zing-400/40', volt: 'from-volt-500/80 to-brand-600 border-volt-400/40' };
+export function SecretCard({ children, tone = 'brand', testId, mascot }: { children: ReactNode; tone?: 'brand' | 'zing' | 'volt'; testId?: string; mascot?: GameId }) {
+  const tones = { brand: '#d93917', zing: '#6d3f94', volt: '#11659f' };
   return (
-    <div data-testid={testId} className={cx('theme-dark relative mx-auto max-w-md animate-flip overflow-hidden rounded-3xl border bg-gradient-to-br p-6 text-center text-[#fff] shadow-glow', tones[tone])}>
-      <div className="absolute -end-8 -top-8 size-28 rounded-full bg-white/15 blur-xl" />
-      <div className="relative">{children}</div>
+    <div data-testid={testId} className="theme-dark relative mx-auto max-w-md animate-flip rounded-[2rem] bg-[#fff6e3] p-2.5 text-center text-[#fff] shadow-[0_7px_0_rgb(0_0_0/0.28)]">
+      <div className="dots relative overflow-hidden rounded-[1.5rem] px-6 py-7" style={{ backgroundColor: tones[tone] }}>
+        {/* playing-card pips: the dot of خ */}
+        {['start-3 top-3', 'end-3 top-3', 'start-3 bottom-3', 'end-3 bottom-3'].map((c) => (
+          <span key={c} className={cx('absolute size-3 rotate-45 rounded-[3px] bg-[#ffc42e]', c)} aria-hidden />
+        ))}
+        {mascot && <Mascot game={mascot} className="mx-auto mb-1 size-32" />}
+        <div className="relative">{children}</div>
+      </div>
     </div>
   );
 }

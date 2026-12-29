@@ -58,7 +58,7 @@ function JoinForm() {
     <div className="mx-auto max-w-md">
       <PageTitle title="ادخل غرفة" emoji="🚪" subtitle="اكتب الرمز اللي بعتلك إياه صاحبك" />
       <form
-        className="card space-y-4 p-6"
+        className="space-y-4 rounded-[2rem] bg-[#fff6e3] p-6 text-[#1d1518] shadow-[0_7px_0_rgb(0_0_0/0.28)] [&_.label]:text-[#1d1518]"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -69,7 +69,7 @@ function JoinForm() {
         </label>
         <input
           id="code"
-          className="field h-16 text-center font-mono text-3xl tracking-[0.4em] uppercase"
+          className="h-20 w-full rounded-2xl bg-[#ffe3a1] text-center font-mono text-4xl font-bold tracking-[0.3em] uppercase outline-none placeholder:text-[#8a6a35] focus:ring-4 focus:ring-[#d93917]"
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
           placeholder="ABC234"
@@ -80,12 +80,12 @@ function JoinForm() {
           data-testid="join-code"
         />
         {preview && (
-          <p className="text-sm text-ink-300">
+          <p className="text-sm font-semibold">
             {GAMES[preview.gameId].emoji} {preview.name} · <bdi dir="ltr">{preview.players}/{preview.capacity}</bdi>
           </p>
         )}
         {err && (
-          <div className="rounded-xl bg-zing-500/15 px-4 py-3 text-sm text-zing-400" role="alert">
+          <div className="rounded-xl bg-[#a9290c] px-4 py-3 text-sm font-semibold text-[#fff]" role="alert">
             {err.text}
             {err.retry && (
               <Button type="button" size="sm" variant="secondary" className="ms-2" onClick={() => void submit()}>

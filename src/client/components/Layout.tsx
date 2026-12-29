@@ -7,6 +7,7 @@ import { useSession } from '../lib/session.ts';
 import { api } from '../lib/api.ts';
 import { PAGES } from '../lib/mode.ts';
 import { getSocket, reconnectSocket, useConnection } from '../lib/socket.ts';
+import { Mascot } from '../art/index.tsx';
 import { Avatar, Button, cx, Logo, toast, Toaster } from './ui.tsx';
 import { TmdbNotice } from './TmdbNotice.tsx';
 import { FxLayer, setReducedMotion } from '../fx/visual.tsx';
@@ -46,22 +47,22 @@ export function Layout() {
   }, [user]);
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col overflow-x-clip">
       <Toaster />
       <FxLayer />
       <InviteListener />
-      <header className={cx('sticky top-0 z-40 border-b border-white/5 bg-ink-950/75 backdrop-blur-xl', inRoom && 'hidden md:block')}>
+      <header className={cx('sticky top-0 z-40 bg-ink-950', inRoom && 'hidden md:block')}>
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-4">
           <Link to="/" className="shrink-0">
             <Logo compact />
           </Link>
           <nav className="hidden items-center gap-1 md:flex" aria-label="التنقل الرئيسي">
             {NAV.map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('rounded-xl px-3 py-2 text-sm font-semibold transition', isActive ? 'bg-white/10 text-white' : 'text-ink-300 hover:text-white')}>
+              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('rounded-xl px-3 py-2 text-sm font-semibold transition', isActive ? 'bg-[#ffc42e] text-[#1d1518]' : 'text-ink-200 hover:bg-white/8')}>
                 {n.label}
               </NavLink>
             ))}
-            {!PAGES && <NavLink to="/achievements" className={({ isActive }) => cx('rounded-xl px-3 py-2 text-sm font-semibold transition', isActive ? 'bg-white/10 text-white' : 'text-ink-300 hover:text-white')}>
+            {!PAGES && <NavLink to="/achievements" className={({ isActive }) => cx('rounded-xl px-3 py-2 text-sm font-semibold transition', isActive ? 'bg-[#ffc42e] text-[#1d1518]' : 'text-ink-200 hover:bg-white/8')}>
               الإنجازات
             </NavLink>}
           </nav>
@@ -101,19 +102,22 @@ export function Layout() {
       {!inRoom && (
         <nav className="glass-bar safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-x-0 border-b-0 md:hidden" aria-label="التنقل السفلي">
           {[...NAV, { to: '/settings', label: 'حسابي', icon: Settings }].map((n) => (
-            <NavLink key={n.to} to={n.to} end={'end' in n ? n.end : false} className={({ isActive }) => cx('flex flex-col items-center gap-1 py-2 text-[11px] font-semibold', isActive ? 'text-volt-300' : 'text-ink-400')}>
-              <n.icon className="size-5" />
+            <NavLink key={n.to} to={n.to} end={'end' in n ? n.end : false} className={({ isActive }) => cx('group flex flex-col items-center gap-0.5 pt-2 pb-1 text-[11px] font-bold', isActive ? 'nav-on text-ink-100' : 'text-ink-300')}>
+              <span className="grid h-8 w-12 place-items-center rounded-xl transition group-[.nav-on]:-translate-y-1 group-[.nav-on]:bg-[#ffc42e] group-[.nav-on]:text-[#1d1518]">
+                <n.icon className="size-5" />
+              </span>
               {n.label}
             </NavLink>
           ))}
         </nav>
       )}
       {!inRoom && (
-        <footer className="hidden border-t border-white/5 py-8 text-center text-sm text-ink-400 md:block">
-          <p className="font-display text-xl text-ink-200">اللعب بلّش... والخبصة علينا!</p>
+        <footer className="hidden py-10 text-center text-sm text-ink-400 md:block">
+          <Mascot mood="sleep" className="mx-auto size-16" />
+          <p className="font-display text-2xl text-ink-200">اللعب بلّش... والخبصة علينا!</p>
           <p className="mt-1">© {new Date().getFullYear()} خبصة KHABSA{PAGES && ' · نسخة GitHub (بدون سيرفر)'}</p>
           <TmdbCredit />
-          <p className="mt-1 text-xs text-ink-500" dir="ltr">
+          <p className="mt-1 text-xs text-ink-400" dir="ltr">
             Picture artwork: <a className="underline" href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener noreferrer">Twemoji</a> by Twitter/X and contributors, CC-BY 4.0
           </p>
         </footer>
@@ -140,7 +144,7 @@ function OnlineBadge() {
   if (n == null) return null;
   return (
     <span className="chip hidden sm:inline-flex" title="لاعبين متصلين الآن">
-      <span className="size-2 rounded-full bg-lime-400 shadow-[0_0_8px] shadow-lime-400" />
+      <span className="size-2 rounded-full bg-lime-400 " />
       {n} أونلاين
     </span>
   );

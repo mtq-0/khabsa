@@ -2,6 +2,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { Plus, Zap } from 'lucide-react';
 import { GAMES, isGameId } from '../../shared/games.ts';
 import { Button, GameArt } from '../components/ui.tsx';
+import { WORLD } from '../art/index.tsx';
 import { PAGES } from '../lib/mode.ts';
 import NotFoundPage from './NotFound.tsx';
 
@@ -10,54 +11,61 @@ export default function GameDetailsPage() {
   const nav = useNavigate();
   if (!isGameId(id)) return <NotFoundPage />;
   const g = GAMES[id];
+  const w = WORLD[id];
   return (
-    <div className="mx-auto max-w-4xl">
-      <Link to="/games" className="text-sm text-ink-300 hover:text-white">
-        → كل الألعاب
-      </Link>
-      <div className="card mt-4 overflow-hidden">
-        <GameArt gameId={id} className="h-56 sm:h-72" big />
-        <div className="p-6 sm:p-8">
-          <h1 className="font-display text-5xl">{g.name}</h1>
-          <p className="text-end text-sm text-ink-400" dir="ltr" lang="en">{g.nameEn}</p>
-          <p className="mt-4 text-lg text-ink-200">{g.description}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <span className="chip">👥 {g.minPlayers}-{g.maxPlayers} لاعبين</span>
-            <span className="chip">⏱️ ~{g.durationMin} دقيقة</span>
-            {g.tags.map((t) => (
-              <span key={t} className="chip">
-                {t}
-              </span>
-            ))}
+    <div className="-mt-6" key={id}>
+      <section className="mx-[calc(50%-50vw)]">
+        <div className="relative overflow-hidden" style={{ backgroundColor: w.bg, color: w.ink }}>
+          <div className="mx-auto max-w-7xl px-4 pt-4 lg:min-h-[30rem]">
+            <div className="relative z-10 pb-6 lg:w-1/2 lg:pt-6 lg:pb-14">
+              <Link to="/games" className="inline-flex min-h-10 items-center font-bold underline-offset-4 hover:underline">
+                → كل الألعاب
+              </Link>
+              <h1 className="mt-2 font-display text-6xl leading-none sm:text-8xl">{g.name}</h1>
+              <p className="mt-4 max-w-lg text-lg font-medium sm:text-xl">{g.description}</p>
+              <p className="mt-4 flex flex-wrap gap-x-5 font-bold">
+                <span><bdi dir="ltr">{g.minPlayers}-{g.maxPlayers}</bdi> لاعبين</span>
+                <span>~{g.durationMin} دقيقة</span>
+                <span>{g.tags.join('، ')}</span>
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Button size="lg" className="bg-[#1d1518]! [--edge:rgb(0_0_0/0.4)]!" icon={<Plus className="size-6" />} onClick={() => nav(`/create?game=${id}`)} data-testid="create-with-game">
+                  اعمل غرفة بهاللعبة
+                </Button>
+                {!PAGES && (
+                  <Button size="lg" className="bg-[#fff6e3]! text-[#1d1518]! [--edge:rgb(0_0_0/0.3)]!" icon={<Zap className="size-6" />} onClick={() => nav(`/play?game=${id}`)}>
+                    لعب سريع
+                  </Button>
+                )}
+              </div>
+            </div>
+            <GameArt gameId={id} live className="-mx-4 h-60 sm:h-80 lg:absolute! lg:inset-y-0 lg:end-0 lg:mx-0 lg:h-full lg:w-[58%] lg:[mask-image:linear-gradient(to_right,#000_97%,transparent)]" />
           </div>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Button size="lg" icon={<Plus className="size-5" />} onClick={() => nav(`/create?game=${id}`)} data-testid="create-with-game">
-              اعمل غرفة بهاللعبة
-            </Button>
-            {!PAGES && (
-              <Button size="lg" variant="secondary" icon={<Zap className="size-5" />} onClick={() => nav(`/play?game=${id}`)}>
-                لعب سريع
-              </Button>
-            )}
-          </div>
-          <h2 className="mt-10 text-2xl font-bold">طريقة اللعب</h2>
-          <ol className="mt-4 space-y-3">
+        </div>
+        <div className="spill -mt-px" style={{ backgroundColor: w.bg }} aria-hidden />
+      </section>
+      <div className="mt-8 grid gap-12 lg:grid-cols-[1.6fr_1fr]">
+        <section>
+          <h2 className="font-display text-5xl">طريقة اللعب</h2>
+          <ol className="mt-5 space-y-5">
             {g.rules.map((r, i) => (
-              <li key={i} className="flex gap-3">
-                <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-brand-500/25 text-sm font-bold text-brand-300">{i + 1}</span>
-                <span className="text-ink-200">{r}</span>
+              <li key={i} className="flex items-start gap-4">
+                <span className="grid size-12 shrink-0 place-items-center rounded-2xl font-display text-3xl" style={{ backgroundColor: w.bg, color: w.ink, rotate: `${i % 2 ? 4 : -4}deg` }}>{i + 1}</span>
+                <span className="pt-2 text-lg text-ink-100">{r}</span>
               </li>
             ))}
           </ol>
-          <h2 className="mt-10 text-2xl font-bold">الإعدادات المتاحة</h2>
-          <ul className="mt-3 grid gap-2 text-sm text-ink-300 sm:grid-cols-2">
+        </section>
+        <section className="card self-start p-6">
+          <h2 className="font-display text-3xl">شو بتقدر تغيّر؟</h2>
+          <ul className="mt-3 divide-y-2 divide-white/8 text-ink-200">
             {g.settings.map((s) => (
-              <li key={s.key} className="rounded-xl bg-white/5 px-3 py-2">
+              <li key={s.key} className="py-2.5 font-medium">
                 {s.label}
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       </div>
     </div>
   );

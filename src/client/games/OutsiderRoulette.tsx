@@ -113,10 +113,10 @@ export function OutsiderRoulette({
               data-active={isActive ? '1' : undefined}
               data-winner={winner ? '1' : undefined}
               className={cx(
-                'relative flex flex-col items-center gap-1.5 rounded-2xl border p-3 transition-all duration-100',
-                winner && 'z-10 scale-110 animate-pop border-zing-400 bg-zing-500/25 shadow-glow',
-                isActive && 'scale-105 border-volt-400 bg-volt-400/20 shadow-glow-volt',
-                !winner && !isActive && 'border-white/10 bg-white/5',
+                'relative flex flex-col items-center gap-1.5 rounded-2xl p-3 transition-all duration-100',
+                winner && 'z-10 scale-110 animate-pop bg-zing-500 text-[#fff] shadow-glow',
+                isActive && 'scale-105 bg-[#ffc42e] text-[#1d1518]',
+                !winner && !isActive && 'bg-white/5',
                 landed && !isOut && 'opacity-35',
               )}
             >
@@ -127,7 +127,7 @@ export function OutsiderRoulette({
                   <span className="text-2xl leading-none" aria-hidden>
                     {label.includes('الصورة') ? '🙈' : label.includes('الرسمة') ? '🖍' : '🕵'}
                   </span>
-                  <span className={cx('chip', caught.includes(id) ? 'text-zing-400' : 'text-lime-400')}>{caught.includes(id) ? 'انكشف!' : 'ما انكشف!'}</span>
+                  <span className={cx('rounded-lg bg-[#fff6e3] px-2 py-0.5 text-sm font-bold', caught.includes(id) ? 'text-[#b31f55]' : 'text-[#2c7410]')}>{caught.includes(id) ? 'انكشف!' : 'ما انكشف!'}</span>
                 </>
               )}
             </div>

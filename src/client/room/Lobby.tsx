@@ -4,7 +4,9 @@ import { GAME_IDS, GAMES, categoryList, type GameId, type GameSettings, type Set
 import type { RoomView } from '../../shared/protocol.ts';
 import { api } from '../lib/api.ts';
 import { useRoomContext } from '../lib/room.ts';
-import { Button, GameArt, Toggle, cx, toast } from '../components/ui.tsx';
+import { Mascot, WORLD } from '../art/index.tsx';
+import { Table } from './Table.tsx';
+import { Button, Toggle, cx, toast } from '../components/ui.tsx';
 import { PAGES } from '../lib/mode.ts';
 
 function useCategories(gameId: GameId) {
@@ -47,7 +49,7 @@ function SettingInput({ f, value, onChange, disabled, cats }: { f: SettingField;
               {String(value)} {f.unit ?? ''}
             </b>
           </span>
-          <input type="range" min={f.min} max={f.max} step={f.step ?? 1} value={Number(value)} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-brand-500 disabled:opacity-50" />
+          <input type="range" min={f.min} max={f.max} step={f.step ?? 1} value={Number(value)} disabled={disabled} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-volt-400 disabled:opacity-50" />
         </label>
       );
     case 'boolean':
@@ -100,7 +102,7 @@ function CategoryPicker({ label, value, cats, disabled, onChange }: { label: str
         </b>
       </p>
     );
-  const chip = 'rounded-full border px-3 py-1.5 text-sm font-semibold transition';
+  const chip = 'min-h-9 rounded-xl px-3 py-1.5 text-sm font-semibold transition';
   return (
     <div data-testid="category-picker">
       <span className="label flex justify-between">
@@ -110,13 +112,13 @@ function CategoryPicker({ label, value, cats, disabled, onChange }: { label: str
         </b>
       </span>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
-        <button type="button" onClick={() => onChange('any')} aria-pressed={all} data-testid="cat-any" className={cx(chip, all ? 'border-volt-400 bg-volt-400/20 text-ink-100' : 'border-white/10 bg-white/5 text-ink-300 hover:bg-white/10')}>
+        <button type="button" onClick={() => onChange('any')} aria-pressed={all} data-testid="cat-any" className={cx(chip, all ? 'bg-[#ffc42e]! text-[#1d1518]!' : 'bg-ink-700 text-ink-200 hover:bg-ink-600')}>
           🎲 الكل
         </button>
         {cats.map((c) => {
           const on = chosen.includes(c.slug);
           return (
-            <button key={c.slug} type="button" onClick={() => toggle(c.slug)} aria-pressed={on} data-testid={`cat-${c.slug}`} className={cx(chip, on ? 'border-brand-400 bg-brand-500/25 text-ink-100' : 'border-white/10 bg-white/5 text-ink-300 hover:bg-white/10')}>
+            <button key={c.slug} type="button" onClick={() => toggle(c.slug)} aria-pressed={on} data-testid={`cat-${c.slug}`} className={cx(chip, on ? 'bg-[#ffc42e]! text-[#1d1518]!' : 'bg-ink-700 text-ink-200 hover:bg-ink-600')}>
               {on && <Check className="me-1 inline size-3.5" aria-hidden />}
               {c.emoji} {c.name}
             </button>
@@ -152,26 +154,12 @@ export function Lobby({ view }: { view: RoomView }) {
 
   return (
     <div className="space-y-5">
-      <div className="card overflow-hidden">
-        <GameArt gameId={view.selectedGame} className="h-32 sm:h-40" big />
-        <div className="p-5">
-          <h2 className="font-display text-3xl">{game.name}</h2>
-          <p className="text-sm text-ink-300">{game.tagline}</p>
-          <details className="mt-3 text-sm text-ink-300">
-            <summary className="cursor-pointer font-semibold text-ink-200">طريقة اللعب</summary>
-            <ul className="mt-2 list-disc space-y-1 ps-5">
-              {game.rules.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
-          </details>
-        </div>
-      </div>
+      <Table view={view} />
 
       {isHost && (
         <div className="card p-4">
-          <p className="mb-3 text-sm font-bold">غيّر اللعبة</p>
-          <div className="scrollbar-thin flex gap-2 overflow-x-auto pb-1">
+          <p className="mb-3 font-display text-2xl">غيّر اللعبة</p>
+          <div className="scrollbar-thin -mx-1 flex gap-3 overflow-x-auto px-1 pt-1 pb-2">
             {GAME_IDS.map((id) => (
               <button
                 key={id}
@@ -179,10 +167,13 @@ export function Lobby({ view }: { view: RoomView }) {
                   const r = await room.act('select-game', { gameId: id });
                   if (!r.ok) toast.error(r.message);
                 }}
-                className={cx('chip shrink-0 px-3 py-2 text-sm', view.selectedGame === id && 'border-volt-400 bg-volt-400/15 text-white')}
+                aria-pressed={view.selectedGame === id}
+                className={cx('press w-28 shrink-0 overflow-hidden rounded-2xl', view.selectedGame === id ? 'ring-4 ring-[#ffc42e]' : 'hover:-translate-y-1')}
+                style={{ backgroundColor: WORLD[id].bg, color: WORLD[id].ink }}
                 data-testid={`select-game-${id}`}
               >
-                {GAMES[id].emoji} {GAMES[id].name}
+                <Mascot game={id} className="still mx-auto mt-1 size-18" />
+                <span className="block truncate px-1.5 py-1.5 text-center text-xs font-bold" style={{ backgroundColor: WORLD[id].deep }}>{GAMES[id].name}</span>
               </button>
             ))}
           </div>
@@ -240,7 +231,7 @@ export function Lobby({ view }: { view: RoomView }) {
         {isHost && (
           <>
             <div className="min-w-0 flex-1 text-sm text-ink-300">
-              {!enough ? `بدنا ${game.minPlayers} لاعبين متصلين على الأقل (${connected.length} هلأ)` : notReady.length ? `بانتظار: ${notReady.map((m) => m.name).join('، ')}` : 'الكل جاهز! 🎉'}
+              {!enough ? `بدنا ${game.minPlayers} لاعبين متصلين على الأقل (${connected.length} هلأ)` : notReady.length ? `بانتظار: ${notReady.map((m) => m.name).join('، ')}` : 'الكل جاهز!'}
             </div>
             <Button
               size="lg"

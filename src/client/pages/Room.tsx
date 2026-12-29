@@ -17,6 +17,7 @@ import { loadHostBadge } from '../lib/pagesExtras.ts';
 // Pages edition only (pulls in the in-browser game server)
 const HostBadge = loadHostBadge ? lazy(loadHostBadge) : null;
 import { RequireSession } from '../components/GuestGate.tsx';
+import { Mascot } from '../art/index.tsx';
 import { Avatar, Button, Modal, Spinner, Tabs, copyText, cx, toast } from '../components/ui.tsx';
 import { Lobby } from '../room/Lobby.tsx';
 import { ChatPanel, PlayersPanel } from '../room/Panels.tsx';
@@ -72,12 +73,12 @@ function RoomInner({ code }: { code: string }) {
   // -------------------------------------------------------- recovery screens
   if (room.status === 'error' || room.status === 'kicked' || room.status === 'closed') {
     const e = room.error;
-    const emoji = room.status === 'kicked' ? '🥾' : room.status === 'closed' ? '🚪' : e?.code === 'ROOM_FULL' ? '🈵' : e?.code === 'ROOM_NOT_FOUND' || e?.code === 'INVALID_CODE' ? '🔍' : '😬';
+    const mood = room.status === 'kicked' ? 'sad' : room.status === 'closed' ? 'sleep' : e?.code === 'ROOM_FULL' ? 'shock' : e?.code === 'ROOM_NOT_FOUND' || e?.code === 'INVALID_CODE' ? 'think' : 'dizzy';
     const title = room.status === 'closed' ? 'الغرفة انسكرت' : (e?.message ?? 'صار خطأ');
     return (
       <div className="mx-auto max-w-md py-16 text-center" data-testid="room-error">
-        <p className="text-6xl">{emoji}</p>
-        <h1 className="mt-4 font-display text-3xl">{title}</h1>
+        <Mascot mood={mood} className="mx-auto size-40" />
+        <h1 className="mt-4 font-display text-4xl">{title}</h1>
         <p className="mt-2 font-mono text-ink-400" dir="ltr">
           {code}
         </p>
@@ -145,13 +146,13 @@ function RoomInner({ code }: { code: string }) {
         {/* header */}
         <div className={cx('card flex flex-wrap items-center gap-3 p-3', compact && 'max-lg:flex-nowrap max-lg:gap-2 max-lg:py-2')}>
           <div className={cx('min-w-0 basis-full sm:basis-auto sm:flex-1', compact && 'max-lg:hidden')}>
-            <p className="truncate font-bold">{view.name}</p>
+            <p className="truncate font-display text-2xl leading-tight">{view.name}</p>
             <p className="truncate text-xs text-ink-400">
               {GAMES[view.selectedGame].emoji} {GAMES[view.selectedGame].name} · {view.visibility === 'public' ? 'عامة' : 'خاصة'}
             </p>
           </div>
-          <button onClick={() => void copyText(view.code)} className="flex items-center gap-2 rounded-xl bg-white/8 px-3 py-2 font-mono text-lg font-bold tracking-[0.25em] hover:bg-white/12" dir="ltr" aria-label="انسخ رمز الغرفة" data-testid="room-code">
-            {view.code} <Copy className="size-4 text-ink-400" />
+          <button onClick={() => void copyText(view.code)} className="flex items-center gap-2 press rounded-xl bg-[#ffc42e] px-3 py-2 font-mono text-lg font-bold tracking-[0.2em] text-[#1d1518] shadow-[0_4px_0_#b97c00] hover:brightness-105" dir="ltr" aria-label="انسخ رمز الغرفة" data-testid="room-code">
+            {view.code} <Copy className="size-4" />
           </button>
           <div className="ms-auto flex gap-1">
             <div className={cx('flex flex-wrap gap-1', compact && 'max-lg:hidden')}>
@@ -267,8 +268,8 @@ function HostControls() {
   return (
     <RoomContext.Consumer>
       {(room) => (
-        <div className="mt-6 flex flex-wrap justify-center gap-2 border-t border-white/5 pt-4">
-          <span className="w-full text-center text-xs text-ink-500">أدوات المضيف</span>
+        <div className="mt-6 flex flex-wrap justify-center gap-2 pt-4">
+          <span className="w-full text-center text-xs text-ink-400">أدوات المضيف</span>
           <Button size="sm" variant="ghost" icon={<SkipForward className="size-4" />} onClick={() => void room!.act('game:host:skip', undefined, { phaseKey: room!.view?.game?.phaseKey })} data-testid="host-skip">
             تخطى المرحلة
           </Button>
@@ -321,7 +322,7 @@ function InviteModal({ open, onClose, view, link }: { open: boolean; onClose: ()
             انسخ
           </Button>
         </div>
-        <a className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 font-bold text-[#07050f]" href={`https://wa.me/?text=${encodeURIComponent(`تعال العب معنا على خبصة 🎮 ${link}`)}`} target="_blank" rel="noopener noreferrer">
+        <a className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 font-bold text-[#1d1518]" href={`https://wa.me/?text=${encodeURIComponent(`تعال العب معنا على خبصة 🎮 ${link}`)}`} target="_blank" rel="noopener noreferrer">
           ابعت على واتساب
         </a>
         {PAGES ? (

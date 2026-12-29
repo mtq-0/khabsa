@@ -46,8 +46,7 @@ function RoleCard({ g, compact }: { g: G; compact?: boolean }) {
       </p>
     );
   return me.role === 'outsider' ? (
-    <SecretCard tone="zing" testId="role-card">
-      <p className="text-5xl">🙈</p>
+    <SecretCard tone="zing" testId="role-card" mascot="outsider-draw">
       <p className="mt-2 font-display text-4xl">إنت برا الرسمة!</p>
       <p className="mt-2 text-sm text-white/85">ما بتعرف الكلمة. لما ييجي دورك ارسم خط بيمشي مع رسمتهم وخبّص بذكاء... وحاول تعرف شو عم يرسموا.</p>
       {me.category && <p className="mt-3 inline-block rounded-full bg-black/25 px-3 py-1 text-sm">التصنيف: {me.category}</p>}
@@ -70,7 +69,7 @@ function Order({ g, view, mark }: { g: G; view: RoomView; mark?: string[] }) {
   return (
     <ol className="mb-4 flex flex-wrap justify-center gap-2" data-testid="draw-order">
       {g.order.map((id) => (
-        <li key={id} className={cx('chip gap-2', g.drawer === id && 'border-volt-400 bg-volt-400/15 text-white', mark?.includes(id) && 'border-zing-400 bg-zing-500/15')}>
+        <li key={id} className={cx('chip gap-2', g.drawer === id && 'bg-[#ffc42e]! text-[#1d1518]!', mark?.includes(id) && 'bg-zing-500! text-[#fff]!')}>
           <span className="size-3 rounded-full ring-1 ring-white/40" style={{ background: colorOf(g.colors[id]) }} aria-hidden />
           {byId.get(id)?.name ?? 'لاعب'}
           {g.drawn && <span className="text-ink-400">· {g.drawn[id] ?? 0}</span>}
@@ -96,7 +95,7 @@ export function OutsiderDrawGame({ view }: { view: RoomView }) {
     case 'reveal':
       return (
         <div>
-          <PhaseHeader game={g} title="شوف بطاقتك 🤫" subtitle="ما حدا غيرك شايفها" total={12} />
+          <PhaseHeader game={g} title="شوف بطاقتك" subtitle="ما حدا غيرك شايفها" total={12} />
           <RoleCard g={g} />
           <div className="mt-6 text-center">
             {me.isPlayer && (
@@ -192,7 +191,7 @@ export function OutsiderDrawGame({ view }: { view: RoomView }) {
     case 'discuss':
       return (
         <div>
-          <PhaseHeader game={g} title="نقاش 🔥" subtitle="مين خطّه مش راكب؟ احكوا بالصوت أو بالشات" total={60} />
+          <PhaseHeader game={g} title="نقاش" subtitle="مين خطّه مش راكب؟ احكوا بالصوت أو بالشات" total={60} />
           <RoleCard g={g} compact />
           <Order g={g} view={view} />
           <div className="mx-auto max-w-2xl">
@@ -213,7 +212,7 @@ export function OutsiderDrawGame({ view }: { view: RoomView }) {
     case 'vote':
       return (
         <div>
-          <PhaseHeader game={g} title="صوّت سراً 🗳" subtitle={`مين برا الرسمة؟ \u2066${g.votedCount}/${g.players.length}\u2069 صوّتوا`} total={30} />
+          <PhaseHeader game={g} title="صوّت سراً" subtitle={`مين برا الرسمة؟ \u2066${g.votedCount}/${g.players.length}\u2069 صوّتوا`} total={30} />
           {me.isPlayer ? (
             <VoteGrid candidates={g.players} view={view} voted={me.voted ?? null} disabledIds={[view.you]} onVote={(id) => void act('vote', { target: id })} />
           ) : (
@@ -235,7 +234,7 @@ export function OutsiderDrawGame({ view }: { view: RoomView }) {
       const done = g.phase === 'roundEnd' || g.phase === 'finished';
       return (
         <div>
-          <PhaseHeader game={g} title={g.phase === 'guess' ? 'فرصة أخيرة 🎯' : r.caught.length ? 'انكشف! 😱' : 'هرب! 😎'} total={g.phase === 'guess' ? 25 : 10} />
+          <PhaseHeader game={g} title={g.phase === 'guess' ? 'فرصة أخيرة' : r.caught.length ? 'انكشف!' : 'هرب!'} total={g.phase === 'guess' ? 25 : 10} />
           {g.phase === 'verdict' ? (
             <OutsiderRoulette view={view} players={g.players} outsiders={outsiders} caught={r.caught} label="برا الرسمة" seed={`${g.phaseKey}`} />
           ) : (

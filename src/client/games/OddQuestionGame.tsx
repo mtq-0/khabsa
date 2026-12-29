@@ -29,7 +29,7 @@ export function OddQuestionGame({ view }: { view: RoomView }) {
   const answers = g.answers && (
     <div className="grid gap-2 sm:grid-cols-2">
       {g.players.map((p) => (
-        <div key={p} className={cx('card flex items-center gap-3 p-3', g.reveal?.outsider === p && 'border-zing-400')}>
+        <div key={p} className={cx('card flex items-center gap-3 p-3', g.reveal?.outsider === p && 'bg-zing-500/25 ring-3 ring-zing-500')}>
           <PlayerTag m={byId.get(p)} size={34} />
           <p className="ms-auto max-w-[60%] text-end font-bold text-volt-200">{g.answers?.[p] ?? <span className="text-ink-500">ما جاوب</span>}</p>
         </div>
@@ -41,7 +41,7 @@ export function OddQuestionGame({ view }: { view: RoomView }) {
     case 'answer':
       return (
         <div>
-          <PhaseHeader game={g} title="جاوب بسرعة ✍️" subtitle={`التصنيف: ${g.category}`} total={45} />
+          <PhaseHeader game={g} title="جاوب بسرعة" subtitle={`التصنيف: ${g.category}`} total={45} />
           {g.me.isPlayer ? (
             <>
               <SecretCard testId="question-card">
@@ -77,7 +77,7 @@ export function OddQuestionGame({ view }: { view: RoomView }) {
     case 'discuss':
       return (
         <div>
-          <PhaseHeader game={g} title="مين الأطرش؟ 🤔" total={60} />
+          <PhaseHeader game={g} title="مين الأطرش؟" total={60} />
           <div className="card mb-4 p-4 text-center">
             <p className="text-xs text-ink-400">سؤال الأغلبية كان</p>
             <p className="mt-1 text-xl font-bold">{g.majorityQuestion}</p>
@@ -98,7 +98,7 @@ export function OddQuestionGame({ view }: { view: RoomView }) {
     case 'vote':
       return (
         <div>
-          <PhaseHeader game={g} title="صوّت سراً 🗳️" subtitle={`\u2066${g.votedCount}/${g.players.length}\u2069 صوّتوا`} total={30} />
+          <PhaseHeader game={g} title="صوّت سراً" subtitle={`\u2066${g.votedCount}/${g.players.length}\u2069 صوّتوا`} total={30} />
           <div className="mb-4">{answers}</div>
           {g.me.isPlayer && <VoteGrid candidates={g.players} view={view} voted={g.me.voted} disabledIds={[view.you]} onVote={(id) => void act('vote', { target: id })} />}
         </div>
@@ -108,7 +108,7 @@ export function OddQuestionGame({ view }: { view: RoomView }) {
       if (!r) return null;
       return (
         <div>
-          <PhaseHeader game={g} title={r.caught ? 'انكشف الأطرش! 😱' : 'الأطرش هرب! 😎'} total={10} />
+          <PhaseHeader game={g} title={r.caught ? 'انكشف الأطرش!' : 'الأطرش هرب!'} total={10} />
           <div className="card mb-4 flex flex-col items-center gap-2 p-5 text-center">
             <div className="animate-pop">
               <PlayerTag m={byId.get(r.outsider)} size={64} />

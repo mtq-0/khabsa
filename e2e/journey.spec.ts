@@ -99,7 +99,7 @@ test('full journey: create, invite link, chat, play مين برا السالفة
   await outsider.page.locator('[data-testid^="vote-"]:not([disabled])').first().click();
 
   // 10. reveal + final guess
-  await expect(host.page.getByText('انكشف! 😱')).toBeVisible({ timeout: 15_000 });
+  await expect(host.page.getByText('انكشف!', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
   await expect(outsider.page.getByTestId('guess-option').first()).toBeVisible({ timeout: 15_000 });
   await outsider.page.getByTestId('guess-option').filter({ hasText: word }).click();
   await expect(host.page.getByText(`الكلمة كانت:`)).toBeVisible();

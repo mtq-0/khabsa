@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Eye, EyeOff, ZoomIn } from 'lucide-react';
 import type { RoomView } from '../../shared/protocol.ts';
 import { Button, Modal, cx } from '../components/ui.tsx';
+import { Mascot } from '../art/index.tsx';
 import { OutsiderRoulette } from './OutsiderRoulette.tsx';
 import { Flag, WithFlag } from '../components/Flag.tsx';
 import { PhaseHeader, PlayerTag, SecretCard, VoteGrid, useGameAction, useMembers } from '../room/common.tsx';
@@ -102,7 +103,7 @@ function RoleCard({ g }: { g: OutsiderView }) {
   if (!me.isPlayer) return <p className="text-center text-ink-300">إنت متفرج بهالجولة 👀</p>;
   if (hidden)
     return (
-      <button onClick={() => setHidden(false)} className="mx-auto flex w-full max-w-md items-center justify-center gap-2 rounded-3xl border border-dashed border-white/20 p-6 text-ink-300">
+      <button onClick={() => setHidden(false)} className="mx-auto flex w-full max-w-md items-center justify-center gap-2 rounded-3xl bg-ink-800 p-6 font-semibold text-ink-300">
         <Eye className="size-5" /> اكبس لتشوف بطاقتك
       </button>
     );
@@ -110,8 +111,7 @@ function RoleCard({ g }: { g: OutsiderView }) {
     <div>
       {g.variant === 'word' ? (
         me.role === 'outsider' ? (
-          <SecretCard tone="zing" testId="role-card">
-            <p className="text-5xl">🕵️</p>
+          <SecretCard tone="zing" testId="role-card" mascot="outsider-word">
             <p className="mt-2 font-display text-4xl">إنت برا السالفة!</p>
             <p className="mt-2 text-sm text-white/80">ما بتعرف الكلمة. اسمع منيح، جاوب بذكاء، وحاول تكتشفها.</p>
             {me.category && <p className="mt-3 inline-block rounded-full bg-black/25 px-3 py-1 text-sm">التصنيف: {me.category}</p>}
@@ -119,7 +119,7 @@ function RoleCard({ g }: { g: OutsiderView }) {
         ) : (
           <SecretCard testId="role-card">
             <p className="text-sm text-white/80">الكلمة السرية</p>
-            <p className="mt-1 font-display text-5xl" data-testid="secret-word">
+            <p className="mt-1 font-display text-6xl leading-tight" data-testid="secret-word">
               {me.word}
             </p>
             {!me.wordImage && <Flag word={me.word} className="mx-auto mt-3 block! h-20! rounded-lg! shadow-lg" />}
@@ -141,7 +141,7 @@ function RoleCard({ g }: { g: OutsiderView }) {
             </>
           ) : (
             <>
-              <p className="text-5xl">🙈</p>
+              <Mascot game="outsider-picture" mood="sly" className="mx-auto size-32" />
               <p className="mt-2 font-display text-4xl">إنت برا الصورة!</p>
               <p className="mt-2 text-sm text-white/80">ما إلك صورة. اسمع الأوصاف وخبّص بذكاء.</p>
             </>
@@ -167,7 +167,7 @@ export function OutsiderGame({ view }: { view: RoomView }) {
     case 'reveal':
       return (
         <div>
-          <PhaseHeader game={g!} title="شوف بطاقتك 🤫" subtitle="ما حدا غيرك شايفها" total={12} />
+          <PhaseHeader game={g!} title="شوف بطاقتك" subtitle="ما حدا غيرك شايفها" total={12} />
           <RoleCard g={g} />
           <div className="mt-6 text-center">
             {me.isPlayer && (
@@ -185,7 +185,7 @@ export function OutsiderGame({ view }: { view: RoomView }) {
       const myTurn = g.asker === view.you;
       return (
         <div>
-          <PhaseHeader game={g!} title={isWord ? 'دور الأسئلة ❓' : 'دور الوصف 🗣️'} total={30} />
+          <PhaseHeader game={g!} title={isWord ? 'دور الأسئلة' : 'دور الوصف'} total={30} />
           <div className="card mb-5 flex flex-col items-center gap-3 p-5 text-center">
             {isWord ? (
               <p className="text-lg">
@@ -204,7 +204,7 @@ export function OutsiderGame({ view }: { view: RoomView }) {
           </div>
           <ol className="mb-4 flex flex-wrap justify-center gap-2" data-testid="turn-list">
             {g.order.map((id) => (
-              <li key={id} className={cx('chip', g.asker === id && 'border-volt-400 bg-volt-400/15 text-ink-100', g.readyToVote.includes(id) && 'border-lime-400/60')}>
+              <li key={id} className={cx('chip', g.asker === id && 'bg-[#ffc42e]! text-[#1d1518]!', g.readyToVote.includes(id) && 'border-lime-400/60')}>
                 {name(id)} · {g.asked[id] ?? 0}
                 {g.readyToVote.includes(id) && ' ✅'}
               </li>
@@ -227,7 +227,7 @@ export function OutsiderGame({ view }: { view: RoomView }) {
     case 'discuss':
       return (
         <div>
-          <PhaseHeader game={g!} title="نقاش 🔥" subtitle="مين كلامه مش راكب؟ احكوا بالصوت أو بالشات" total={60} />
+          <PhaseHeader game={g!} title="نقاش" subtitle="مين كلامه مش راكب؟ احكوا بالصوت أو بالشات" total={60} />
           <RoleCard g={g} />
           <div className="mt-5 text-center">
             {me.isPlayer && (
@@ -244,7 +244,7 @@ export function OutsiderGame({ view }: { view: RoomView }) {
     case 'vote':
       return (
         <div>
-          <PhaseHeader game={g!} title="صوّت سراً 🗳️" subtitle={`مين ${isWord ? 'برا السالفة' : 'برا الصورة'}؟ \u2066${g.votedCount}/${g.players.length}\u2069 صوّتوا`} total={30} />
+          <PhaseHeader game={g!} title="صوّت سراً" subtitle={`مين ${isWord ? 'برا السالفة' : 'برا الصورة'}؟ \u2066${g.votedCount}/${g.players.length}\u2069 صوّتوا`} total={30} />
           {me.isPlayer ? (
             <VoteGrid candidates={g.players} view={view} voted={me.voted ?? null} disabledIds={[view.you]} onVote={(id) => void act('vote', { target: id })} />
           ) : (
@@ -261,7 +261,7 @@ export function OutsiderGame({ view }: { view: RoomView }) {
       const iAmOutsider = outsiders.includes(view.you);
       return (
         <div>
-          <PhaseHeader game={g!} title={g.phase === 'guess' ? 'فرصة أخيرة 🎯' : r.caught.length ? 'انكشف! 😱' : 'هرب! 😎'} total={g.phase === 'guess' ? 30 : 10} />
+          <PhaseHeader game={g!} title={g.phase === 'guess' ? 'فرصة أخيرة' : r.caught.length ? 'انكشف!' : 'هرب!'} total={g.phase === 'guess' ? 30 : 10} />
           {g.phase === 'verdict' ? (
             <OutsiderRoulette view={view} players={g.players} outsiders={outsiders} caught={r.caught} label={isWord ? 'برا السالفة' : 'برا الصورة'} seed={`${g.phaseKey}`} />
           ) : (
