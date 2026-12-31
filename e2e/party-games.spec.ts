@@ -28,7 +28,8 @@ async function guest(page: Page, name: string) {
 }
 async function gameTab(page: Page) {
   const tab = page.getByRole('tab', { name: /اللعبة/ });
-  if (await tab.isVisible()) await tab.click();
+  // on tablets a drawing step opens the full-screen board over the tabs: then the game is already on screen
+  if (await tab.isVisible()) await tab.click({ timeout: 5000 }).catch(async () => expect(page.getByTestId('big-board')).toBeVisible());
 }
 
 /** Host creates the room for `gameId`, two others join by link and get ready, the host starts. */
