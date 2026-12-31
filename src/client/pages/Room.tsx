@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ChevronDown, Copy, LogOut, MessageCircle, Share2, SkipForward, Square, UserPlus, Users, Gamepad2 } from 'lucide-react';
-import { AudioToggles, ThemeToggle, useMusicMood } from '../fx/audioUi.tsx';
+import { AudioToggles, ThemeToggle } from '../fx/audioUi.tsx';
 import { useGameFx } from '../fx/useGameFx.ts';
 import { ShakeArea } from '../fx/visual.tsx';
 import { GAMES } from '../../shared/games.ts';
@@ -56,7 +56,6 @@ function RoomInner({ code }: { code: string }) {
   const room = useRoom(code);
   useGameFx(room);
   const nav = useNavigate();
-  useMusicMood(room.view?.status === 'playing' ? 'game' : 'lobby');
   const conn = useConnection((s) => s.status);
   const [tab, setTab] = useState<'game' | 'chat' | 'players'>('game');
   const [unread, setUnread] = useState(0);

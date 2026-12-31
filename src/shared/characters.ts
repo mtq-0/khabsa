@@ -475,8 +475,41 @@ export function characterLayers(index: number): CharacterLayers | null {
   };
 }
 
+export interface CharacterParts {
+  /** gradients / filters shared by the drawing */
+  defs: string;
+  /** body, back of the head, face, beard, then the character's own eyes, eyebrows and mouth */
+  base: string;
+  /** the character's own eyes / eyebrows / mouth, kept as separate groups so an expression can replace them */
+  face: { eyes: string; brows: string; mouth: string };
+  /** moustache, nose, glasses, headwear, extras (always drawn above any expression) */
+  post: string;
+  /** skin colour, for eyelids drawn by an expression */
+  skin: string;
+  /** false for the one-piece characters (camel, cat): they have no separate face */
+  layered: boolean;
+}
+
+const partsCache = new Map<number, CharacterParts>();
+/** The character split for ReactiveAvatar (inside an <svg viewBox="0 0 100 100">). Our own constant art, never user input. */
+export function characterParts(index: number): CharacterParts {
+  let p = partsCache.get(index);
+  if (!p) {
+    const l = characterLayers(index);
+    const ch = CHARACTERS[index] ?? CHARACTERS[0];
+    if (l) {
+      p = { defs: DEFS, base: l.pre, face: { eyes: l.eyes, brows: l.brows, mouth: l.mouth }, post: l.post, skin: SKIN[ch.spec.skin][0], layered: true };
+    } else {
+      const whole = characterSvg(index).replace(/^<svg[^>]*>/, '').replace(DEFS, '').replace(/<\/svg>$/, '');
+      p = { defs: DEFS, base: whole, face: { eyes: '', brows: '', mouth: '' }, post: '', skin: '#e0b48a', layered: false };
+    }
+    partsCache.set(index, p);
+  }
+  return p;
+}
+
 const layerCache = new Map<number, string>();
-/** The inside of an <svg viewBox="0 0 100 100"> with each face part in its own <g class="ra-…"> (for ReactiveAvatar). Our own constant art, never user input. */
+/** The inside of an <svg viewBox="0 0 100 100"> with each face part in its own <g class="ra-…">. */
 export function characterLayerHtml(index: number): string {
   let h = layerCache.get(index);
   if (h === undefined) {

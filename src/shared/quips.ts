@@ -1,52 +1,69 @@
 /**
- * Quick chat: the ten Jordanian one-tap phrases. The text lives here and ONLY here: the client sends a `quipId`, the server looks
- * it up and builds the chat card (and every client shows the sender's character making that expression), so no free text can travel
- * through this path.
+ * Quick chat: the ten Jordanian one-tap phrases and nothing else. The text lives here and ONLY here: the client sends a `quipId`,
+ * the server looks it up (and checks that any text / expression sent along matches), builds the chat card, and every client shows
+ * the sender's character making that quip's own expression. No free text can travel through this path.
+ *
+ * The look of each expression (face, FX, animation) is client-side: src/client/characters/quickQuips.ts.
  */
-export const EXPRESSIONS = ['idle', 'taunt', 'excuse', 'drama', 'flex'] as const;
-/** the five faces of a character: idle (breathing), taunt (smug), excuse (nervous), drama (shock / betrayal), flex (victory) */
-export type Expression = (typeof EXPRESSIONS)[number];
-export type QuipExpression = Exclude<Expression, 'idle'>;
+export const QUIP_IDS = ['not_me', 'what_chaos', 'ya_zalameh', 'nice_cheat', 'scandal', 'chill', 'respect', 'dont_believe', 'gotcha', 'king'] as const;
+export type QuipId = (typeof QUIP_IDS)[number];
 
-/** the four whole-body animations of Avatar / Bust (`mood` prop, styles.css `.char-*`) */
-export type CharMood = 'idle' | 'taunt' | 'shock' | 'victory';
-
-export const EXPRESSION_LABEL: Record<QuipExpression, { label: string; emoji: string }> = {
-  taunt: { label: 'غمزة', emoji: '😏' },
-  excuse: { label: 'عذر', emoji: '😅' },
-  drama: { label: 'دراما', emoji: '😱' },
-  flex: { label: 'فلكسة', emoji: '💪' },
-};
+/** every quip has its own expression (same name as the quip); `idle` is the resting face */
+export type Expression = 'idle' | QuipId;
 
 export interface Quip {
-  id: string;
+  id: QuipId;
   text: string;
-  expression: QuipExpression;
+  expression: QuipId;
 }
 
+/** the exact ten, in the order the bar shows them */
 export const QUICK_CHAT: readonly Quip[] = [
-  { id: 'qc-1', text: 'مش أنا!', expression: 'excuse' },
-  { id: 'qc-2', text: 'شو الخبصة هاي؟', expression: 'drama' },
-  { id: 'qc-3', text: 'يا زلمة', expression: 'drama' },
-  { id: 'qc-4', text: 'أحلى غش', expression: 'taunt' },
-  { id: 'qc-5', text: 'فضيحة!', expression: 'drama' },
-  { id: 'qc-6', text: 'عادي عادي', expression: 'excuse' },
-  { id: 'qc-7', text: 'كفو والله', expression: 'flex' },
-  { id: 'qc-8', text: 'لا تصدّقوا', expression: 'excuse' },
-  { id: 'qc-9', text: 'تعيش وتوكل غيرها', expression: 'taunt' },
-  { id: 'qc-10', text: 'أنا الملك', expression: 'flex' },
+  { id: 'not_me', text: 'مش أنا!', expression: 'not_me' },
+  { id: 'what_chaos', text: 'شو الخبصة هاي؟', expression: 'what_chaos' },
+  { id: 'ya_zalameh', text: 'يا زلمة', expression: 'ya_zalameh' },
+  { id: 'nice_cheat', text: 'أحلى غش', expression: 'nice_cheat' },
+  { id: 'scandal', text: 'فضيحة!', expression: 'scandal' },
+  { id: 'chill', text: 'عادي عادي', expression: 'chill' },
+  { id: 'respect', text: 'كفو والله', expression: 'respect' },
+  { id: 'dont_believe', text: 'لا تصدّقوا', expression: 'dont_believe' },
+  { id: 'gotcha', text: 'تعيش وتوكل غيرها', expression: 'gotcha' },
+  { id: 'king', text: 'أنا الملك', expression: 'king' },
 ];
 
+const BY_ID = new Map<string, Quip>(QUICK_CHAT.map((q) => [q.id, q]));
+
 export function findQuip(id: unknown): Quip | null {
-  if (typeof id !== 'string' || id.length > 12) return null;
-  return QUICK_CHAT.find((x) => x.id === id) ?? null;
+  return typeof id === 'string' ? (BY_ID.get(id) ?? null) : null;
 }
 
-export function isExpression(v: unknown): v is Expression {
-  return typeof v === 'string' && (EXPRESSIONS as readonly string[]).includes(v);
+export function isQuipId(v: unknown): v is QuipId {
+  return typeof v === 'string' && BY_ID.has(v);
 }
 
-/** minimum time between two quips of the same player (the server enforces it, the bar shows it) */
+/** an expression a message or a store may carry: anything unknown (an old saved message) is simply "idle" */
+export function asExpression(v: unknown): Expression {
+  return isQuipId(v) ? v : 'idle';
+}
+
+export type QuipCheck = { ok: true; quip: Quip } | { ok: false; message: string };
+
+/**
+ * The one check every transport uses for a quick-chat request: the id must be one of the ten, and when the request also carries the
+ * phrase or the expression they must be exactly the configured ones (so a tampered request is refused, never "corrected").
+ */
+export function checkQuipRequest(p: { quipId?: unknown; text?: unknown; expression?: unknown }): QuipCheck {
+  const quip = findQuip(p.quipId);
+  if (!quip) return { ok: false, message: 'الجملة هاي مش موجودة.' };
+  if (p.text !== undefined && p.text !== '' && p.text !== quip.text) return { ok: false, message: 'نص الجملة مش مطابق.' };
+  if (p.expression !== undefined && p.expression !== quip.expression) return { ok: false, message: 'التعبير مش مطابق للجملة.' };
+  return { ok: true, quip };
+}
+
+/** minimum time between two quips of the same player (the server enforces it per player, the bar shows it) */
 export const QUIP_COOLDOWN_MS = 3500;
 /** how long a quip's expression stays on the character before it goes back to idle */
 export const EXPRESSION_MS = 3500;
+
+/** the four whole-body animations of the older Avatar / Bust `mood` prop (styles.css `.char-*`) */
+export type CharMood = 'idle' | 'taunt' | 'shock' | 'victory';

@@ -5,6 +5,7 @@ import type { RoomView } from '../../shared/protocol.ts';
 import { api } from '../lib/api.ts';
 import { useRoomContext } from '../lib/room.ts';
 import { Mascot, WORLD } from '../art/index.tsx';
+import { PlayerCards } from './PlayerCards.tsx';
 import { Table } from './Table.tsx';
 import { Button, Toggle, cx, toast } from '../components/ui.tsx';
 import { PAGES } from '../lib/mode.ts';
@@ -155,6 +156,7 @@ export function Lobby({ view }: { view: RoomView }) {
   return (
     <div className="space-y-5">
       <Table view={view} />
+      <PlayerCards view={view} />
 
       {isHost && (
         <div className="card p-4">
@@ -168,7 +170,7 @@ export function Lobby({ view }: { view: RoomView }) {
                   if (!r.ok) toast.error(r.message);
                 }}
                 aria-pressed={view.selectedGame === id}
-                className={cx('press w-28 shrink-0 overflow-hidden rounded-2xl', view.selectedGame === id ? 'ring-4 ring-[#ffc42e]' : 'hover:-translate-y-1')}
+                className={cx('press w-28 shrink-0 overflow-hidden rounded-2xl shadow-[0_6px_14px_-8px_rgb(0_0_0/0.7)] transition-[transform,box-shadow]', view.selectedGame === id ? 'ring-4 ring-[#ffc42e]' : 'hover:-translate-y-1 hover:shadow-[0_12px_20px_-10px_rgb(0_0_0/0.8)]')}
                 style={{ backgroundColor: WORLD[id].bg, color: WORLD[id].ink }}
                 data-testid={`select-game-${id}`}
               >

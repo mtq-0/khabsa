@@ -1,6 +1,6 @@
 import type { ErrorCode } from './errors.ts';
 import type { GameId, GameSettings } from './games.ts';
-import type { QuipExpression } from './quips.ts';
+import type { QuipId } from './quips.ts';
 
 /** Public user information safe to show to other players. */
 export interface PublicUser {
@@ -23,8 +23,6 @@ export interface SessionUser extends PublicUser {
 
 export interface UserSettings {
   sound: boolean;
-  /** background music (separate from sound effects) */
-  music: boolean;
   reducedMotion: boolean;
   allowInvites: 'everyone' | 'friends' | 'none';
   showOnline: boolean;
@@ -32,7 +30,6 @@ export interface UserSettings {
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   sound: true,
-  music: true,
   reducedMotion: false,
   allowInvites: 'friends',
   showOnline: true,
@@ -59,7 +56,7 @@ export interface ChatMessage {
   kind: 'user' | 'system' | 'character_quip';
   /** character_quip only: which character (avatar index), the expression it makes and the line's id in the quick-chat bank */
   characterId?: number;
-  expression?: QuipExpression;
+  expression?: QuipId;
   quipId?: string;
   userId: string | null;
   name: string;
@@ -186,7 +183,7 @@ export interface ClientToServerEvents {
   'room:join': (p: { code: string }, ack: Ack<RoomView>) => void;
   'room:leave': (p: { code: string }, ack: Ack<null>) => void;
   'room:action': (p: RoomActionPayload, ack: Ack<{ duplicate?: boolean }>) => void;
-  'room:chat': (p: { code: string; text: string; clientId: string; /** send a line from the quip bank instead of free text */ quipId?: string }, ack: Ack<null>) => void;
+  'room:chat': (p: { code: string; text: string; clientId: string; /** send a line from the quip bank instead of free text */ quipId?: string; /** with a quipId: the phrase and expression, which must match the bank */ expression?: string }, ack: Ack<null>) => void;
   'room:sync': (p: { code: string }, ack: Ack<RoomView>) => void;
   'draw:event': (p: { code: string } & DrawEvent, ack?: Ack<null>) => void;
   'draw:sync': (p: { code: string }, ack: Ack<{ turnKey: string; segments: DrawSegment[] }>) => void;

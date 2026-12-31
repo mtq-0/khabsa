@@ -38,7 +38,7 @@ import type { BaseState, ContentKind, EngineCtx, OutsiderHistory } from '../game
 import { carryOutsiderHistory } from '../games/common.ts';
 import { cleanText, maskProfanity } from '../security/text.ts';
 import { normalizeArabic } from '../../shared/arabic.ts';
-import { QUIP_COOLDOWN_MS, findQuip } from '../../shared/quips.ts';
+import { QUIP_COOLDOWN_MS, checkQuipRequest } from '../../shared/quips.ts';
 import { parseAvatar } from '../../shared/avatars.ts';
 import type { UserRow } from '../auth/auth.ts';
 
@@ -750,7 +750,7 @@ export class RoomManager {
   // -------------------------------------------------------------------------
   // chat
   // -------------------------------------------------------------------------
-  async chat(user: UserRow, p: { code?: unknown; text?: unknown; clientId?: unknown; quipId?: unknown }) {
+  async chat(user: UserRow, p: { code?: unknown; text?: unknown; clientId?: unknown; quipId?: unknown; expression?: unknown }) {
     const room = this.getRoom(p.code);
     const platform = await this.deps.platform.settings();
     if (!platform.chatEnabled) throw new AppError('FORBIDDEN', 'الشات متوقف حالياً.');
@@ -761,8 +761,9 @@ export class RoomManager {
       if (p.quipId !== undefined) {
         // a quick quip: only lines of the quip bank (and of the sender's own character) are accepted, never free text
         const characterId = parseAvatar(m.avatar).index;
-        const quip = findQuip(p.quipId);
-        if (!quip) throw new AppError('VALIDATION', 'الجملة هاي مش موجودة.');
+        const check = checkQuipRequest({ quipId: p.quipId, text: p.text, expression: p.expression });
+        if (!check.ok) throw new AppError('VALIDATION', check.message);
+        const quip = check.quip;
         const nowQ = this.now();
         const lastQ = (room.lastQuip ??= new Map()).get(user.id) ?? 0;
         if (nowQ - lastQ < QUIP_COOLDOWN_MS) throw new AppError('RATE_LIMITED', `استنى ${Math.ceil((QUIP_COOLDOWN_MS - (nowQ - lastQ)) / 1000)} ثواني قبل الجملة الجاية.`);
