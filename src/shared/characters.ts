@@ -437,6 +437,58 @@ export function characterUrl(index: number): string {
   return u;
 }
 
+export interface CharacterLayers {
+  /** body, back of the head, face, beard */
+  pre: string;
+  eyes: string;
+  brows: string;
+  mouth: string;
+  /** moustache, nose, glasses, headwear, extras */
+  post: string;
+}
+
+/**
+ * The same drawing as characterSvg, but split into layers so a face can be animated on its own (eyebrows, eyes, mouth).
+ * The camel and the cat are drawn in one piece: they return null (they animate as a whole).
+ */
+export function characterLayers(index: number): CharacterLayers | null {
+  const ch = CHARACTERS[index] ?? CHARACTERS[0];
+  if (ch.name.startsWith('الجمل') || ch.name.startsWith('بسبس')) return null;
+  const s = ch.spec;
+  const [skin, shade] = SKIN[s.skin];
+  const hair = s.head.t === 'hair' ? s.head.color : '#3e2723';
+  const fh = s.facialHair ?? (hair === '#9e9e9e' ? '#3e2723' : hair);
+  const ex = s.extras ?? [];
+  const behind: Extra[] = ex.filter((x) => x === 'headphones');
+  return {
+    pre: body(s) + headBack(s.head) + face(s) + (s.beard ? beard(s.beard, fh) : ''),
+    eyes: eyes(s.eyes, skin),
+    brows: brows(s.brows ?? 'normal', s.browColor ?? (s.head.t === 'hair' ? hair : '#3e2723')),
+    mouth: mouth(s.mouth),
+    post:
+      (s.mustache ? mustache(s.mustache, fh) : '') +
+      (s.nose ? nose(s.nose, shade) : '') +
+      (s.glasses ? glasses(s.glasses) : '') +
+      headFront(s.head) +
+      behind.map((x) => extra(x, skin)).join('') +
+      ex.filter((x) => !behind.includes(x)).map((x) => extra(x, skin)).join(''),
+  };
+}
+
+const layerCache = new Map<number, string>();
+/** The inside of an <svg viewBox="0 0 100 100"> with each face part in its own <g class="ra-…"> (for ReactiveAvatar). Our own constant art, never user input. */
+export function characterLayerHtml(index: number): string {
+  let h = layerCache.get(index);
+  if (h === undefined) {
+    const l = characterLayers(index);
+    h = l
+      ? `${DEFS}<g class="ra-pre">${l.pre}</g><g class="ra-eyes">${l.eyes}</g><g class="ra-brows">${l.brows}</g><g class="ra-mouth">${l.mouth}</g><g class="ra-post">${l.post}</g>`
+      : `${DEFS}<g class="ra-whole">${characterSvg(index).replace(/^<svg[^>]*>/, '').replace(DEFS, '').replace(/<\/svg>$/, '')}</g>`;
+    layerCache.set(index, h);
+  }
+  return h;
+}
+
 /** The character as a standalone SVG document (transparent background, 100x100). */
 export function characterSvg(index: number): string {
   const ch = CHARACTERS[index] ?? CHARACTERS[0];
