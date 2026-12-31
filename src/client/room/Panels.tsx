@@ -6,6 +6,8 @@ import { useRoomContext } from '../lib/room.ts';
 import { useVoice } from '../voice/voiceStore.ts';
 import { PAGES } from '../lib/mode.ts';
 import { Avatar, Button, Modal, cx, toast } from '../components/ui.tsx';
+import { QuipBar } from './QuipBar.tsx';
+import { QuipCard } from './QuipCard.tsx';
 
 const EMOJIS = ['😂', '🤣', '😅', '😎', '🤔', '🙄', '😱', '🔥', '👏', '❤️', '😭', '🕵️', '👀', '🤐', '💀', '🎉'];
 
@@ -160,6 +162,7 @@ export function ChatPanel({ view, compact }: { view: RoomView; compact?: boolean
   const [emoji, setEmoji] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const byId = new Map(view.members.map((m) => [m.id, m]));
+  const me = byId.get(view.you);
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
@@ -180,7 +183,9 @@ export function ChatPanel({ view, compact }: { view: RoomView; compact?: boolean
     <div className={cx('flex flex-col', compact ? 'h-[60dvh]' : 'h-full min-h-80')}>
       <div ref={listRef} className="scrollbar-thin flex-1 space-y-2 overflow-y-auto pe-1" aria-live="polite" data-testid="chat-list">
         {room.chat.map((m: ChatMessage) =>
-          m.kind === 'system' ? (
+          m.kind === 'character_quip' ? (
+            <QuipCard key={m.id} m={m} member={byId.get(m.userId ?? '')} mine={m.userId === view.you} />
+          ) : m.kind === 'system' ? (
             <p key={m.id} className="text-center text-xs text-ink-400">
               {m.text}
             </p>
@@ -207,6 +212,7 @@ export function ChatPanel({ view, compact }: { view: RoomView; compact?: boolean
           ))}
         </div>
       )}
+      {me && <QuipBar avatar={me.avatar} avatarUrl={me.avatarUrl} />}
       <form
         className="mt-2 flex gap-2"
         onSubmit={(e) => {

@@ -1,5 +1,6 @@
 import type { ErrorCode } from './errors.ts';
 import type { GameId, GameSettings } from './games.ts';
+import type { QuipMood } from './quips.ts';
 
 /** Public user information safe to show to other players. */
 export interface PublicUser {
@@ -54,7 +55,12 @@ export interface MemberView {
 
 export interface ChatMessage {
   id: string;
-  kind: 'user' | 'system';
+  /** `character_quip`: a one-tap funny line from the quick-quip bar, shown as a character card (userId = playerId, name = playerName) */
+  kind: 'user' | 'system' | 'character_quip';
+  /** character_quip only: which character (avatar index), the mood (animation) and the line's id in the quip bank */
+  characterId?: number;
+  mood?: QuipMood;
+  quipId?: string;
   userId: string | null;
   name: string;
   avatar: string;
@@ -180,7 +186,7 @@ export interface ClientToServerEvents {
   'room:join': (p: { code: string }, ack: Ack<RoomView>) => void;
   'room:leave': (p: { code: string }, ack: Ack<null>) => void;
   'room:action': (p: RoomActionPayload, ack: Ack<{ duplicate?: boolean }>) => void;
-  'room:chat': (p: { code: string; text: string; clientId: string }, ack: Ack<null>) => void;
+  'room:chat': (p: { code: string; text: string; clientId: string; /** send a line from the quip bank instead of free text */ quipId?: string }, ack: Ack<null>) => void;
   'room:sync': (p: { code: string }, ack: Ack<RoomView>) => void;
   'draw:event': (p: { code: string } & DrawEvent, ack?: Ack<null>) => void;
   'draw:sync': (p: { code: string }, ack: Ack<{ turnKey: string; segments: DrawSegment[] }>) => void;

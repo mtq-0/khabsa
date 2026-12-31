@@ -4,6 +4,7 @@ import { Loader2, X } from 'lucide-react';
 import { parseAvatar } from '../../shared/avatars.ts';
 import { characterUrl } from '../../shared/characters.ts';
 import type { GameId } from '../../shared/games.ts';
+import type { CharMood } from '../../shared/quips.ts';
 import { Mascot, Scene, Wordmark, type Mood } from '../art/index.tsx';
 import { SPEAK_MIN, useVoice } from '../voice/voiceStore.ts';
 
@@ -65,7 +66,8 @@ export function Logo({ compact }: { compact?: boolean }) {
  * Player picture. Give it `voiceId` (the player's id) and a GREEN ring appears around it while that
  * player is talking in voice chat; the ring and its glow grow and shrink with their volume.
  */
-export function Avatar({ avatar, url, size = 40, name, ring, voiceId, offline, className }: { avatar: string; url?: string | null; size?: number; name?: string; ring?: boolean; voiceId?: string; offline?: boolean; className?: string }) {
+/** `mood` plays one of the four character animations (idle loops, the others play a couple of times); `moodKey` replays it */
+export function Avatar({ avatar, url, size = 40, name, ring, voiceId, offline, className, mood, moodKey }: { avatar: string; url?: string | null; size?: number; name?: string; ring?: boolean; voiceId?: string; offline?: boolean; className?: string; mood?: CharMood; moodKey?: string | number }) {
   const a = parseAvatar(avatar);
   const level = useVoice((s) => (voiceId ? (s.levels[voiceId] ?? 0) : 0));
   const talking = level >= SPEAK_MIN;
@@ -80,7 +82,7 @@ export function Avatar({ avatar, url, size = 40, name, ring, voiceId, offline, c
       role="img"
       aria-label={name ?? 'avatar'}
     >
-      <img src={url || characterUrl(a.index)} alt="" className="size-full object-cover" loading="lazy" draggable={false} />
+      <img key={moodKey} src={url || characterUrl(a.index)} alt="" className={cx('size-full object-cover', mood && `char-${mood}`)} loading="lazy" draggable={false} />
     </span>
   );
 }
@@ -98,14 +100,15 @@ export function Spinner({ label }: { label?: string }) {
 }
 
 /** Head-and-shoulders character standing on whatever is under it (table, podium, vote window). */
-export function Bust({ avatar, url, size = 84, offline, className }: { avatar: string; url?: string | null; size?: number | string; offline?: boolean; className?: string }) {
+export function Bust({ avatar, url, size = 84, offline, className, mood, moodKey }: { avatar: string; url?: string | null; size?: number | string; offline?: boolean; className?: string; mood?: CharMood; moodKey?: string | number }) {
   return (
     <img
       src={url || characterUrl(parseAvatar(avatar).index)}
       alt=""
+      key={moodKey}
       draggable={false}
       style={{ width: size, height: size }}
-      className={cx('block max-w-full object-cover', url && 'rounded-t-3xl', offline && 'opacity-45 grayscale', className)}
+      className={cx('block max-w-full object-cover', url && 'rounded-t-3xl', offline && 'opacity-45 grayscale', mood && `char-${mood}`, className)}
     />
   );
 }

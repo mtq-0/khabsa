@@ -38,6 +38,8 @@ import type { BaseState, ContentKind, EngineCtx, OutsiderHistory } from '../game
 import { carryOutsiderHistory } from '../games/common.ts';
 import { cleanText, maskProfanity } from '../security/text.ts';
 import { normalizeArabic } from '../../shared/arabic.ts';
+import { QUIP_COOLDOWN_MS, findQuip } from '../../shared/quips.ts';
+import { parseAvatar } from '../../shared/avatars.ts';
 import type { UserRow } from '../auth/auth.ts';
 
 type IO = Server<ClientToServerEvents, ServerToClientEvents>;
@@ -100,6 +102,8 @@ export interface Room {
   awards: Record<string, { xp: number; level: number; unlocked: string[] }>;
   chatIds: Set<string>;
   lastChat: Map<string, { text: string; at: number }>;
+  /** when each player last sent a quip (cooldown) */
+  lastQuip?: Map<string, number>;
   // runtime only
   timer: NodeJS.Timeout | null;
   lock: Promise<unknown>;
@@ -746,7 +750,7 @@ export class RoomManager {
   // -------------------------------------------------------------------------
   // chat
   // -------------------------------------------------------------------------
-  async chat(user: UserRow, p: { code?: unknown; text?: unknown; clientId?: unknown }) {
+  async chat(user: UserRow, p: { code?: unknown; text?: unknown; clientId?: unknown; quipId?: unknown }) {
     const room = this.getRoom(p.code);
     const platform = await this.deps.platform.settings();
     if (!platform.chatEnabled) throw new AppError('FORBIDDEN', 'الشات متوقف حالياً.');
@@ -754,6 +758,22 @@ export class RoomManager {
       const m = this.requireMember(room, user.id);
       const clientId = typeof p.clientId === 'string' ? p.clientId.slice(0, 64) : '';
       if (clientId && room.chatIds.has(clientId)) return; // duplicate delivery
+      if (p.quipId !== undefined) {
+        // a quick quip: only lines of the quip bank (and of the sender's own character) are accepted, never free text
+        const characterId = parseAvatar(m.avatar).index;
+        const quip = findQuip(p.quipId, characterId);
+        if (!quip) throw new AppError('VALIDATION', 'الجملة هاي مش موجودة.');
+        const nowQ = this.now();
+        const lastQ = (room.lastQuip ??= new Map()).get(user.id) ?? 0;
+        if (nowQ - lastQ < QUIP_COOLDOWN_MS) throw new AppError('RATE_LIMITED', `استنى ${Math.ceil((QUIP_COOLDOWN_MS - (nowQ - lastQ)) / 1000)} ثواني قبل الجملة الجاية.`);
+        room.lastQuip.set(user.id, nowQ);
+        if (clientId) {
+          room.chatIds.add(clientId);
+          if (room.chatIds.size > 300) room.chatIds.delete(room.chatIds.values().next().value!);
+        }
+        this.pushChat(room, { id: clientId || randomUUID(), kind: 'character_quip', userId: user.id, name: m.name, avatar: m.avatar, text: quip.text, at: nowQ, characterId, mood: quip.mood, quipId: quip.id });
+        return;
+      }
       let text = maskProfanity(cleanText(p.text, 300));
       if (!text) throw new AppError('VALIDATION');
       const rawText = text;
