@@ -1,22 +1,17 @@
 /**
- * Quick quips: short, family-friendly lines (light Jordanian / Levantine Arabic, 2-6 words) a player sends to the
- * room chat with one tap. The text lives here and ONLY here: the client sends a `quipId`, the server looks the line up
- * and builds the chat card, so nobody can send other text through this path.
- *
- * Moods: taunt (teasing), excuse (nervous cover-up), drama (shock / betrayal), flex (celebration).
- * Every mood maps to one of the four character animations (idle, taunt, shock, victory).
- * Each character can add its own lines (CHARACTER_QUIPS, keyed by the character index of avatars.ts);
- * every character always also has the defaults, so there is always something to send.
+ * Quick chat: the ten Jordanian one-tap phrases. The text lives here and ONLY here: the client sends a `quipId`, the server looks
+ * it up and builds the chat card (and every client shows the sender's character making that expression), so no free text can travel
+ * through this path.
  */
-export const QUIP_MOODS = ['taunt', 'excuse', 'drama', 'flex'] as const;
-export type QuipMood = (typeof QUIP_MOODS)[number];
+export const EXPRESSIONS = ['idle', 'taunt', 'excuse', 'drama', 'flex'] as const;
+/** the five faces of a character: idle (breathing), taunt (smug), excuse (nervous), drama (shock / betrayal), flex (victory) */
+export type Expression = (typeof EXPRESSIONS)[number];
+export type QuipExpression = Exclude<Expression, 'idle'>;
 
-/** the four animated states of a character (CSS keyframes in styles.css: .char-idle / -taunt / -shock / -victory) */
+/** the four whole-body animations of Avatar / Bust (`mood` prop, styles.css `.char-*`) */
 export type CharMood = 'idle' | 'taunt' | 'shock' | 'victory';
 
-export const MOOD_ANIMATION: Record<QuipMood, CharMood> = { taunt: 'taunt', excuse: 'idle', drama: 'shock', flex: 'victory' };
-
-export const MOOD_LABEL: Record<QuipMood, { label: string; emoji: string }> = {
+export const EXPRESSION_LABEL: Record<QuipExpression, { label: string; emoji: string }> = {
   taunt: { label: 'غمزة', emoji: '😏' },
   excuse: { label: 'عذر', emoji: '😅' },
   drama: { label: 'دراما', emoji: '😱' },
@@ -25,58 +20,33 @@ export const MOOD_LABEL: Record<QuipMood, { label: string; emoji: string }> = {
 
 export interface Quip {
   id: string;
-  mood: QuipMood;
   text: string;
+  expression: QuipExpression;
 }
 
-const q = (prefix: string, mood: QuipMood, lines: string[]): Quip[] => lines.map((text, i) => ({ id: `${prefix}-${mood}-${i + 1}`, mood, text }));
-
-export const DEFAULT_QUIPS: readonly Quip[] = [
-  ...q('q', 'taunt', [
-    'يا عيب الشوم!', 'نمت ولا شو؟', 'ولا يهمك، حاول كمان', 'شكلك عم تحلم', 'بسرعة، العمر قصير!',
-    'هاي بدها شطارة', 'يا حرام، قريب!', 'استنينا كتير', 'ركّز يا بطل', 'مين علّمك هيك؟',
-  ]),
-  ...q('q', 'excuse', [
-    'والله ما قصدي!', 'الشاشة هنّجت', 'النت عندي ضعيف', 'كنت بجرّب بس', 'مش أنا والله',
-    'اللي قال لك هيك؟', 'يعني... صدفة', 'كانت خطة سرية', 'إيدي زلّت', 'بعدين بفسّر لكم',
-  ]),
-  ...q('q', 'drama', [
-    'ما كنت متوقعها منك!', 'طعنتني من الخلف', 'يا الله شو هاد؟', 'ما صدّق عيوني', 'حتى إنت يا بروتس؟',
-    'خيانة عظمى!', 'قلبي وقع', 'مستحيل هاد يصير', 'انصدمت والله', 'ضاعت الثقة',
-  ]),
-  ...q('q', 'flex', [
-    'أنا الأسطورة!', 'سهلة وبسيطة', 'قلتلكم أنا الأشطر', 'تصفيق حار لإلي', 'ضربة معلّم',
-    'هيك الشغل!', 'بلا فخر', 'مين بدو يتحدى؟', 'عمل نظيف', 'سلّموا عالفايز',
-  ]),
+export const QUICK_CHAT: readonly Quip[] = [
+  { id: 'qc-1', text: 'مش أنا!', expression: 'excuse' },
+  { id: 'qc-2', text: 'شو الخبصة هاي؟', expression: 'drama' },
+  { id: 'qc-3', text: 'يا زلمة', expression: 'drama' },
+  { id: 'qc-4', text: 'أحلى غش', expression: 'taunt' },
+  { id: 'qc-5', text: 'فضيحة!', expression: 'drama' },
+  { id: 'qc-6', text: 'عادي عادي', expression: 'excuse' },
+  { id: 'qc-7', text: 'كفو والله', expression: 'flex' },
+  { id: 'qc-8', text: 'لا تصدّقوا', expression: 'excuse' },
+  { id: 'qc-9', text: 'تعيش وتوكل غيرها', expression: 'taunt' },
+  { id: 'qc-10', text: 'أنا الملك', expression: 'flex' },
 ];
 
-/** per-character extras, keyed by the character index (same order as AVATAR_CHARACTERS) */
-export const CHARACTER_QUIPS: Readonly<Record<number, readonly Quip[]>> = {
-  4: [...q('c4', 'taunt', ['حمّصنا يا معلم!']), ...q('c4', 'excuse', ['الزيت كان بارد']), ...q('c4', 'drama', ['فلافلي انحرقت!']), ...q('c4', 'flex', ['مقرمشة من برّا وجوّا'])],
-  5: [...q('c5', 'taunt', ['اشرب قهوتك وهدّي']), ...q('c5', 'excuse', ['الدلّة كانت فاضية']), ...q('c5', 'drama', ['انكبّت القهوة!']), ...q('c5', 'flex', ['قهوتي سادة وأنا الأساس'])],
-  9: [...q('c9', 'taunt', ['يا ستي شو هالحركات']), ...q('c9', 'excuse', ['ما سمعت من الزحمة']), ...q('c9', 'drama', ['يا ويلي عليكم!']), ...q('c9', 'flex', ['الله يحميها لإلي'])],
-  12: [...q('c12', 'taunt', ['سجّل ملاحظة!']), ...q('c12', 'excuse', ['الواجب أكله القط']), ...q('c12', 'drama', ['علامة صفر؟!']), ...q('c12', 'flex', ['العلامة الكاملة إلي'])],
-  13: [...q('c13', 'taunt', ['برّا الملعب يا ولد']), ...q('c13', 'excuse', ['الكورة كانت مبلولة']), ...q('c13', 'drama', ['هدف بمرمانا!']), ...q('c13', 'flex', ['هاتريك يا شباب!'])],
-  14: [...q('c14', 'taunt', ['طبختك ناقصها ملح']), ...q('c14', 'excuse', ['المنسف تأخر شوي']), ...q('c14', 'drama', ['اللبن انقطع!']), ...q('c14', 'flex', ['منسف على أصوله'])],
-  22: [...q('c22', 'taunt', ['صافرة وبطاقة صفرا']), ...q('c22', 'excuse', ['ما شفت الحركة']), ...q('c22', 'drama', ['ضربة جزاء؟!']), ...q('c22', 'flex', ['القرار قراري'])],
-  30: [...q('c30', 'taunt', ['بشخر عليك من فوق']), ...q('c30', 'excuse', ['السنام غطّى عيوني']), ...q('c30', 'drama', ['انكسر السنام!']), ...q('c30', 'flex', ['صبر الجمل والفوز إلي'])],
-  31: [...q('c31', 'taunt', ['مياو، شو هالأداء']), ...q('c31', 'excuse', ['الخيط لفّ علي']), ...q('c31', 'drama', ['مين أخد سمكتي؟']), ...q('c31', 'flex', ['سبع أرواح وأنا الأول'])],
-};
-
-/** every line a character may send: its own first, then the defaults (so each mood always has lines) */
-export function quipsFor(characterIndex: number): Quip[] {
-  return [...(CHARACTER_QUIPS[characterIndex] ?? []), ...DEFAULT_QUIPS];
+export function findQuip(id: unknown): Quip | null {
+  if (typeof id !== 'string' || id.length > 12) return null;
+  return QUICK_CHAT.find((x) => x.id === id) ?? null;
 }
 
-/** the line with this id, if this character is allowed to send it (a default, or one of its own) */
-export function findQuip(id: unknown, characterIndex: number): Quip | null {
-  if (typeof id !== 'string' || id.length > 20) return null;
-  return quipsFor(characterIndex).find((x) => x.id === id) ?? null;
-}
-
-export function isQuipMood(v: unknown): v is QuipMood {
-  return typeof v === 'string' && (QUIP_MOODS as readonly string[]).includes(v);
+export function isExpression(v: unknown): v is Expression {
+  return typeof v === 'string' && (EXPRESSIONS as readonly string[]).includes(v);
 }
 
 /** minimum time between two quips of the same player (the server enforces it, the bar shows it) */
-export const QUIP_COOLDOWN_MS = 4000;
+export const QUIP_COOLDOWN_MS = 3500;
+/** how long a quip's expression stays on the character before it goes back to idle */
+export const EXPRESSION_MS = 3500;

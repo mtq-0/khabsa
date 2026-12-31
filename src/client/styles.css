@@ -293,3 +293,49 @@ html[data-theme='light'] .theme-dark {
   .char-idle, .char-taunt, .char-shock, .char-victory, .quip-card { animation: none !important; }
 }
 .reduce-motion .char-idle, .reduce-motion .char-taunt, .reduce-motion .char-shock, .reduce-motion .char-victory, .reduce-motion .quip-card { animation: none !important; }
+
+/* ------------------------------------------------ ReactiveAvatar: layered face (eyebrows, eyes, mouth) + voice
+   --voice-level (0..1) and data-mouth (closed / half / open) are written by useVoiceLevel straight on .ra-wrap. */
+.ra-wrap { --voice-level: 0; }
+.ra { display: block; width: 100%; height: 100%; transform-origin: 50% 100%; translate: 0 calc(var(--voice-level) * -2.5%); }
+.ra .ra-eyes, .ra .ra-brows, .ra .ra-mouth { transform-box: fill-box; transform-origin: 50% 50%; transition: transform 90ms ease-out; }
+.ra .ra-mouth { transform-origin: 50% 0%; transform: rotate(var(--mr, 0deg)) scale(var(--mx, 1), calc(var(--my, 1) * (1 + var(--voice-level) * 0.95))); }
+.ra-wrap[data-mouth='half'] .ra .ra-mouth { transition-duration: 60ms; }
+.ra-wrap[data-mouth='open'] .ra .ra-mouth { transition-duration: 40ms; }
+.ra-photo { translate: 0 calc(var(--voice-level) * -3%); }
+.ra .ra-whole { transform-box: fill-box; transform-origin: 50% 100%; transform: scale(calc(1 + var(--voice-level) * 0.06), calc(1 - var(--voice-level) * 0.04)); }
+
+/* the five expressions: static face changes (they stay with reduced motion) ... */
+.ra-idle { --mx: 1; --my: 1; --mr: 0deg; }
+.ra-taunt { --mx: 0.9; --my: 0.85; --mr: -9deg; }
+.ra-taunt .ra-eyes { transform: scaleY(0.62); }
+.ra-taunt .ra-brows { transform: translateY(-9%) rotate(-5deg); }
+.ra-excuse { --mx: 0.8; --my: 0.8; --mr: 4deg; }
+.ra-excuse .ra-brows { transform: translateY(-14%) scaleY(1.35) rotate(4deg); }
+.ra-excuse .ra-eyes { transform: scale(0.95, 1.05) translateX(-3%); }
+.ra-drama { --mx: 0.75; --my: 1.5; }
+.ra-drama .ra-eyes { transform: scale(1.28); }
+.ra-drama .ra-brows { transform: translateY(-20%) scale(1.1); }
+.ra-flex { --mx: 1.28; --my: 1.1; }
+.ra-flex .ra-eyes { transform: scaleY(0.72); }
+.ra-flex .ra-brows { transform: translateY(-8%); }
+/* ... and the body motion (switched off with reduced motion) */
+.ra-idle { animation: ra-idle 3.4s ease-in-out infinite; }
+.ra-taunt { animation: ra-taunt 1.15s ease-in-out infinite; }
+.ra-excuse { animation: ra-excuse 0.34s linear infinite; }
+.ra-drama { animation: ra-drama 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) 1 both, ra-shiver 0.12s linear 0.5s infinite; }
+.ra-flex { animation: ra-flex 0.9s ease-in-out infinite; }
+.ra-flex.ra, .ra-wrap[data-expression='flex'] { filter: drop-shadow(0 0 5px rgb(255 196 46 / 0.9)); }
+@keyframes ra-idle { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-2.5%) scale(0.985, 1.02); } }
+@keyframes ra-taunt { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-8deg) translateX(-3%); } 65% { transform: rotate(6deg) translateX(2%); } }
+@keyframes ra-excuse { 0%, 100% { transform: translateX(0) rotate(0); } 25% { transform: translateX(-1.5%) rotate(-2deg); } 75% { transform: translateX(1.5%) rotate(2deg); } }
+@keyframes ra-drama { 0% { transform: scale(0.8); } 55% { transform: scale(1.18); } 100% { transform: scale(1.1); } }
+@keyframes ra-shiver { 0%, 100% { translate: 0 0; } 50% { translate: 1.2% 0; } }
+@keyframes ra-flex { 0%, 100% { transform: translateY(0) scale(1); } 45% { transform: translateY(-9%) scale(1.07); } 70% { transform: translateY(0) scale(0.97, 1.03); } }
+@media (prefers-reduced-motion: reduce) {
+  .ra, .ra-photo { animation: none !important; translate: none !important; filter: none !important; }
+  .ra .ra-whole { transform: none !important; }
+  .ra-wrap[data-expression='flex'] { filter: none !important; }
+}
+.reduce-motion .ra, .reduce-motion .ra-photo { animation: none !important; translate: none !important; }
+.reduce-motion .ra .ra-whole { transform: none !important; }

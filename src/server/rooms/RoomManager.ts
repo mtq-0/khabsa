@@ -761,7 +761,7 @@ export class RoomManager {
       if (p.quipId !== undefined) {
         // a quick quip: only lines of the quip bank (and of the sender's own character) are accepted, never free text
         const characterId = parseAvatar(m.avatar).index;
-        const quip = findQuip(p.quipId, characterId);
+        const quip = findQuip(p.quipId);
         if (!quip) throw new AppError('VALIDATION', 'الجملة هاي مش موجودة.');
         const nowQ = this.now();
         const lastQ = (room.lastQuip ??= new Map()).get(user.id) ?? 0;
@@ -771,7 +771,7 @@ export class RoomManager {
           room.chatIds.add(clientId);
           if (room.chatIds.size > 300) room.chatIds.delete(room.chatIds.values().next().value!);
         }
-        this.pushChat(room, { id: clientId || randomUUID(), kind: 'character_quip', userId: user.id, name: m.name, avatar: m.avatar, text: quip.text, at: nowQ, characterId, mood: quip.mood, quipId: quip.id });
+        this.pushChat(room, { id: clientId || randomUUID(), kind: 'character_quip', userId: user.id, name: m.name, avatar: m.avatar, text: quip.text, at: nowQ, characterId, expression: quip.expression, quipId: quip.id });
         return;
       }
       let text = maskProfanity(cleanText(p.text, 300));

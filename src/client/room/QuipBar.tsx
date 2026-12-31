@@ -1,20 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ReactiveAvatar } from '../components/ReactiveAvatar.tsx';
 import { Avatar, cx, toast } from '../components/ui.tsx';
-import { parseAvatar } from '../../shared/avatars.ts';
-import { MOOD_LABEL, QUIP_COOLDOWN_MS, QUIP_MOODS, quipsFor, type QuipMood } from '../../shared/quips.ts';
+import { QUICK_CHAT, QUIP_COOLDOWN_MS } from '../../shared/quips.ts';
+import { setExpression } from '../lib/expressions.ts';
 import { useRoomContext } from '../lib/room.ts';
 
 /**
- * Quick-quip bar above the chat input: the player's own character + a short funny line per button, one tap sends it.
+ * The ten Jordanian quick-chat buttons above the chat input, in one scrollable row: the player's own mini character + the phrase.
+ * Next to them the player's own living character (it makes the expression the moment you tap, and its mouth follows your mic).
  * A cooldown (the same one the server enforces) greys the buttons and counts down, so nobody can spam.
  */
-export function QuipBar({ avatar, avatarUrl }: { avatar: string; avatarUrl: string | null }) {
+export function QuipBar({ playerId, avatar, avatarUrl }: { playerId: string; avatar: string; avatarUrl: string | null }) {
   const room = useRoomContext();
-  const [mood, setMood] = useState<QuipMood | 'all'>('all');
   const [until, setUntil] = useState(0);
   const [now, setNow] = useState(Date.now());
-  const quips = useMemo(() => quipsFor(parseAvatar(avatar).index), [avatar]);
-  const shown = mood === 'all' ? quips : quips.filter((x) => x.mood === mood);
   useEffect(() => {
     if (until <= Date.now()) return;
     const t = setInterval(() => {
@@ -28,8 +27,10 @@ export function QuipBar({ avatar, avatarUrl }: { avatar: string; avatarUrl: stri
 
   const send = async (id: string) => {
     if (cooling) return;
+    const quip = QUICK_CHAT.find((x) => x.id === id)!;
     setNow(Date.now());
     setUntil(Date.now() + QUIP_COOLDOWN_MS);
+    setExpression(playerId, quip.expression); // immediately, before the server's answer comes back
     const r = await room.sendQuip(id);
     if (!r.ok) {
       // the server's cooldown is the truth: show its message and stop the local timer
@@ -39,39 +40,29 @@ export function QuipBar({ avatar, avatarUrl }: { avatar: string; avatarUrl: stri
   };
 
   return (
-    <div className="mt-2 rounded-2xl bg-white/5 p-2" data-testid="quip-bar">
-      <div className="mb-1.5 flex items-center gap-1 overflow-x-auto" role="tablist" aria-label="نوع الجملة">
-        {(['all', ...QUIP_MOODS] as const).map((m) => (
-          <button
-            key={m}
-            role="tab"
-            aria-selected={mood === m}
-            onClick={() => setMood(m)}
-            data-testid={`quip-tab-${m}`}
-            className={cx('shrink-0 rounded-full px-2.5 py-1 text-xs font-bold', mood === m ? 'bg-[#ffc42e] text-[#1d1518]' : 'bg-white/8 text-ink-200 hover:bg-white/12')}
-          >
-            {m === 'all' ? 'الكل' : `${MOOD_LABEL[m].emoji} ${MOOD_LABEL[m].label}`}
-          </button>
-        ))}
+    <div className="mt-2 flex items-center gap-2 rounded-2xl bg-white/5 p-2" data-testid="quip-bar">
+      <ReactiveAvatar avatar={avatar} url={avatarUrl} playerId={playerId} size={52} className="hidden sm:inline-grid" name="شخصيتك" />
+      <div className="min-w-0 flex-1">
         {cooling && (
-          <span className="ms-auto shrink-0 text-xs font-bold text-ink-300" data-testid="quip-cooldown" aria-live="polite">
-            استنى <bdi dir="ltr">{Math.ceil(left / 1000)}</bdi>ث
-          </span>
+          <p className="mb-1 text-xs font-bold text-ink-300" data-testid="quip-cooldown" aria-live="polite">
+            استنى <bdi dir="ltr">{Math.ceil(left / 1000)}</bdi> ثواني للجملة الجاية
+          </p>
         )}
-      </div>
-      <div className="scrollbar-thin flex max-h-28 flex-wrap gap-1.5 overflow-y-auto" data-testid="quip-list">
-        {shown.map((x) => (
-          <button
-            key={x.id}
-            disabled={cooling}
-            onClick={() => void send(x.id)}
-            data-testid={`quip-${x.id}`}
-            className={cx('press flex max-w-full items-center gap-1.5 rounded-xl bg-ink-700 py-1 ps-1 pe-2.5 text-sm font-semibold shadow-[0_3px_0_rgb(0_0_0/0.25)]', cooling ? 'opacity-45' : 'hover:bg-ink-600')}
-          >
-            <Avatar avatar={avatar} url={avatarUrl} size={24} />
-            <span className="truncate">{x.text}</span>
-          </button>
-        ))}
+        <div className="scrollbar-thin flex gap-1.5 overflow-x-auto pb-1" data-testid="quip-list" role="group" aria-label="جمل سريعة">
+          {QUICK_CHAT.map((x) => (
+            <button
+              key={x.id}
+              disabled={cooling}
+              onClick={() => void send(x.id)}
+              data-testid={`quip-${x.id}`}
+              data-expression={x.expression}
+              className={cx('press flex shrink-0 items-center gap-1.5 rounded-xl bg-ink-700 py-1 ps-1 pe-2.5 text-sm font-semibold shadow-[0_3px_0_rgb(0_0_0/0.25)]', cooling ? 'opacity-45' : 'hover:bg-ink-600')}
+            >
+              <Avatar avatar={avatar} url={avatarUrl} size={24} />
+              <span className="whitespace-nowrap">{x.text}</span>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

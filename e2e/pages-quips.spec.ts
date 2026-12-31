@@ -23,17 +23,17 @@ test('Pages edition: quick quips reach the other peer as character cards, with t
   await expect(host.page.getByTestId('players-list').locator('li')).toHaveCount(2);
 
   // peer -> host
-  await peer.page.getByTestId('quip-tab-taunt').click();
-  await peer.page.getByTestId('quip-q-taunt-1').click();
-  await expect(host.page.getByTestId('quip-card').first()).toContainText('يا عيب الشوم!');
+  await peer.page.getByTestId('quip-qc-4').click();
+  await expect(host.page.getByTestId('quip-card').first()).toContainText('أحلى غش');
+  await expect(host.page.getByTestId('players-list').locator('li', { hasText: 'سلمى' }).locator('.ra-wrap')).toHaveAttribute('data-expression', 'taunt', { timeout: 3000 });
   await expect(host.page.getByTestId('quip-card').first()).toContainText('سلمى');
   // the peer's own cooldown is enforced by the host's room manager too
-  await expect(peer.page.getByTestId('quip-q-taunt-2')).toBeDisabled();
+  await expect(peer.page.getByTestId('quip-qc-1')).toBeDisabled();
   // host -> peer
-  await host.page.getByTestId('quip-tab-drama').click();
-  await host.page.getByTestId('quip-q-drama-1').click();
-  await expect(peer.page.getByTestId('quip-card').last()).toContainText('ما كنت متوقعها منك!');
-  await expect(peer.page.getByTestId('quip-card').last()).toHaveAttribute('data-mood', 'drama');
+  await host.page.getByTestId('quip-qc-5').click();
+  await expect(peer.page.getByTestId('quip-card').last()).toContainText('فضيحة!');
+  await expect(peer.page.getByTestId('quip-card').last()).toHaveAttribute('data-expression', 'drama');
+  await expect(peer.page.getByTestId('players-list').locator('li', { hasText: 'أبو سند' }).locator('.ra-wrap')).toHaveAttribute('data-expression', 'drama', { timeout: 3000 });
   await host.ctx.close();
   await peer.ctx.close();
 });

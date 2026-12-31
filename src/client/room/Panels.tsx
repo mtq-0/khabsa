@@ -6,6 +6,7 @@ import { useRoomContext } from '../lib/room.ts';
 import { useVoice } from '../voice/voiceStore.ts';
 import { PAGES } from '../lib/mode.ts';
 import { Avatar, Button, Modal, cx, toast } from '../components/ui.tsx';
+import { ReactiveAvatar } from '../components/ReactiveAvatar.tsx';
 import { QuipBar } from './QuipBar.tsx';
 import { QuipCard } from './QuipCard.tsx';
 
@@ -37,7 +38,7 @@ export function PlayersPanel({ view }: { view: RoomView }) {
       <ul className="space-y-1.5" data-testid="players-list">
         {view.members.map((m) => (
           <li key={m.id} className="relative flex items-center gap-2 rounded-xl bg-white/5 p-2">
-            <Avatar avatar={m.avatar} url={m.avatarUrl} size={34} offline={!m.connected} voiceId={m.id} />
+            <ReactiveAvatar avatar={m.avatar} url={m.avatarUrl} size={34} offline={!m.connected} playerId={m.id} name={m.name} />
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1 truncate text-sm font-semibold">
                 {m.name}
@@ -184,7 +185,7 @@ export function ChatPanel({ view, compact }: { view: RoomView; compact?: boolean
       <div ref={listRef} className="scrollbar-thin flex-1 space-y-2 overflow-y-auto pe-1" aria-live="polite" data-testid="chat-list">
         {room.chat.map((m: ChatMessage) =>
           m.kind === 'character_quip' ? (
-            <QuipCard key={m.id} m={m} member={byId.get(m.userId ?? '')} mine={m.userId === view.you} />
+            <QuipCard key={m.id} m={m} member={byId.get(m.userId ?? '')} mine={m.userId === view.you} offset={room.clockOffset} />
           ) : m.kind === 'system' ? (
             <p key={m.id} className="text-center text-xs text-ink-400">
               {m.text}
@@ -212,7 +213,7 @@ export function ChatPanel({ view, compact }: { view: RoomView; compact?: boolean
           ))}
         </div>
       )}
-      {me && <QuipBar avatar={me.avatar} avatarUrl={me.avatarUrl} />}
+      {me && <QuipBar playerId={me.id} avatar={me.avatar} avatarUrl={me.avatarUrl} />}
       <form
         className="mt-2 flex gap-2"
         onSubmit={(e) => {

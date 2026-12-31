@@ -1,6 +1,6 @@
 import type { ErrorCode } from './errors.ts';
 import type { GameId, GameSettings } from './games.ts';
-import type { QuipMood } from './quips.ts';
+import type { QuipExpression } from './quips.ts';
 
 /** Public user information safe to show to other players. */
 export interface PublicUser {
@@ -57,9 +57,9 @@ export interface ChatMessage {
   id: string;
   /** `character_quip`: a one-tap funny line from the quick-quip bar, shown as a character card (userId = playerId, name = playerName) */
   kind: 'user' | 'system' | 'character_quip';
-  /** character_quip only: which character (avatar index), the mood (animation) and the line's id in the quip bank */
+  /** character_quip only: which character (avatar index), the expression it makes and the line's id in the quick-chat bank */
   characterId?: number;
-  mood?: QuipMood;
+  expression?: QuipExpression;
   quipId?: string;
   userId: string | null;
   name: string;

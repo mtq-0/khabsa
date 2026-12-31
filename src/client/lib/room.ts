@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import type { ErrorCode } from '../../shared/errors.ts';
 import type { ChatMessage, RoomView } from '../../shared/protocol.ts';
 import { uid } from './api.ts';
+import { EXPRESSION_MS } from '../../shared/quips.ts';
+import { setExpression } from './expressions.ts';
 import { getSocket, request, useConnection, type AckResult } from './socket.ts';
 
 export type RoomStatus = 'joining' | 'joined' | 'error' | 'kicked' | 'closed';
@@ -35,6 +37,8 @@ export function useRoom(code: string): RoomApi {
   const [error, setError] = useState<RoomApi['error']>(null);
   const [chat, setChat] = useState<ChatMessage[]>([]);
   const [clockOffset, setClockOffset] = useState(0);
+  const clockOffsetRef = useRef(0);
+  clockOffsetRef.current = clockOffset;
   const versionRef = useRef(-1);
   const roomIdRef = useRef<string | null>(null);
   const conn = useConnection((s) => s.status);
@@ -80,12 +84,15 @@ export function useRoom(code: string): RoomApi {
     const onState = (v: RoomView) => {
       if (v.code === code) accept(v);
     };
-    const onChat = (m: ChatMessage) =>
+    const onChat = (m: ChatMessage) => {
+      // a quick-chat quip makes the sender's character show its expression for everybody (history replays only get what is left of the 3.5 s)
+      if (m.kind === 'character_quip' && m.expression && m.userId) setExpression(m.userId, m.expression, m.at + EXPRESSION_MS - (Date.now() + clockOffsetRef.current));
       setChat((c) => {
         if (c.some((x) => x.id === m.id)) return c;
         const next = [...c, m];
         return next.length > 200 ? next.slice(-200) : next;
       });
+    };
     const onKicked = (p: { code: string }) => {
       if (p.code === code) {
         setStatus('kicked');

@@ -1,33 +1,62 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
+import { EXPRESSIONS, EXPRESSION_MS, QUICK_CHAT, QUIP_COOLDOWN_MS, findQuip } from '../src/shared/quips.ts';
 import { AVATAR_CHARACTERS } from '../src/shared/avatars.ts';
-import { CHARACTER_QUIPS, DEFAULT_QUIPS, MOOD_ANIMATION, QUIP_MOODS, findQuip, quipsFor } from '../src/shared/quips.ts';
+import { characterLayerHtml, characterLayers } from '../src/shared/characters.ts';
+import { mouthFor } from '../src/client/voice/useVoiceLevel.ts';
 import { Player, startServer, waitFor, type TestServer } from './helpers/server.ts';
 
-const words = (t: string) => t.trim().split(/\s+/).length;
+describe('quick chat bank: exactly the ten Jordanian phrases', () => {
+  it('has the ten phrases, each with its expression', () => {
+    expect(QUICK_CHAT.map((q) => [q.text, q.expression])).toEqual([
+      ['مش أنا!', 'excuse'],
+      ['شو الخبصة هاي؟', 'drama'],
+      ['يا زلمة', 'drama'],
+      ['أحلى غش', 'taunt'],
+      ['فضيحة!', 'drama'],
+      ['عادي عادي', 'excuse'],
+      ['كفو والله', 'flex'],
+      ['لا تصدّقوا', 'excuse'],
+      ['تعيش وتوكل غيرها', 'taunt'],
+      ['أنا الملك', 'flex'],
+    ]);
+    expect(new Set(QUICK_CHAT.map((q) => q.id)).size).toBe(10);
+    expect(QUIP_COOLDOWN_MS).toBeGreaterThanOrEqual(3000);
+    expect(QUIP_COOLDOWN_MS).toBeLessThanOrEqual(4000);
+    expect(EXPRESSION_MS).toBe(3500);
+    expect(EXPRESSIONS).toEqual(['idle', 'taunt', 'excuse', 'drama', 'flex']);
+  });
+  it('only ids of the bank are found', () => {
+    expect(findQuip('qc-7')?.text).toBe('كفو والله');
+    expect(findQuip('qc-11')).toBeNull();
+    expect(findQuip('q-flex-1')).toBeNull();
+    expect(findQuip({ x: 1 })).toBeNull();
+    expect(findQuip('x'.repeat(100))).toBeNull();
+  });
+});
 
-describe('quip bank', () => {
-  const all = [...DEFAULT_QUIPS, ...Object.values(CHARACTER_QUIPS).flat()];
-  it('has short Arabic lines, unique ids and 10+ defaults per mood', () => {
-    expect(new Set(all.map((x) => x.id)).size).toBe(all.length);
-    for (const x of all) {
-      expect(x.text).toMatch(/[\u0600-\u06FF]/);
-      expect(words(x.text)).toBeGreaterThanOrEqual(2);
-      expect(words(x.text)).toBeLessThanOrEqual(6);
+describe('layered characters', () => {
+  it('every character except the camel and the cat is split into body, eyes, brows, mouth and headwear', () => {
+    let whole = 0;
+    for (let i = 0; i < AVATAR_CHARACTERS.length; i++) {
+      const l = characterLayers(i);
+      const html = characterLayerHtml(i);
+      if (!l) {
+        whole++;
+        expect(html).toContain('ra-whole');
+        continue;
+      }
+      for (const k of ['pre', 'eyes', 'brows', 'mouth', 'post'] as const) expect(html).toContain(`class="ra-${k}"`);
+      expect(l.eyes.length).toBeGreaterThan(10);
+      expect(l.mouth.length).toBeGreaterThan(10);
+      expect(html).not.toMatch(/<script|onload=|onerror=/i);
     }
-    for (const m of QUIP_MOODS) expect(DEFAULT_QUIPS.filter((x) => x.mood === m).length).toBeGreaterThanOrEqual(10);
+    expect(whole).toBe(2);
   });
-  it('every character has usable lines in every mood, and every mood has an animation', () => {
-    for (let i = 0; i < AVATAR_CHARACTERS.length; i++) for (const m of QUIP_MOODS) expect(quipsFor(i).some((x) => x.mood === m)).toBe(true);
-    for (const m of QUIP_MOODS) expect(['idle', 'taunt', 'shock', 'victory']).toContain(MOOD_ANIMATION[m]);
-    expect(new Set(Object.values(MOOD_ANIMATION))).toEqual(new Set(['idle', 'taunt', 'shock', 'victory']));
-  });
-  it('a character can only send the defaults and its own lines', () => {
-    expect(findQuip('q-flex-1', 3)).not.toBeNull();
-    expect(findQuip('c14-flex-1', 14)).not.toBeNull();
-    expect(findQuip('c14-flex-1', 3)).toBeNull();
-    expect(findQuip('nope', 3)).toBeNull();
-    expect(findQuip({ x: 1 }, 3)).toBeNull();
+  it('the mouth opens in three steps', () => {
+    expect(mouthFor(0)).toBe('closed');
+    expect(mouthFor(0.2)).toBe('half');
+    expect(mouthFor(0.8)).toBe('open');
   });
 });
 
@@ -39,7 +68,7 @@ describe('quip chat over the real socket server', () => {
   afterAll(async () => {
     await srv?.close();
   });
-  it('broadcasts a character_quip card, enforces the cooldown, refuses free text and unknown ids', async () => {
+  it('broadcasts a character_quip card, enforces the cooldown, refuses free text and unknown ids; the payload has player, character, quip, text and expression', async () => {
     const a = new Player(srv.url);
     await a.guest('أبو سند');
     await a.connect();
@@ -52,15 +81,15 @@ describe('quip chat over the real socket server', () => {
     await b.join(code);
     const got: Record<string, any>[] = [];
     b.socket!.on('room:chat', (m) => void got.push(m as unknown as Record<string, any>));
-    const r = await a.emit('room:chat', { code, text: '', clientId: randomUUID(), quipId: 'q-flex-1' });
+    const r = await a.emit('room:chat', { code, text: '', clientId: randomUUID(), quipId: 'qc-10' });
     expect(r.ok).toBe(true);
     await waitFor(() => got.some((m) => m.kind === 'character_quip'), 2000);
     const m = got.find((x) => x.kind === 'character_quip')!;
-    expect(m).toMatchObject({ kind: 'character_quip', name: 'أبو سند', mood: 'flex', quipId: 'q-flex-1', text: 'أنا الأسطورة!' });
+    expect(m).toMatchObject({ kind: 'character_quip', name: 'أبو سند', expression: 'flex', quipId: 'qc-10', text: 'أنا الملك' });
     expect(typeof m.characterId).toBe('number');
     expect(typeof m.userId).toBe('string');
     // cooldown
-    const again = await a.emit('room:chat', { code, text: '', clientId: randomUUID(), quipId: 'q-taunt-1' });
+    const again = await a.emit('room:chat', { code, text: '', clientId: randomUUID(), quipId: 'qc-4' });
     expect(again.ok).toBe(false);
     expect(again.code).toBe('RATE_LIMITED');
     // other player is not blocked by a's cooldown; unknown lines and other characters' lines are refused
@@ -68,8 +97,8 @@ describe('quip chat over the real socket server', () => {
     expect((await b.emit('room:chat', { code, text: '<script>', clientId: randomUUID(), quipId: '<script>' })).ok).toBe(false);
     // a retry with the same client id is not delivered twice
     const id = randomUUID();
-    await b.emit('room:chat', { code, text: '', clientId: id, quipId: 'q-drama-1' });
-    await b.emit('room:chat', { code, text: '', clientId: id, quipId: 'q-drama-1' });
+    await b.emit('room:chat', { code, text: '', clientId: id, quipId: 'qc-2' });
+    await b.emit('room:chat', { code, text: '', clientId: id, quipId: 'qc-2' });
     expect(got.filter((x) => x.id === id)).toHaveLength(1);
     // normal text still works
     expect((await a.emit('room:chat', { code, text: 'مرحبا', clientId: randomUUID() })).ok).toBe(true);

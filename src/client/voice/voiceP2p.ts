@@ -16,6 +16,7 @@
  */
 import type { VoiceSignal } from '../../shared/protocol.ts';
 import { audioContext } from '../fx/sound.ts';
+import { clearVoiceStreams, setVoiceStream } from './voiceStreams.ts';
 import { api } from '../lib/api.ts';
 import { PAGES, asset } from '../lib/mode.ts';
 import { getSocket } from '../lib/socket.ts';
@@ -191,6 +192,7 @@ async function useMic(stream: MediaStream | null) {
     await snd?.replaceTrack(track).catch(() => {});
   }
   selfAnalyser = stream ? analyse(stream) : null;
+  setVoiceStream(myId, stream);
   sender?.setStream(stream);
   if (old && old !== stream) old.getTracks().forEach((t) => t.stop());
   // the microphone can be taken away (phone call, unplugged headset, iOS backgrounding)
@@ -280,6 +282,7 @@ function createPc(p: Peer) {
       p.el = el;
     }
     p.el.srcObject = stream;
+    setVoiceStream(p.id, stream);
     // Chrome only feeds a remote WebRTC stream into Web Audio while it is also attached to an element (it is)
     p.analyser = analyse(stream);
     applyVolume(p);
@@ -353,6 +356,7 @@ function closePeer(id: string, sayBye = false) {
   if (sayBye) send(id, { k: 'bye' });
   closePc(p);
   p.el?.remove();
+  setVoiceStream(id, null);
   player?.forget(id);
   peers.delete(id);
   smooth.delete(id);
@@ -705,6 +709,7 @@ function cleanup(status: 'off' | 'error', error: string | null = null) {
   local?.getTracks().forEach((t) => t.stop());
   local = null;
   selfAnalyser = null;
+  clearVoiceStreams();
   smooth.clear();
   useVoice.setState({ status, error, speaking: {}, levels: {}, inVoice: {}, quality: {}, peerState: {}, needsAudioUnlock: false });
 }
