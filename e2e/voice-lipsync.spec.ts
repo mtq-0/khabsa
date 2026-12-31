@@ -103,6 +103,7 @@ test('two clients with voice: each of the ten phrases from A (and from B) is see
   for (const p of [a, b]) await p.getByTestId('voice-join').locator('visible=true').first().click();
   await expect(a.getByText('بالصوت (2)').locator('visible=true').first()).toBeVisible({ timeout: 30_000 });
   // client B really hears client A (the audio element of A's stream carries sound)
+  await b.waitForFunction(() => !!document.querySelector<HTMLMediaElement>('audio[data-voice]')?.srcObject, undefined, { timeout: 30_000 });
   const heard = await b.evaluate(async () => {
     const el = document.querySelector<HTMLMediaElement>('audio[data-voice]');
     if (!el?.srcObject) return 0;
