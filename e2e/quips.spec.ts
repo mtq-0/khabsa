@@ -50,11 +50,8 @@ test('quick chat: exactly the ten phrases; each one reaches the other client as 
       // the character in the card shows this quip's own face, animation and FX
       const svg = card.locator(`svg.ra-x-${q.id}`);
       await expect(svg).toBeVisible();
-      // the camel and the cat are drawn in one piece: they get the animation and FX but no separate face layers
-      if ((await svg.locator('.ra-whole').count()) === 0) {
-        await expect(svg.locator('.ra-xface')).toHaveCount(1);
-        await expect(svg.locator('.ra-xmouth')).toHaveCount(1);
-      }
+      await expect(svg.locator('.ra-xface')).toHaveCount(1);
+      await expect(svg.locator('.ra-xmouth')).toHaveCount(1);
       await expect(svg.locator(`.ra-fx .fx-${QUICK_QUIPS[q.id].fx}`)).toHaveCount(1);
       const anim = await svg.evaluate((e) => getComputedStyle(e).animationName);
       expect(anim).toBe(QUICK_QUIPS[q.id].animation);

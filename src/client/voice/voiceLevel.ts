@@ -1,10 +1,11 @@
 /** The maths of lip-sync, kept free of React and Web Audio so it can be tested on its own. */
 
-/** louder than HALF the mouth is half open, louder than OPEN fully open */
-export const HALF = 0.14;
+/** the four mouth states by loudness: closed, slightly open, half open, fully open */
+export const SLIGHT = 0.06;
+export const HALF = 0.16;
 export const OPEN = 0.42;
-export type Mouth = 'closed' | 'half' | 'open';
-export const mouthFor = (level: number): Mouth => (level >= OPEN ? 'open' : level >= HALF ? 'half' : 'closed');
+export type Mouth = 'closed' | 'slight' | 'half' | 'open';
+export const mouthFor = (level: number): Mouth => (level >= OPEN ? 'open' : level >= HALF ? 'half' : level >= SLIGHT ? 'slight' : 'closed');
 
 /** RMS of a time-domain byte buffer (0..255 centred on 128), 0..1 */
 export function rmsOf(buf: ArrayLike<number>): number {

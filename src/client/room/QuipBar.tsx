@@ -4,6 +4,7 @@ import { Avatar, cx, toast } from '../components/ui.tsx';
 import { QUICK_CHAT, QUIP_COOLDOWN_MS } from '../../shared/quips.ts';
 import { QUICK_QUIPS } from '../characters/quickQuips.ts';
 import { sfx } from '../fx/sound.ts';
+import { playQuickChatAudio } from '../fx/quickChatAudio.ts';
 import { setExpression } from '../lib/expressions.ts';
 import { useRoomContext } from '../lib/room.ts';
 
@@ -32,7 +33,8 @@ export function QuipBar({ playerId, avatar, avatarUrl }: { playerId: string; ava
     const quip = QUICK_CHAT[index];
     setNow(Date.now());
     setUntil(Date.now() + QUIP_COOLDOWN_MS);
-    sfx.quip(index);
+    // the spoken phrase at once (no wait for the server); when it is off or blocked, the old synth blip keeps the tap audible
+    void playQuickChatAudio(quip.id, 'local').then((ok) => ok || sfx.quip(index));
     setExpression(playerId, quip.expression); // at once, before the server's answer comes back
     const r = await room.sendQuip(quip.id);
     if (!r.ok) {

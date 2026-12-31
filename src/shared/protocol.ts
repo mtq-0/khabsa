@@ -26,6 +26,10 @@ export interface UserSettings {
   reducedMotion: boolean;
   allowInvites: 'everyone' | 'friends' | 'none';
   showOnline: boolean;
+  /** the spoken Jordanian phrase that plays with a quick-chat card (separate from sound effects and voice chat) */
+  quickChatVoice: boolean;
+  /** its own volume, 0..1 */
+  quickChatVolume: number;
 }
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
@@ -33,6 +37,8 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   reducedMotion: false,
   allowInvites: 'friends',
   showOnline: true,
+  quickChatVoice: true,
+  quickChatVolume: 0.8,
 };
 
 export interface MemberView {
