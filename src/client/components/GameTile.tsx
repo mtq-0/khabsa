@@ -32,4 +32,9 @@ export function GameTile({ id, className, off, tags, badge }: { id: GameId; clas
 }
 
 /** spans of the 12-column game wall: no two rows cut the same way */
-export const WALL = ['lg:col-span-5', 'lg:col-span-3', 'lg:col-span-4', 'lg:col-span-3', 'lg:col-span-4', 'lg:col-span-5', 'lg:col-span-6', 'lg:col-span-6'];
+export const WALL = [
+  'lg:col-span-5', 'lg:col-span-3', 'lg:col-span-4', 'lg:col-span-3', 'lg:col-span-4', 'lg:col-span-5', 'lg:col-span-6', 'lg:col-span-6',
+  // the party games continue the wall in the same rhythm (every row adds up to 12)
+  'lg:col-span-4', 'lg:col-span-4', 'lg:col-span-4', 'lg:col-span-3', 'lg:col-span-5', 'lg:col-span-4', 'lg:col-span-6', 'lg:col-span-6',
+  'lg:col-span-6', 'lg:col-span-6',
+];

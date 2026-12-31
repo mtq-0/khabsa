@@ -92,6 +92,8 @@ export interface Room {
   recentActions: string[];
   recentActionSet: Set<string>;
   usedContent: Partial<Record<ContentKind, string[]>>;
+  /** keys of built-in party content played in this room, per game (no repeats from one game to the next) */
+  usedStatic?: Record<string, string[]>;
   /** who was the outsider how often in this room's games, so the next game shares the role out fairly */
   outsiderHistory?: OutsiderHistory;
   drawing: { turnKey: string; segments: DrawSegment[]; points: number };
@@ -564,6 +566,7 @@ export class RoomManager {
       if (notReady.length) throw new AppError('INVALID_ACTION', `لسا مش جاهزين: ${notReady.map((p) => p.name).join('، ')}`);
     }
     const settings = room.settingsByGame[gameId] ?? sanitizeSettings(gameId, {});
+    if (engine.staticContent) return this.startStaticGame(room, gameId, engine, players, settings);
     const req = engine.content(settings, players.length);
     const packId = room.packByGame[gameId] ?? null;
     const difficulty =
@@ -596,6 +599,26 @@ export class RoomManager {
     room.matchNumber += 1;
     const textOf = (d: Record<string, unknown>) => String(d.word ?? d.question ?? d.text ?? d.majority ?? '');
     room.game = { gameId, state, matchId, participants: playerIds, startedAt: ctx.now, recorded: false, content: content.map((c) => [c.id, textOf(c.data)]) };
+    room.status = 'playing';
+    room.awards = {};
+    room.drawing = { turnKey: '', segments: [], points: 0 };
+    for (const m of room.members.values()) m.ready = false;
+    this.system(room, `بلّشت لعبة ${GAMES[gameId].emoji} ${GAMES[gameId].name}!`);
+    this.schedule(room);
+  }
+
+  /** The party games: content comes from code, so there is nothing to load; only the room's "already played" keys are carried. */
+  private async startStaticGame(room: Room, gameId: GameId, engine: EngineRegistry[GameId], players: Member[], settings: GameSettings) {
+    const ctx = this.ctx();
+    const used = room.usedStatic?.[gameId] ?? [];
+    const state = engine.init(
+      { players: players.map((p) => ({ id: p.id, name: p.name, team: p.team })), settings, content: [], decoys: [], categoryNames: {}, used },
+      ctx,
+    );
+    (room.usedStatic ??= {})[gameId] = [...used, ...(engine.usedKeys?.(state) ?? [])].slice(-800);
+    const matchId = await this.deps.stats.startMatch(room.id, gameId, players.length, room.hostId);
+    room.matchNumber += 1;
+    room.game = { gameId, state, matchId, participants: players.map((p) => p.id), startedAt: ctx.now, recorded: false };
     room.status = 'playing';
     room.awards = {};
     room.drawing = { turnKey: '', segments: [], points: 0 };
@@ -733,6 +756,7 @@ export class RoomManager {
       if (clientId && room.chatIds.has(clientId)) return; // duplicate delivery
       let text = maskProfanity(cleanText(p.text, 300));
       if (!text) throw new AppError('VALIDATION');
+      const rawText = text;
       const last = room.lastChat.get(user.id);
       const now = this.now();
       if (last && last.text === text && now - last.at < 5000) throw new AppError('RATE_LIMITED', 'نفس الرسالة؟ استنى شوي.');
@@ -744,6 +768,13 @@ export class RoomManager {
         if (room.chatIds.size > 300) room.chatIds.delete(room.chatIds.values().next().value!);
       }
       this.pushChat(room, msg);
+      // party games that watch the chat (الكلمة الملعونة catches a player typing their own forbidden word)
+      const g = room.game;
+      if (g && room.status === 'playing' && !g.state.finished && this.deps.engines[g.gameId].onChat && g.state.players.includes(user.id)) {
+        const before = JSON.stringify(g.state);
+        this.applyEngine(room, (engine, draft, ctx) => engine.onChat?.(draft, user.id, rawText, ctx));
+        if (JSON.stringify(room.game!.state) !== before) this.touch(room);
+      }
     });
   }
 
@@ -1111,6 +1142,7 @@ interface SerializedRoom {
   matchNumber: number;
   chat: ChatMessage[];
   usedContent: Room['usedContent'];
+  usedStatic?: Room['usedStatic'];
   outsiderHistory?: Room['outsiderHistory'];
   awards: Room['awards'];
 }
@@ -1136,6 +1168,7 @@ function serialize(r: Room): SerializedRoom {
     matchNumber: r.matchNumber,
     chat: r.chat.slice(-30),
     usedContent: r.usedContent,
+    usedStatic: r.usedStatic,
     outsiderHistory: r.outsiderHistory,
     awards: r.awards,
   };

@@ -37,6 +37,8 @@ export interface InitInput {
   categoryNames: Record<string, string>;
   /** how often each player was the outsider lately in this room (also in earlier games), and who was last */
   outsiderHistory?: OutsiderHistory;
+  /** keys of the built-in party content already played in this room (static-content games), picked last */
+  used?: string[];
 }
 
 /** Outsider turns per player, carried from game to game in a room so the role is shared out fairly. */
@@ -91,6 +93,12 @@ export interface GameEngine<S extends BaseState = BaseState> {
   shown?(state: S): string[];
   /** Who may currently draw on the shared canvas (draw & guess only). */
   canvas?(state: S): { drawer: string; turnKey: string } | null;
+  /** Static-content games (the party games): the content lives in code, nothing is loaded from the database. */
+  staticContent?: boolean;
+  /** Keys of the static content this game picked, so the room can avoid repeating them in the next games. */
+  usedKeys?(state: S): string[];
+  /** A room chat message was sent while the game runs (mutates the draft; may throw nothing). */
+  onChat?(state: S, playerId: string, text: string, ctx: EngineCtx): void;
 }
 
 export interface ImageAccess {

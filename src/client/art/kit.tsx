@@ -249,7 +249,161 @@ const Bandit = ({ mood = 'sly' }: M) => (
   </g>
 );
 
-export const MASCOTS = { 'outsider-word': Spy, 'odd-question': Drum, 'outsider-picture': Camera, 'most-likely': Finger, taboo: Lock, 'speed-quiz': Watch, 'draw-guess': Pencil, 'outsider-draw': Bandit } as const;
+// ------------------------------------------------------------ the party-game mascots (same kit: ink outline, flat colour, hose limbs)
+const Detective = ({ mood = 'sly' }: M) => (
+  <g>
+    <Legs y={104} />
+    <Arm d="M22 76Q6 80 10 96" x={10} y={98} />
+    <path d="M86 84L112 112" stroke={INK} strokeWidth="13" strokeLinecap="round" />
+    <path d="M86 84L112 112" stroke="#c98a4b" strokeWidth="6" strokeLinecap="round" />
+    <circle cx="58" cy="58" r="42" fill="#b9e7f7" stroke={INK} strokeWidth="4.5" />
+    <circle cx="58" cy="58" r="33" fill="#e6f7fd" stroke={INK} strokeWidth="3.5" />
+    <path d="M36 44Q40 34 52 31" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+    <Eyes x={58} y={56} r={9} gap={12} mood={mood} />
+    <Mouth x={58} y={74} w={9} mood={mood} />
+    <path d="M30 20Q58 4 86 20L78 28Q58 18 38 28Z" fill="#7a4a21" stroke={INK} strokeWidth="4" strokeLinejoin="round" />
+    <Arm d="M96 80Q114 74 108 58" x={108} y={54} wave />
+  </g>
+);
+
+const Liar = ({ mood = 'sly' }: M) => (
+  <g>
+    <Legs y={104} gap={14} shoe={C.tomato} />
+    <Arm d="M24 76Q8 80 12 96" x={12} y={98} />
+    <Arm d="M96 76Q112 70 108 54" x={108} y={50} wave />
+    <circle cx="58" cy="58" r="42" fill={C.plum} stroke={INK} strokeWidth="4.5" />
+    <path d="M32 40Q36 28 50 26" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".5" />
+    <path d="M62 62L118 70L66 78Z" fill={C.orange} stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+    <Eyes x={50} y={50} r={9} gap={13} mood={mood} />
+    <path d="M36 90Q52 98 66 90" fill="none" stroke={INK} strokeWidth="4.5" strokeLinecap="round" />
+    <path d="M44 6l8 16M62 2l2 17M80 8l-5 16" stroke={INK} strokeWidth="4.5" strokeLinecap="round" />
+  </g>
+);
+
+const Ghost = ({ mood = 'shock' }: M) => (
+  <g>
+    <path d="M18 112V54Q18 8 60 8Q102 8 102 54V112Q92 102 84 112Q76 122 68 112Q60 102 52 112Q44 122 36 112Q28 102 18 112Z" fill="#efe9fb" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+    <path d="M30 40Q32 24 46 20" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+    <Arm d="M20 70Q2 64 6 46" x={6} y={42} wave />
+    <Arm d="M100 70Q118 76 112 92" x={112} y={95} />
+    <Eyes y={52} r={10} gap={14} mood={mood} />
+    <Mouth y={72} w={11} mood={mood} />
+    <rect x="34" y="82" width="52" height="16" rx="3" fill={PAPER} stroke={INK} strokeWidth="3.5" transform="rotate(-4 60 90)" />
+    <path d="M42 90l30-4M42 90l30-4" stroke={C.tomato} strokeWidth="5" strokeLinecap="round" />
+  </g>
+);
+
+const Palette = ({ mood = 'laugh' }: M) => (
+  <g>
+    <Legs y={108} gap={12} shoe={C.leaf} />
+    <path d="M60 14C96 10 116 32 112 60C108 82 90 80 82 84C72 90 80 104 66 108C32 114 6 90 8 56C10 30 30 16 60 14Z" fill="#f6d9ab" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+    <circle cx="34" cy="38" r="8" fill={C.tomato} stroke={INK} strokeWidth="3.5" />
+    <circle cx="60" cy="28" r="8" fill={C.mustard} stroke={INK} strokeWidth="3.5" />
+    <circle cx="88" cy="38" r="8" fill={C.sky} stroke={INK} strokeWidth="3.5" />
+    <circle cx="94" cy="62" r="8" fill={C.leaf} stroke={INK} strokeWidth="3.5" />
+    <Eyes x={50} y={64} r={8.5} gap={12} mood={mood} />
+    <Mouth x={50} y={78} w={10} mood={mood} />
+    <Arm d="M18 78Q2 80 4 98" x={4} y={100} wave />
+    <path d="M88 86L112 62" stroke={INK} strokeWidth="9" strokeLinecap="round" />
+    <path d="M88 86L112 62" stroke="#c98a4b" strokeWidth="3.5" strokeLinecap="round" />
+    <path d="M110 64l8 -10" stroke={C.pink} strokeWidth="9" strokeLinecap="round" />
+  </g>
+);
+
+const Envelope = ({ mood = 'sly' }: M) => (
+  <g>
+    <Legs y={100} gap={14} />
+    <Arm d="M14 66Q0 72 4 90" x={4} y={92} />
+    <Arm d="M106 66Q120 60 116 44" x={116} y={40} wave />
+    <rect x="12" y="30" width="96" height="70" rx="9" fill={PAPER} stroke={INK} strokeWidth="4.5" />
+    <path d="M12 36L60 72L108 36" fill="#f3e2bf" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+    <circle cx="60" cy="72" r="11" fill={C.tomato} stroke={INK} strokeWidth="4" />
+    <path d="M55 72l4 4l7 -8" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" />
+    <Eyes y={52} r={8} gap={13} mood={mood} />
+    <rect x="42" y="2" width="36" height="14" rx="3" fill={C.mustard} stroke={INK} strokeWidth="3.5" />
+    <path d="M48 9h24" stroke={INK} strokeWidth="3" strokeLinecap="round" />
+  </g>
+);
+
+const Gavel = ({ mood = 'shock' }: M) => (
+  <g>
+    <Legs y={106} gap={14} shoe="#7a4a21" />
+    <Arm d="M18 80Q2 84 6 100" x={6} y={102} />
+    <path d="M60 60V108" stroke={INK} strokeWidth="14" strokeLinecap="round" />
+    <path d="M60 60V108" stroke="#c98a4b" strokeWidth="7" strokeLinecap="round" />
+    <rect x="16" y="14" width="88" height="46" rx="12" fill="#9a5b2a" stroke={INK} strokeWidth="4.5" />
+    <rect x="8" y="20" width="14" height="34" rx="5" fill={C.mustard} stroke={INK} strokeWidth="4" />
+    <rect x="98" y="20" width="14" height="34" rx="5" fill={C.mustard} stroke={INK} strokeWidth="4" />
+    <path d="M30 22Q34 18 44 18" fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" opacity=".5" />
+    <Eyes y={36} r={8} gap={14} mood={mood} />
+    <Mouth y={46} w={8} mood={mood} />
+    <Arm d="M96 82Q114 80 110 64" x={110} y={60} wave />
+  </g>
+);
+
+const MoneyBag = ({ mood = 'laugh' }: M) => (
+  <g>
+    <Legs y={106} gap={13} shoe={C.leaf} />
+    <path d="M44 26Q60 38 76 26L84 8H36Z" fill="#c98a4b" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+    <path d="M42 28Q60 40 78 28" fill="none" stroke={C.tomato} strokeWidth="6" strokeLinecap="round" />
+    <path d="M48 32C14 52 6 92 22 106Q60 118 98 106C114 92 106 52 72 32Z" fill={C.leaf} stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+    <path d="M26 66Q28 54 38 48" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".5" />
+    <circle cx="86" cy="86" r="11" fill={C.mustard} stroke={INK} strokeWidth="3.5" />
+    <text x="86" y="92" fontSize="15" fontFamily="Lalezar, sans-serif" textAnchor="middle" fill={INK}>د</text>
+    <Eyes y={62} r={8.5} gap={13} mood={mood} />
+    <Mouth y={76} w={10} mood={mood} />
+    <Arm d="M18 80Q2 80 4 98" x={4} y={100} />
+    <Arm d="M104 80Q118 74 114 58" x={114} y={54} wave />
+  </g>
+);
+
+const Brain = ({ mood = 'think' }: M) => (
+  <g>
+    <Legs y={106} gap={13} shoe={C.tomato} />
+    <path d="M34 98C14 98 6 78 16 64C6 50 14 30 32 30C36 12 62 8 72 22C90 14 112 28 106 46C118 56 114 82 98 86C94 100 74 108 62 100C52 106 40 104 34 98Z" fill={C.pink} stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+    <path d="M60 22Q52 40 62 52Q50 62 60 76M34 48Q44 54 40 66M88 44Q80 54 90 64" fill="none" stroke="#e24d86" strokeWidth="4" strokeLinecap="round" />
+    <Eyes y={60} r={9} gap={14} mood={mood} />
+    <Mouth y={76} w={9} mood={mood} />
+    <Arm d="M12 72Q-2 74 2 92" x={2} y={94} />
+    <Arm d="M108 72Q122 66 118 50" x={118} y={46} wave />
+  </g>
+);
+
+const Smiley = ({ mood = 'laugh' }: M) => (
+  <g>
+    <Legs y={106} gap={14} shoe={C.plum} />
+    <Arm d="M18 74Q2 70 6 52" x={6} y={48} wave />
+    <Arm d="M102 74Q118 70 114 52" x={114} y={48} wave />
+    <circle cx="60" cy="58" r="46" fill={C.mustard} stroke={INK} strokeWidth="4.5" />
+    <path d="M30 34Q36 22 50 18" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" opacity=".6" />
+    <Eyes y={48} r={9.5} gap={15} mood={mood} />
+    <circle cx="60" cy="62" r="8" fill={C.tomato} stroke={INK} strokeWidth="3.5" />
+    <Mouth y={76} w={17} mood="laugh" />
+    <path d="M30 56q-6 10 -2 18M90 56q6 10 2 18" fill="none" stroke="#4db8e8" strokeWidth="5" strokeLinecap="round" />
+  </g>
+);
+
+const Hourglass = ({ mood = 'shock' }: M) => (
+  <g>
+    <Legs y={106} gap={14} shoe={C.tomato} />
+    <Arm d="M26 66Q8 64 8 48" x={8} y={44} wave />
+    <Arm d="M94 66Q112 64 112 80" x={112} y={83} />
+    <rect x="24" y="4" width="72" height="12" rx="5" fill="#7a4a21" stroke={INK} strokeWidth="4" />
+    <rect x="24" y="98" width="72" height="12" rx="5" fill="#7a4a21" stroke={INK} strokeWidth="4" />
+    <path d="M32 16H88Q88 48 66 58Q88 70 88 98H32Q32 70 54 58Q32 48 32 16Z" fill="#dff4fb" stroke={INK} strokeWidth="4.5" strokeLinejoin="round" />
+    <path d="M40 22H80Q78 40 62 52H58Q42 40 40 22Z" fill={C.mustard} opacity=".9" />
+    <path d="M44 96Q44 80 60 74Q76 80 76 96Z" fill={C.mustard} />
+    <text x="60" y="94" fontSize="18" fontFamily="Lalezar, sans-serif" textAnchor="middle" fill={INK}>٥</text>
+    <Eyes y={34} r={7} gap={11} mood={mood} />
+    <Mouth y={44} w={7} mood={mood} />
+  </g>
+);
+
+export const MASCOTS = {
+  'outsider-word': Spy, 'odd-question': Drum, 'outsider-picture': Camera, 'most-likely': Finger, taboo: Lock, 'speed-quiz': Watch, 'draw-guess': Pencil, 'outsider-draw': Bandit,
+  'innocent-suspect': Detective, 'believe-lie': Liar, 'cursed-word': Ghost, 'drawing-chaos': Palette, 'secret-mission': Envelope,
+  'khabsa-court': Gavel, 'crazy-auction': MoneyBag, 'same-brain': Brain, 'make-laugh': Smiley, 'five-seconds': Hourglass,
+} as const;
 
 export function At({ x, y, s = 1, r = 0, flip, children, className, delay }: { x: number; y: number; s?: number; r?: number; flip?: boolean; children: ReactNode; className?: string; delay?: number }) {
   return (

@@ -3,7 +3,7 @@ import { memo } from 'react';
 import type { GameId } from '../../shared/games.ts';
 import { At, C, Eyes, INK, KhabbousBody, MASCOTS, PAPER, type Mood } from './kit.tsx';
 
-const { 'outsider-word': Spy, 'odd-question': Drum, 'outsider-picture': Camera, 'most-likely': Finger, 'taboo': Lock, 'speed-quiz': Watch, 'draw-guess': Pencil, 'outsider-draw': Bandit } = MASCOTS;
+const { 'outsider-word': Spy, 'odd-question': Drum, 'outsider-picture': Camera, 'most-likely': Finger, 'taboo': Lock, 'speed-quiz': Watch, 'draw-guess': Pencil, 'outsider-draw': Bandit, 'innocent-suspect': Detective, 'believe-lie': Liar, 'cursed-word': Ghost, 'drawing-chaos': Palette, 'secret-mission': Envelope, 'khabsa-court': Gavel, 'crazy-auction': MoneyBag, 'same-brain': Brain, 'make-laugh': Smiley, 'five-seconds': Hourglass } = MASCOTS;
 
 export type { Mood } from './kit.tsx';
 
@@ -17,6 +17,16 @@ export const WORLD: Record<GameId, { bg: string; deep: string; ink: string }> = 
   'speed-quiz': { bg: '#64c36e', deep: '#43a14f', ink: INK },
   'draw-guess': { bg: '#8fdcc0', deep: '#5fc2a0', ink: INK },
   'outsider-draw': { bg: '#6d3f94', deep: '#522b73', ink: '#fff' },
+  'innocent-suspect': { bg: '#1f7f8c', deep: '#12525a', ink: '#fff' },
+  'believe-lie': { bg: '#c3a6f2', deep: '#a584e0', ink: INK },
+  'cursed-word': { bg: '#3a2a52', deep: '#2a1c3e', ink: '#fff' },
+  'drawing-chaos': { bg: '#ff7a66', deep: '#e85a45', ink: INK },
+  'secret-mission': { bg: '#2b78c4', deep: '#1d5c9e', ink: '#fff' },
+  'khabsa-court': { bg: '#a8643a', deep: '#8a4c26', ink: '#fff' },
+  'crazy-auction': { bg: '#2f9e6e', deep: '#1f7d54', ink: '#fff' },
+  'same-brain': { bg: '#43c9c9', deep: '#27a8a8', ink: INK },
+  'make-laugh': { bg: '#e0509a', deep: '#bf357c', ink: '#fff' },
+  'five-seconds': { bg: '#5560e8', deep: '#3d47c9', ink: '#fff' },
 };
 
 export function Mascot({ game, mood, className }: { game?: GameId | null; mood?: Mood; className?: string }) {
@@ -166,6 +176,124 @@ const SCENES: Record<GameId, () => React.ReactNode> = {
       <path d="M34 150l24 24M58 150l-24 24" stroke={C.tomato} strokeWidth="10" strokeLinecap="round" />
       <circle cx="312" cy="150" r="17" fill="none" stroke={C.pink} strokeWidth="9" />
       <At x={106} y={36} s={1.24}><Bandit /></At>
+    </>
+  ),
+
+  'innocent-suspect': () => (
+    <>
+      <path d="M0 0H360V176H0Z" fill="#2a98a6" />
+      {[40, 100, 160, 220, 280, 340].map((x) => <path key={x} d={`M${x} 0V176`} stroke="#12525a" strokeWidth="9" />)}
+      <path d="M0 176H360V230H0Z" fill="#12525a" />
+      <ellipse cx="180" cy="190" rx="84" ry="11" fill="#0b3a41" />
+      <g className="art-bob"><Bubble x={24} y={30} w={74} h={42} t="مين؟" /></g>
+      <g className="art-bob" style={{ animationDelay: '-1.1s' }}><Bubble x={262} y={44} w={74} h={42} fill={C.mustard} t="أنا؟!" flip /></g>
+      <At x={110} y={26} s={1.26}><Detective /></At>
+    </>
+  ),
+  'believe-lie': () => (
+    <>
+      <path d="M0 176H360V230H0Z" fill="#a584e0" />
+      {[[40, 40, '١'], [286, 30, '٢'], [300, 118, '٣']].map(([x, y, t], i) => (
+        <g key={i} className="art-bob" style={{ animationDelay: `${-i * 0.7}s` }}>
+          <rect x={x as number} y={y as number} width="56" height="44" rx="10" fill={PAPER} stroke={INK} strokeWidth="4" />
+          <text x={(x as number) + 28} y={(y as number) + 34} fontSize="30" fontFamily="Lalezar, sans-serif" textAnchor="middle" fill={INK}>{t}</text>
+        </g>
+      ))}
+      <ellipse cx="180" cy="190" rx="76" ry="10" fill="#7f5fc0" />
+      <At x={110} y={30} s={1.24}><Liar /></At>
+    </>
+  ),
+  'cursed-word': () => (
+    <>
+      <circle cx="270" cy="56" r="34" fill="#f3e9a6" opacity=".92" />
+      <path d="M0 178H360V230H0Z" fill="#2a1c3e" />
+      <path d="M20 40l10 22l22 2l-17 15l5 22l-20 -12l-20 12l5 -22l-17 -15l22 -2z" fill="#6a3d8f" opacity=".6" transform="translate(18 -4)" />
+      <g className="art-bob"><Bubble x={26} y={92} w={86} h={44} fill={C.tomato} t="ممنوع!" /></g>
+      <ellipse cx="190" cy="190" rx="70" ry="10" fill="#1a1029" />
+      <At x={120} y={34} s={1.22}><Ghost /></At>
+      <g className="art-pop"><path d="M270 112l22 -22M292 112l-22 -22" stroke={C.tomato} strokeWidth="11" strokeLinecap="round" /></g>
+    </>
+  ),
+  'drawing-chaos': () => (
+    <>
+      <path d="M0 178H360V230H0Z" fill="#e85a45" />
+      <g fill="none" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round">
+        <path className="art-draw" d="M20 70Q50 20 80 70T140 60" stroke={C.mustard} />
+        <path d="M250 40Q280 90 310 40T346 90" stroke={C.sky} />
+        <path d="M30 140l30 -20l30 20" stroke={PAPER} />
+        <path d="M262 150a24 24 0 1 0 48 0a24 24 0 1 0 -48 0" stroke={C.leaf} />
+      </g>
+      <ellipse cx="184" cy="190" rx="70" ry="10" fill="#b94230" />
+      <At x={112} y={36} s={1.22}><Palette /></At>
+    </>
+  ),
+  'secret-mission': () => (
+    <>
+      <path d="M0 0H360V176H0Z" fill="#3a8ad8" />
+      <path d="M0 176H360V230H0Z" fill="#1d5c9e" />
+      <circle cx="300" cy="52" r="26" fill="none" stroke="#8cc3f2" strokeWidth="6" />
+      <path d="M300 26V78M274 52H326" stroke="#8cc3f2" strokeWidth="5" />
+      <g className="art-bob"><Bubble x={28} y={36} w={78} h={42} t="سرّ!" /></g>
+      <ellipse cx="184" cy="190" rx="72" ry="10" fill="#134a82" />
+      <At x={112} y={34} s={1.22}><Envelope /></At>
+      <g className="art-pop"><path d="M262 120l14 18l22 -8l-6 22l18 12l-22 6l-2 22l-16 -14l-20 8l8 -20l-14 -16l22 0z" fill={C.mustard} stroke={INK} strokeWidth="4" strokeLinejoin="round" /></g>
+    </>
+  ),
+  'khabsa-court': () => (
+    <>
+      <path d="M0 0H360V176H0Z" fill="#c0804f" />
+      {[30, 100, 260, 330].map((x) => <path key={x} d={`M${x - 12} 0V176H${x + 12}V0Z`} fill="#a8643a" />)}
+      <path d="M0 176H360V230H0Z" fill="#8a4c26" />
+      <path d="M66 176h228v-20h-228z" fill="#6c3a1c" />
+      <ellipse cx="180" cy="190" rx="84" ry="11" fill="#5f3216" />
+      <At x={118} y={26} s={1.26}><Gavel /></At>
+      <g className="art-bob"><Bubble x={262} y={30} w={78} h={42} fill={C.mustard} t="اعتراض!" flip /></g>
+    </>
+  ),
+  'crazy-auction': () => (
+    <>
+      <path d="M0 178H360V230H0Z" fill="#1f7d54" />
+      {[[34, 40, 22], [300, 30, 18], [62, 118, 14], [296, 120, 20]].map(([x, y, r], i) => (
+        <g key={i} className="art-bob" style={{ animationDelay: `${-i * 0.6}s` }}>
+          <circle cx={x} cy={y} r={r} fill={C.mustard} stroke={INK} strokeWidth="4" />
+          <text x={x} y={Number(y) + Number(r) * 0.38} fontSize={Number(r) * 1.1} fontFamily="Lalezar, sans-serif" textAnchor="middle" fill={INK}>د</text>
+        </g>
+      ))}
+      <ellipse cx="184" cy="190" rx="72" ry="10" fill="#165f40" />
+      <At x={112} y={34} s={1.22}><MoneyBag /></At>
+    </>
+  ),
+  'same-brain': () => (
+    <>
+      <path d="M0 178H360V230H0Z" fill="#27a8a8" />
+      <At x={14} y={70} s={0.8} r={-8} className="art-bob"><Brain mood="happy" /></At>
+      <At x={262} y={70} s={0.8} r={8} className="art-bob" delay={-0.8}><Brain mood="happy" /></At>
+      <path d="M96 116Q180 74 264 116" fill="none" stroke={INK} strokeWidth="5" strokeDasharray="2 12" strokeLinecap="round" />
+      <ellipse cx="184" cy="190" rx="70" ry="10" fill="#1c8a8a" />
+      <At x={112} y={30} s={1.26}><Brain /></At>
+      <g className="art-pop"><Bubble x={140} y={4} w={80} h={34} fill={C.mustard} t="نفس!" /></g>
+    </>
+  ),
+  'make-laugh': () => (
+    <>
+      <path d="M0 178H360V230H0Z" fill="#bf357c" />
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <path key={i} d="M180 120L162 -140H198Z" transform={`rotate(${i * 45} 180 120)`} fill="#ee77b4" opacity=".6" />)}
+      <At x={14} y={80} s={0.78} r={-6} className="art-bob"><KhabbousBody mood="shock" /></At>
+      <At x={266} y={80} s={0.78} r={6} className="art-bob" delay={-0.5}><KhabbousBody mood="laugh" /></At>
+      <ellipse cx="184" cy="190" rx="72" ry="10" fill="#8f2460" />
+      <At x={112} y={30} s={1.24}><Smiley /></At>
+      <g className="art-pop"><Bubble x={236} y={14} w={86} h={38} fill={PAPER} t="هههه" flip /></g>
+    </>
+  ),
+  'five-seconds': () => (
+    <>
+      <path d="M0 178H360V230H0Z" fill="#3d47c9" />
+      <Bolt x={40} y={72} s={1.5} /><Bolt x={290} y={50} s={1.7} fill={PAPER} />
+      {['٣', '٢', '١'].map((t, i) => (
+        <text key={t} x={52 + i * 110} y={42 + (i % 2) * 14} fontSize="48" fontFamily="Lalezar, sans-serif" fill={PAPER} opacity=".35" textAnchor="middle">{t}</text>
+      ))}
+      <ellipse cx="184" cy="190" rx="72" ry="10" fill="#2c34a2" />
+      <At x={112} y={30} s={1.26} className="art-run"><Hourglass /></At>
     </>
   ),
 };

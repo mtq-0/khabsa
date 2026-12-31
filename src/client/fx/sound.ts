@@ -102,6 +102,8 @@ export const sfx = {
     noise(0, 0.12, 0.08, 2500);
   },
   /** destructive buttons (leave, stop, kick) */
+  /** the judge's gavel: two hard knocks (محكمة خبصة) */
+  gavel: () => play([{ f: 190, to: 80, d: 0.1, type: 'square', v: 0.4 }, { f: 190, to: 80, t: 0.17, d: 0.12, type: 'square', v: 0.4 }, { f: 90, t: 0.17, d: 0.25, type: 'sine', v: 0.5 }]),
   thud: () => play([{ f: 260, to: 150, d: 0.12, type: 'triangle', v: 0.32 }]),
   join: () => play([{ f: 523, d: 0.12, type: 'triangle' }, { f: 784, t: 0.09, d: 0.18, type: 'triangle' }]),
   leave: () => play([{ f: 523, d: 0.12, type: 'triangle', v: 0.3 }, { f: 349, t: 0.09, d: 0.2, type: 'triangle', v: 0.3 }]),

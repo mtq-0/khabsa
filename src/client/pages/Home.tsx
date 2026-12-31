@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { DoorOpen, Mic, MessageCircle, Plus, ShieldCheck, Smartphone, Zap } from 'lucide-react';
 import { GAME_IDS, type GameId } from '../../shared/games.ts';
+import { PARTY_GAME_IDS } from '../../shared/partyGames.ts';
 import { characterUrl } from '../../shared/characters.ts';
 import { Mascot, PotScene, Wordmark } from '../art/index.tsx';
 import { GameTile, WALL } from '../components/GameTile.tsx';
@@ -50,7 +51,7 @@ export default function HomePage() {
                 <h1 className="mt-1 font-display text-[2.7rem] leading-[1.05] sm:text-7xl">
                   وين الشلّة؟ <span className="text-[#b52a0c]">يلا نخبّص!</span>
                 </h1>
-                <p className="mt-3 max-w-lg text-lg font-medium sm:text-xl">ثماني ألعاب ضحك وخداع بطنجرة وحدة. اعمل غرفة، ابعت الرابط للشلة، واحكوا بالصوت وانتو بتلعبوا.</p>
+                <p className="mt-3 max-w-lg text-lg font-medium sm:text-xl">ثماني عشرة لعبة ضحك وخداع بطنجرة وحدة. اعمل غرفة، ابعت الرابط للشلة، واحكوا بالصوت وانتو بتلعبوا.</p>
               </div>
               <div className="order-3 lg:mt-6">
                 <div className="grid max-w-lg grid-cols-2 gap-3">
@@ -99,7 +100,7 @@ export default function HomePage() {
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
           {wall.map((id, i) => (
-            <GameTile key={id} id={id} className={WALL[i]} off={state[id]?.enabled === false} badge={state[id]?.featured ? 'مميزة' : undefined} />
+            <GameTile key={id} id={id} className={WALL[i]} off={state[id]?.enabled === false} badge={state[id]?.featured ? 'مميزة' : (PARTY_GAME_IDS as readonly string[]).includes(id) ? 'جديدة' : undefined} />
           ))}
         </div>
       </section>

@@ -3,6 +3,8 @@
  * metadata and the settings schema only; no game content (words, questions,
  * pictures) lives here. Content is stored in the database.
  */
+import { PARTY_GAMES, PARTY_GAME_IDS } from './partyGames.ts';
+
 export const GAME_IDS = [
   'outsider-word',
   'odd-question',
@@ -12,6 +14,7 @@ export const GAME_IDS = [
   'speed-quiz',
   'draw-guess',
   'outsider-draw',
+  ...PARTY_GAME_IDS,
 ] as const;
 export type GameId = (typeof GAME_IDS)[number];
 
@@ -51,6 +54,7 @@ export interface GameMeta {
 const roundsField = (def: number, max = 10): SettingField => ({ key: 'rounds', label: 'عدد الجولات', type: 'number', min: 1, max, default: def });
 
 export const GAMES: Record<GameId, GameMeta> = {
+  ...PARTY_GAMES,
   'outsider-word': {
     id: 'outsider-word',
     emoji: '🕵️',

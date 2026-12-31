@@ -52,6 +52,8 @@ function run(e: FxEvent) {
         }
       }, 650);
       return;
+    case 'gavel':
+      return sfx.gavel();
     case 'win':
       sfx.win();
       vfx.confetti(1.6);
