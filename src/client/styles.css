@@ -310,15 +310,16 @@ html[data-theme='light'] .theme-dark {
 .ra-wrap.ra-bust { overflow: visible; }
 .ra { display: block; width: 100%; height: 100%; transform-origin: 50% 100%; translate: 0 calc(var(--voice-level) * -2.5%); overflow: visible; }
 .ra-wrap:not(.ra-bust) .ra { overflow: hidden; }
-.ra .ra-eyes, .ra .ra-brows, .ra .ra-mouth, .ra .ra-xmouth { transform-box: fill-box; transform-origin: 50% 0%; }
-/* the idle mouth: opens with the voice (scale) and the jaw drops a little (translate) */
-.ra .ra-mouth, .ra .ra-xmouth { transform: translateY(calc(var(--voice-level) * 2.2px)) scaleY(calc(1 + var(--voice-level) * 0.95)); transition: transform 70ms linear; }
-.ra-wrap[data-mouth='open'] .ra .ra-mouth, .ra-wrap[data-mouth='open'] .ra .ra-xmouth { transition-duration: 40ms; }
+.ra .ra-eyes, .ra .ra-brows, .ra .ra-mouth, .ra .ra-xmouth, .ra .ra-vmouth { transform-box: fill-box; transform-origin: 50% 0%; }
+/* the lips follow the jaw a little ... */
+.ra .ra-mouth, .ra .ra-xmouth { transform: translateY(calc(var(--voice-level) * 1.6px)); transition: transform 70ms linear; }
+/* ... and the mouth opens: a cavity that hangs from the top lip, wider and taller with the voice (closed < slight < half < open) */
+.ra .ra-vmouth { transform: scale(calc(0.55 + var(--voice-level) * 0.5), calc(var(--voice-level) * 1.5)); opacity: clamp(0, calc((var(--voice-level) - 0.03) * 30), 1); transition: transform 60ms linear, opacity 60ms linear; }
+.ra-wrap[data-mouth='open'] .ra .ra-vmouth { transition-duration: 40ms; }
 .ra-photo { translate: 0 calc(var(--voice-level) * -3%); }
-.ra .ra-whole { transform-box: fill-box; transform-origin: 50% 100%; transform: scale(calc(1 + var(--voice-level) * 0.06), calc(1 - var(--voice-level) * 0.04)); }
 /* a quip's face replaces the idle face; the glasses, headwear and moustache stay above it */
 .ra-has-face .ra-eyes, .ra-has-face .ra-brows, .ra-has-face .ra-mouth { opacity: 0; }
-.ra-fx, .ra-xface { pointer-events: none; }
+.ra-fx, .ra-xface, .ra-xeyes { pointer-events: none; }
 .ra-idle { animation: ra-idle 3.4s ease-in-out infinite; }
 @keyframes ra-idle { 0%, 100% { transform: translateY(0) scale(1, 1); } 50% { transform: translateY(-2.5%) scale(0.985, 1.02); } }
 
@@ -390,13 +391,11 @@ html[data-theme='light'] .theme-dark {
 @media (prefers-reduced-motion: reduce) {
   .ra, .ra-photo, .ra-idle { animation: none !important; translate: none !important; }
   [class*='ra-x-'] { animation: quipSoft 0.5s ease-out 1 both !important; }
-  .ra .ra-whole { transform: none !important; }
   .ra-fx .fx { animation: none !important; }
   .quip-card { animation: quipSoft 0.4s ease-out 1 both !important; }
 }
 .reduce-motion .ra, .reduce-motion .ra-photo, .reduce-motion .ra-idle { animation: none !important; translate: none !important; }
 .reduce-motion [class*='ra-x-'] { animation: quipSoft 0.5s ease-out 1 both !important; }
-.reduce-motion .ra .ra-whole { transform: none !important; }
 .reduce-motion .ra-fx .fx { animation: none !important; }
 .reduce-motion .quip-card { animation: quipSoft 0.4s ease-out 1 both !important; }
 /* quick-chat buttons: a glass chip that takes the colour of its quip on hover / focus */

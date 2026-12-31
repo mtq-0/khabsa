@@ -392,39 +392,49 @@ export const CHARACTERS: { name: string; spec: CharacterSpec }[] = [
   { name: 'بسبس قطّة الحارة', spec: { skin: 'light', head: { t: 'hair', style: 'short', color: '#9e9e9e' }, eyes: 'side', nose: 'small', mouth: 'smirk', body: 'tshirt' } },
 ];
 
-// ---------------------------------------------------------------- animals
-function camel(): string {
+// ---------------------------------------------------------------- animals (drawn in the same layers as the people)
+function camelLayers(): CharacterLayers {
   const fur = '#d9a066', dark = '#b97f45';
-  return (
-    `<path d="M10 101 C12 86 28 80 50 80 C72 80 88 86 90 101 Z" fill="${fur}" ${sw()}/>` +
-    headBack({ t: 'shmagh', kind: 'red' }) +
-    `<rect x="42" y="64" width="16" height="18" fill="${dark}" ${sw(1.2)}/>` +
-    `<ellipse cx="50" cy="44" rx="17" ry="17" fill="${fur}" ${sw()}/>` +
-    `<path d="M33 58 C33 50 67 50 67 58 C67 74 60 80 50 80 C40 80 33 74 33 58 Z" fill="${fur}" ${sw()}/>` +
-    `<ellipse cx="44" cy="63" rx="2" ry="1.3" fill="${OUT}"/><ellipse cx="56" cy="63" rx="2" ry="1.3" fill="${OUT}"/>` +
-    `<path d="M38 70 Q50 80 62 70 Q61 76 50 77 Q39 76 38 70 Z" fill="#c48550" ${sw(1.2)}/><rect x="45" y="70.5" width="4.2" height="4.4" fill="#fff" ${sw(0.8)}/><rect x="50.8" y="70.5" width="4.2" height="4.4" fill="#fff" ${sw(0.8)}/>` +
-    `<ellipse cx="42" cy="45" rx="4.4" ry="4.8" fill="#fff" ${sw(1.1)}/><circle cx="42.5" cy="46" r="2.2" fill="#1b1b1b"/><ellipse cx="58" cy="45" rx="4.4" ry="4.8" fill="#fff" ${sw(1.1)}/><circle cx="58.5" cy="46" r="2.2" fill="#1b1b1b"/>` +
-    `<path d="M37.4 45 Q42 39.5 46.6 45 Z M53.4 45 Q58 39.5 62.6 45 Z" fill="${fur}" ${sw(1.1)}/><path d="M37.5 44.5 L35.6 42.6 M39.6 42.4 L38.8 40.4 M60.4 42.4 L61.2 40.4 M62.5 44.5 L64.4 42.6" ${sw(1)}/>` +
-    headFront({ t: 'shmagh', kind: 'red' })
-  );
+  return {
+    pre:
+      `<path d="M10 101 C12 86 28 80 50 80 C72 80 88 86 90 101 Z" fill="${fur}" ${sw()}/>` +
+      headBack({ t: 'shmagh', kind: 'red' }) +
+      `<rect x="42" y="64" width="16" height="18" fill="${dark}" ${sw(1.2)}/>` +
+      `<ellipse cx="50" cy="44" rx="17" ry="17" fill="${fur}" ${sw()}/>` +
+      `<path d="M33 58 C33 50 67 50 67 58 C67 74 60 80 50 80 C40 80 33 74 33 58 Z" fill="${fur}" ${sw()}/>` +
+      `<ellipse cx="44" cy="63" rx="2" ry="1.3" fill="${OUT}"/><ellipse cx="56" cy="63" rx="2" ry="1.3" fill="${OUT}"/>`,
+    eyes:
+      `<ellipse cx="42" cy="45" rx="4.4" ry="4.8" fill="#fff" ${sw(1.1)}/><circle cx="42.5" cy="46" r="2.2" fill="#1b1b1b"/><ellipse cx="58" cy="45" rx="4.4" ry="4.8" fill="#fff" ${sw(1.1)}/><circle cx="58.5" cy="46" r="2.2" fill="#1b1b1b"/>` +
+      `<path d="M37.4 45 Q42 39.5 46.6 45 Z M53.4 45 Q58 39.5 62.6 45 Z" fill="${fur}" ${sw(1.1)}/><path d="M37.5 44.5 L35.6 42.6 M39.6 42.4 L38.8 40.4 M60.4 42.4 L61.2 40.4 M62.5 44.5 L64.4 42.6" ${sw(1)}/>`,
+    brows: '',
+    mouth: `<path d="M38 70 Q50 80 62 70 Q61 76 50 77 Q39 76 38 70 Z" fill="#c48550" ${sw(1.2)}/><rect x="45" y="70.5" width="4.2" height="4.4" fill="#fff" ${sw(0.8)}/><rect x="50.8" y="70.5" width="4.2" height="4.4" fill="#fff" ${sw(0.8)}/>`,
+    post: headFront({ t: 'shmagh', kind: 'red' }),
+  };
 }
 
-function cat(): string {
+function catLayers(): CharacterLayers {
   const fur = '#9e9e9e', light = '#e0e0e0';
-  return (
-    `<path d="M10 101 C12 86 28 79 50 79 C72 79 88 86 90 101 Z" fill="${fur}" ${sw()}/><path d="M36 101 Q50 82 64 101 Z" fill="${light}"/>` +
-    `<path d="M29 40 L27 14 L46 29 Z" fill="${fur}" ${sw()}/><path d="M32 33 L31 21 L41 29 Z" fill="#f8bbd0"/>` +
-    `<path d="M71 40 L73 14 L66 20 L68 24 L62 26 L54 29 Z" fill="${fur}" ${sw()}/>` +
-    `<ellipse cx="50" cy="52" rx="23" ry="21" fill="${fur}" ${sw()}/>` +
-    `<path d="M44 33 L46 40 M50 31 L50 39 M56 33 L54 40" stroke="#616161" stroke-width="2.2" stroke-linecap="round"/><path d="M27 52 L33 52 M27 57 L33 56 M73 52 L67 52 M73 57 L67 56" stroke="#616161" stroke-width="2" stroke-linecap="round"/>` +
-    `<ellipse cx="50" cy="61" rx="11" ry="8" fill="${light}"/>` +
-    `<ellipse cx="41" cy="49" rx="5" ry="5.4" fill="#cddc39" ${sw(1.1)}/><ellipse cx="42.4" cy="49.4" rx="1.4" ry="3.8" fill="#111"/><ellipse cx="59" cy="49" rx="5" ry="5.4" fill="#cddc39" ${sw(1.1)}/><ellipse cx="60.4" cy="49.4" rx="1.4" ry="3.8" fill="#111"/>` +
-    `<path d="M35.8 47.6 L46.2 47.6 Q41 42 35.8 47.6 Z M53.8 47.6 L64.2 47.6 Q59 42 53.8 47.6 Z" fill="${fur}" ${sw(1.1)}/>` +
-    `<path d="M47.6 57 L52.4 57 L50 59.6 Z" fill="#f48fb1" ${sw(1)}/><path d="M50 59.6 Q47 64 44 62 M50 59.6 Q54 64 57 61" fill="none" ${sw(1.4)}/>` +
-    `<path d="M38 60 L22 57 M38 62.5 L22 64 M62 60 L78 57 M62 62.5 L78 64" stroke="#fafafa" stroke-width="1.1" stroke-linecap="round"/>` +
-    `<path d="M70 22 L64 28" stroke="#e0e0e0" stroke-width="0" />`
-  );
+  return {
+    pre:
+      `<path d="M10 101 C12 86 28 79 50 79 C72 79 88 86 90 101 Z" fill="${fur}" ${sw()}/><path d="M36 101 Q50 82 64 101 Z" fill="${light}"/>` +
+      `<path d="M29 40 L27 14 L46 29 Z" fill="${fur}" ${sw()}/><path d="M32 33 L31 21 L41 29 Z" fill="#f8bbd0"/>` +
+      `<path d="M71 40 L73 14 L66 20 L68 24 L62 26 L54 29 Z" fill="${fur}" ${sw()}/>` +
+      `<ellipse cx="50" cy="52" rx="23" ry="21" fill="${fur}" ${sw()}/>` +
+      `<path d="M44 33 L46 40 M50 31 L50 39 M56 33 L54 40" stroke="#616161" stroke-width="2.2" stroke-linecap="round"/><path d="M27 52 L33 52 M27 57 L33 56 M73 52 L67 52 M73 57 L67 56" stroke="#616161" stroke-width="2" stroke-linecap="round"/>` +
+      `<ellipse cx="50" cy="61" rx="11" ry="8" fill="${light}"/>` +
+      `<path d="M47.6 57 L52.4 57 L50 59.6 Z" fill="#f48fb1" ${sw(1)}/>`,
+    eyes:
+      `<ellipse cx="41" cy="49" rx="5" ry="5.4" fill="#cddc39" ${sw(1.1)}/><ellipse cx="42.4" cy="49.4" rx="1.4" ry="3.8" fill="#111"/><ellipse cx="59" cy="49" rx="5" ry="5.4" fill="#cddc39" ${sw(1.1)}/><ellipse cx="60.4" cy="49.4" rx="1.4" ry="3.8" fill="#111"/>` +
+      `<path d="M35.8 47.6 L46.2 47.6 Q41 42 35.8 47.6 Z M53.8 47.6 L64.2 47.6 Q59 42 53.8 47.6 Z" fill="${fur}" ${sw(1.1)}/>`,
+    brows: '',
+    mouth: `<path d="M50 59.6 Q47 64 44 62 M50 59.6 Q54 64 57 61" fill="none" ${sw(1.4)}/>`,
+    post: `<path d="M38 60 L22 57 M38 62.5 L22 64 M62 60 L78 57 M62 62.5 L78 64" stroke="#fafafa" stroke-width="1.1" stroke-linecap="round"/>`,
+  };
 }
+
+const flat = (l: CharacterLayers) => l.pre + l.eyes + l.brows + l.mouth + l.post;
+const camel = () => flat(camelLayers());
+const cat = () => flat(catLayers());
 
 const urlCache = new Map<number, string>();
 /** data: URL of a character (cached) — used as <img src>, so each avatar is an isolated document */
@@ -449,11 +459,12 @@ export interface CharacterLayers {
 
 /**
  * The same drawing as characterSvg, but split into layers so a face can be animated on its own (eyebrows, eyes, mouth).
- * The camel and the cat are drawn in one piece: they return null (they animate as a whole).
+ * Every character, the camel and the cat included, has all five layers.
  */
-export function characterLayers(index: number): CharacterLayers | null {
+export function characterLayers(index: number): CharacterLayers {
   const ch = CHARACTERS[index] ?? CHARACTERS[0];
-  if (ch.name.startsWith('الجمل') || ch.name.startsWith('بسبس')) return null;
+  if (ch.name.startsWith('الجمل')) return camelLayers();
+  if (ch.name.startsWith('بسبس')) return catLayers();
   const s = ch.spec;
   const [skin, shade] = SKIN[s.skin];
   const hair = s.head.t === 'hair' ? s.head.color : '#3e2723';
@@ -475,52 +486,71 @@ export function characterLayers(index: number): CharacterLayers | null {
   };
 }
 
-export interface CharacterParts {
-  /** gradients / filters shared by the drawing */
-  defs: string;
-  /** body, back of the head, face, beard, then the character's own eyes, eyebrows and mouth */
-  base: string;
-  /** the character's own eyes / eyebrows / mouth, kept as separate groups so an expression can replace them */
-  face: { eyes: string; brows: string; mouth: string };
-  /** moustache, nose, glasses, headwear, extras (always drawn above any expression) */
-  post: string;
-  /** skin colour, for eyelids drawn by an expression */
+/**
+ * How to animate one character: where its face is, so that the same expression drawings (authored on a reference face with the eyes at
+ * (42, 48) and (58, 48) and the mouth centre at (50, 64)) can be placed on ANY character, and where its mouth opens.
+ * People share one face construction (frame = identity); the camel and the cat have their own face positions and sizes.
+ * Adding a character = adding its drawing and, only if its face is not at the usual place, a RIG_OVERRIDES entry.
+ */
+export interface CharacterRig {
+  index: number;
+  name: string;
+  /** skin colour, for eyelids an expression draws */
   skin: string;
-  /** false for the one-piece characters (camel, cat): they have no separate face */
-  layered: boolean;
+  /** expression eyes / eyebrows / cheeks: the reference eye centre (50, 48) goes to (cx, cy), scaled by s */
+  eyes: { cx: number; cy: number; s: number };
+  /** expression mouth and the voice mouth: the reference mouth centre (50, 64) goes to (cx, cy), scaled by s */
+  mouth: { cx: number; cy: number; s: number };
+  /** the voice mouth in the mouth frame: top lip y (reference coordinates) and the width of the opening */
+  voice: { y: number; w: number };
+  /** dark glasses hide the eyes: an expression draws its eyes above them */
+  eyesAbovePost: boolean;
 }
 
+/** top lip and width of each idle mouth drawing (reference coordinates), so the voice opening starts exactly under the lip */
+const MOUTH_VOICE: Record<Mouth, { y: number; w: number }> = {
+  grin: { y: 62, w: 17 }, laugh: { y: 61, w: 21 }, smile: { y: 63, w: 13 }, gap: { y: 62, w: 17 }, tongue: { y: 63, w: 15 }, frown: { y: 64, w: 13 },
+  o: { y: 60.5, w: 7 }, smirk: { y: 63, w: 13 }, worried: { y: 64, w: 15 }, lipstick: { y: 62, w: 17 }, toothless: { y: 62, w: 15 }, teeth: { y: 61, w: 17 },
+};
+const PEOPLE_FRAME = { eyes: { cx: 50, cy: 48, s: 1 }, mouth: { cx: 50, cy: 64, s: 1 } } as const;
+/** characters whose face is not where the people's is */
+const RIG_OVERRIDES: Record<string, Pick<CharacterRig, 'eyes' | 'mouth' | 'voice'>> = {
+  'الجمل': { eyes: { cx: 50, cy: 45, s: 1 }, mouth: { cx: 50, cy: 72.5, s: 1.15 }, voice: { y: 62.5, w: 17 } },
+  'بسبس': { eyes: { cx: 50, cy: 49, s: 1.12 }, mouth: { cx: 50, cy: 63, s: 0.95 }, voice: { y: 63, w: 11 } },
+};
+
+const rigCache = new Map<number, CharacterRig>();
+export function characterRig(index: number): CharacterRig {
+  let r = rigCache.get(index);
+  if (!r) {
+    const i = CHARACTERS[index] ? index : 0;
+    const ch = CHARACTERS[i];
+    const key = Object.keys(RIG_OVERRIDES).find((k) => ch.name.startsWith(k));
+    const frame = key ? RIG_OVERRIDES[key] : { ...PEOPLE_FRAME, voice: MOUTH_VOICE[ch.spec.mouth] };
+    r = { index: i, name: ch.name, skin: SKIN[ch.spec.skin][0], eyes: frame.eyes, mouth: frame.mouth, voice: frame.voice, eyesAbovePost: ch.spec.glasses === 'sun' || ch.spec.glasses === 'pilot' };
+    rigCache.set(index, r);
+  }
+  return r;
+}
+
+export interface CharacterParts extends CharacterLayers {
+  /** gradients / filters shared by the drawing */
+  defs: string;
+  rig: CharacterRig;
+}
 const partsCache = new Map<number, CharacterParts>();
 /** The character split for ReactiveAvatar (inside an <svg viewBox="0 0 100 100">). Our own constant art, never user input. */
 export function characterParts(index: number): CharacterParts {
   let p = partsCache.get(index);
   if (!p) {
-    const l = characterLayers(index);
-    const ch = CHARACTERS[index] ?? CHARACTERS[0];
-    if (l) {
-      p = { defs: DEFS, base: l.pre, face: { eyes: l.eyes, brows: l.brows, mouth: l.mouth }, post: l.post, skin: SKIN[ch.spec.skin][0], layered: true };
-    } else {
-      const whole = characterSvg(index).replace(/^<svg[^>]*>/, '').replace(DEFS, '').replace(/<\/svg>$/, '');
-      p = { defs: DEFS, base: whole, face: { eyes: '', brows: '', mouth: '' }, post: '', skin: '#e0b48a', layered: false };
-    }
+    p = { ...characterLayers(index), defs: DEFS, rig: characterRig(index) };
     partsCache.set(index, p);
   }
   return p;
 }
 
-const layerCache = new Map<number, string>();
-/** The inside of an <svg viewBox="0 0 100 100"> with each face part in its own <g class="ra-…">. */
-export function characterLayerHtml(index: number): string {
-  let h = layerCache.get(index);
-  if (h === undefined) {
-    const l = characterLayers(index);
-    h = l
-      ? `${DEFS}<g class="ra-pre">${l.pre}</g><g class="ra-eyes">${l.eyes}</g><g class="ra-brows">${l.brows}</g><g class="ra-mouth">${l.mouth}</g><g class="ra-post">${l.post}</g>`
-      : `${DEFS}<g class="ra-whole">${characterSvg(index).replace(/^<svg[^>]*>/, '').replace(DEFS, '').replace(/<\/svg>$/, '')}</g>`;
-    layerCache.set(index, h);
-  }
-  return h;
-}
+/** how many characters there are (the player-selectable ones, same order as AVATAR_CHARACTERS) */
+export const CHARACTER_COUNT = 32;
 
 /** The character as a standalone SVG document (transparent background, 100x100). */
 export function characterSvg(index: number): string {

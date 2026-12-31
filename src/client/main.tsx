@@ -28,6 +28,7 @@ const SettingsPage = lazy(() => import('./pages/Settings.tsx'));
 const AuthPage = lazy(() => import('./pages/Auth.tsx'));
 const PacksPage = lazy(() => import('./pages/Packs.tsx'));
 const AdminPage = lazy(() => import('./pages/admin/Admin.tsx'));
+const CharacterCheckPage = lazy(() => import('./pages/CharacterCheck.tsx'));
 const NotFoundPage = lazy(() => import('./pages/NotFound.tsx'));
 
 initTheme();
@@ -81,6 +82,7 @@ const allRoutes: RouteObject[] = [
       { path: '/leaderboard', element: page(<LeaderboardPage />) },
       { path: '/achievements', element: page(<AchievementsPage />) },
       { path: '/settings', element: page(<SettingsPage />) },
+      { path: '/characters-check', element: page(<CharacterCheckPage />) },
       { path: '/packs', element: page(<PacksPage />) },
       { path: '/login', element: page(<AuthPage mode="login" />) },
       { path: '/register', element: page(<AuthPage mode="register" />) },

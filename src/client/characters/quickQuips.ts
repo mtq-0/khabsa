@@ -24,6 +24,8 @@ export interface QuipVisual {
   mouth: string;
   /** optional cheeks / tears (drawn under the eyes) */
   cheeks: string;
+  /** where the voice opens this mouth: top lip y and opening width, in the same reference face */
+  voice: { y: number; w: number };
   /** the FX accent (inside the 100x100 drawing) */
   fxMarkup: string;
   /** chat card colours */
@@ -48,6 +50,7 @@ export const QUICK_QUIPS: Readonly<Record<QuipId, QuipVisual>> = {
   // 01 — panic: huge eyes with pin-point pupils, tilted worried brows, a trembling zigzag mouth, a sweat drop
   not_me: {
     id: 'not_me',
+    voice: { y: 63.5, w: 13 },
     animation: 'quipNotMe',
     fx: 'sweat',
     eyes: eye(40.5, 48, 6.2, 7.6, 1.5, 0, 0, false) + eye(59.5, 48, 6.2, 7.6, 1.5, 0, 0, false),
@@ -61,6 +64,7 @@ export const QUICK_QUIPS: Readonly<Record<QuipId, QuipVisual>> = {
   // 02 — confusion: spiral eyes (one smaller), asymmetric brows, a lopsided wavy mouth, a floating question mark
   what_chaos: {
     id: 'what_chaos',
+    voice: { y: 62.5, w: 15 },
     animation: 'quipWhatChaos',
     fx: 'question',
     eyes: `<circle cx="41" cy="48" r="6.4" fill="#fff" ${st(1.2)}/>${spiral(41, 48, 1.15)}<circle cx="59" cy="47" r="4.8" fill="#fff" ${st(1.2)}/>${spiral(59, 47, 0.85)}`,
@@ -74,6 +78,7 @@ export const QUICK_QUIPS: Readonly<Record<QuipId, QuipVisual>> = {
   // 03 — exasperation: heavy half-closed eyes looking aside, one flat brow and one lifted, a slanted mouth, a sigh puff
   ya_zalameh: {
     id: 'ya_zalameh',
+    voice: { y: 64, w: 13 },
     animation: 'quipYaZalameh',
     fx: 'sigh',
     eyes: eye(42, 49, 5.2, 4.6, 2.3, 2.6, 1, false) + lid(42, 1.2) + eye(58, 49, 5.2, 4.6, 2.3, 2.6, 1, false) + lid(58, 1.2),
@@ -87,6 +92,7 @@ export const QUICK_QUIPS: Readonly<Record<QuipId, QuipVisual>> = {
   // 04 — mischief: narrow playful eyes, one brow cocked, a lopsided smirk with a fang, an eye glint
   nice_cheat: {
     id: 'nice_cheat',
+    voice: { y: 62.5, w: 13 },
     animation: 'quipNiceCheat',
     fx: 'glint',
     eyes: eye(42, 48.6, 5, 2.6, 1.8, 0.8, 0, false) + line('M36.6 47 Q42 44.6 47.4 47', 1.6) + eye(58, 48.6, 5, 2.6, 1.8, 0.8, 0, false) + line('M52.6 47 Q58 44.6 63.4 47', 1.6),
@@ -100,6 +106,7 @@ export const QUICK_QUIPS: Readonly<Record<QuipId, QuipVisual>> = {
   // 05 — shock: giant eyes, brows at the hairline, a jaw wide open with the tongue showing, comic burst and speed lines
   scandal: {
     id: 'scandal',
+    voice: { y: 60, w: 12 },
     animation: 'quipScandal',
     fx: 'burst',
     eyes: eye(40.5, 47.5, 6.8, 8.6, 1.3, 0, 0, false) + eye(59.5, 47.5, 6.8, 8.6, 1.3, 0, 0, false),
@@ -113,6 +120,7 @@ export const QUICK_QUIPS: Readonly<Record<QuipId, QuipVisual>> = {
   // 06 — cool: relaxed squint under lowered lids, calm flat brows, a subtle smile, lazy waves
   chill: {
     id: 'chill',
+    voice: { y: 64, w: 11 },
     animation: 'quipChill',
     fx: 'waves',
     eyes: eye(42, 49, 5, 3.8, 2, 0, 0.4, false) + lid(42, 0.2) + eye(58, 49, 5, 3.8, 2, 0, 0.4, false) + lid(58, 0.2),
@@ -126,6 +134,7 @@ export const QUICK_QUIPS: Readonly<Record<QuipId, QuipVisual>> = {
   // 07 — warm pride: big bright eyes with stars in them, soft raised brows, a broad open grin, pink cheeks, sparkles and a glow
   respect: {
     id: 'respect',
+    voice: { y: 60.5, w: 19 },
     animation: 'quipRespect',
     fx: 'sparkles',
     eyes: eye(41.5, 48, 5.6, 6.4, 3.3, 0, 0.4, true) + eye(58.5, 48, 5.6, 6.4, 3.3, 0, 0.4, true) + line('M35.6 43.4 L34.4 41.8 M64.4 43.4 L65.6 41.8', 1.2),
@@ -139,6 +148,7 @@ export const QUICK_QUIPS: Readonly<Record<QuipId, QuipVisual>> = {
   // 08 — begging: huge shiny puppy eyes looking up, steeply worried brows, a pouting frown, urgent marks
   dont_believe: {
     id: 'dont_believe',
+    voice: { y: 66, w: 9 },
     animation: 'quipDontBelieve',
     fx: 'urgent',
     eyes: eye(41.5, 48, 5.8, 6.8, 3.8, 0, -1.2, true) + eye(58.5, 48, 5.8, 6.8, 3.8, 0, -1.2, true) + `<path d="M37 53 Q41.5 55.4 46 53 M54 53 Q58.5 55.4 63 53" fill="none" stroke="#7cc8ff" stroke-width="1.2" stroke-linecap="round"/>`,
@@ -152,6 +162,7 @@ export const QUICK_QUIPS: Readonly<Record<QuipId, QuipVisual>> = {
   // 09 — roaring laughter: squeezed-shut happy eyes, lifted cheeks, a huge open laugh with teeth and tongue, joy tears
   gotcha: {
     id: 'gotcha',
+    voice: { y: 59.5, w: 21 },
     animation: 'quipGotcha',
     fx: 'laugh',
     eyes: line('M36.4 50.6 Q42 42.4 47.6 50.6 M52.4 50.6 Q58 42.4 63.6 50.6', 2.8),
@@ -165,6 +176,7 @@ export const QUICK_QUIPS: Readonly<Record<QuipId, QuipVisual>> = {
   // 10 — dominance: fierce eyes under heavy angled lids, thick brows, a wide confident grin with a gold tooth, a crown and rays
   king: {
     id: 'king',
+    voice: { y: 61, w: 19 },
     animation: 'quipKing',
     fx: 'crown',
     eyes: eye(42, 48.4, 5.2, 4.6, 2.8, 0, 0.4, false) + `<path d="M36.4 43 L47.6 47 L47.6 40 L36.4 40Z" fill="var(--ra-skin, #e0b48a)"/>` + eye(58, 48.4, 5.2, 4.6, 2.8, 0, 0.4, false) + `<path d="M63.6 43 L52.4 47 L52.4 40 L63.6 40Z" fill="var(--ra-skin, #e0b48a)"/>` + line('M36.4 43 L47.6 47 M63.6 43 L52.4 47', 1.8),

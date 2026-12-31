@@ -31,6 +31,21 @@ export const QUICK_CHAT: readonly Quip[] = [
   { id: 'king', text: 'أنا الملك', expression: 'king' },
 ];
 
+/** the one voice clip of every quick-chat line (public/audio/quick-chat/): exactly one file per id, no two ids share a file */
+export const QUIP_AUDIO_FILES: Readonly<Record<QuipId, string>> = {
+  not_me: 'not-me.mp3',
+  what_chaos: 'what-chaos.mp3',
+  ya_zalameh: 'ya-zalameh.mp3',
+  nice_cheat: 'nice-cheat.mp3',
+  scandal: 'scandal.mp3',
+  chill: 'chill.mp3',
+  respect: 'respect.mp3',
+  dont_believe: 'dont-believe.mp3',
+  gotcha: 'gotcha.mp3',
+  king: 'king.mp3',
+};
+export const QUIP_AUDIO_DIR = 'audio/quick-chat/';
+
 const BY_ID = new Map<string, Quip>(QUICK_CHAT.map((q) => [q.id, q]));
 
 export function findQuip(id: unknown): Quip | null {

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { EXPRESSION_MS, QUICK_CHAT, QUIP_COOLDOWN_MS, QUIP_IDS, asExpression, checkQuipRequest, findQuip, isQuipId } from '../src/shared/quips.ts';
 import { AVATAR_CHARACTERS } from '../src/shared/avatars.ts';
-import { characterLayerHtml, characterLayers, characterParts } from '../src/shared/characters.ts';
+import { characterLayers, characterParts } from '../src/shared/characters.ts';
 import { QUICK_QUIPS, QUIP_VISUALS } from '../src/client/characters/quickQuips.ts';
 import { effectiveLevel, levelFromRms, mouthFor, rmsOf, smoothLevel } from '../src/client/voice/voiceLevel.ts';
 import { Player, startServer, waitFor, type TestServer } from './helpers/server.ts';
@@ -84,23 +84,19 @@ describe('quick-chat request validation (shared by the socket server and the P2P
 });
 
 describe('layered characters', () => {
-  it('every character except the camel and the cat is split into body, eyes, brows, mouth and headwear', () => {
-    let whole = 0;
+  it('every character is split into layers and has a rig', () => {
     for (let i = 0; i < AVATAR_CHARACTERS.length; i++) {
       const l = characterLayers(i);
       const p = characterParts(i);
-      const html = characterLayerHtml(i);
-      expect(p.layered).toBe(!!l);
-      if (!l) {
-        whole++;
-        expect(html).toContain('ra-whole');
-        continue;
-      }
-      for (const k of ['pre', 'eyes', 'brows', 'mouth', 'post'] as const) expect(html).toContain(`class="ra-${k}"`);
-      expect(p.skin).toMatch(/^#[0-9a-f]{6}$/i);
-      expect(html).not.toMatch(/<script|onload=|onerror=/i);
+      expect(l, `character ${i}`).toBeTruthy();
+      for (const k of ['pre', 'eyes', 'brows', 'mouth', 'post'] as const) expect(typeof l![k]).toBe('string');
+      expect(l!.eyes.length).toBeGreaterThan(0);
+      expect(l!.mouth.length).toBeGreaterThan(0);
+      expect(p.rig).toBeTruthy();
+      const all = Object.values(l!).join('');
+      expect(all).not.toContain('ra-whole');
+      expect(all).not.toMatch(/<script|onload=|onerror=/i);
     }
-    expect(whole).toBe(2);
   });
 });
 
@@ -127,8 +123,8 @@ describe('voice level (lip-sync maths)', () => {
     for (let i = 0; i < 40; i++) l = smoothLevel(l, 0);
     expect(l).toBe(0);
   });
-  it('the mouth has three states', () => {
-    expect([0, 0.1, 0.2, 0.41, 0.5, 1].map(mouthFor)).toEqual(['closed', 'closed', 'half', 'half', 'open', 'open']);
+  it('the mouth has four states', () => {
+    expect([0, 0.1, 0.2, 0.41, 0.5, 1].map(mouthFor)).toEqual(['closed', 'slight', 'half', 'half', 'open', 'open']);
   });
   it('muted microphone, no stream (disconnected, permission denied) and remote muted players give 0', () => {
     expect(effectiveLevel({ raw: 0.8, isMe: true, muted: true, hasStream: true })).toBe(0);

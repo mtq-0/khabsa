@@ -129,6 +129,8 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext) {
             reducedMotion: z.boolean().optional(),
             allowInvites: z.enum(['everyone', 'friends', 'none']).optional(),
             showOnline: z.boolean().optional(),
+            quickChatVoice: z.boolean().optional(),
+            quickChatVolume: z.number().min(0).max(1).optional(),
           })
           .optional(),
       }),
