@@ -38,7 +38,7 @@ export function Layout() {
     setReducedMotion(!!settings?.reducedMotion);
   }, [settings?.reducedMotion]);
 
-  // sound effects for every press, background music, and their settings
+  // sound effects for every press, and their setting
   useAudioRuntime();
 
   // connect realtime once a session exists
@@ -51,7 +51,7 @@ export function Layout() {
       <Toaster />
       <FxLayer />
       <InviteListener />
-      <header className={cx('sticky top-0 z-40 bg-ink-950', inRoom && 'hidden md:block')}>
+      <header className={cx('sticky top-0 z-40 border-b border-white/[0.06] bg-ink-950/85 backdrop-blur-xl', inRoom && 'hidden md:block')}>
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-4">
           <Link to="/" className="shrink-0">
             <Logo compact />

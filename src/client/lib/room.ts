@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import type { ErrorCode } from '../../shared/errors.ts';
 import type { ChatMessage, RoomView } from '../../shared/protocol.ts';
 import { uid } from './api.ts';
-import { EXPRESSION_MS } from '../../shared/quips.ts';
+import { EXPRESSION_MS, QUICK_CHAT, type QuipId } from '../../shared/quips.ts';
 import { setExpression } from './expressions.ts';
 import { getSocket, request, useConnection, type AckResult } from './socket.ts';
 
@@ -19,7 +19,7 @@ export interface RoomApi {
   act<T = unknown>(type: string, payload?: unknown, opts?: { phaseKey?: string }): Promise<AckResult<T>>;
   sendChat(text: string): Promise<AckResult<null>>;
   /** send a line of the quick-quip bank (the server builds the character card) */
-  sendQuip(quipId: string): Promise<AckResult<null>>;
+  sendQuip(quipId: QuipId): Promise<AckResult<null>>;
   leave(): Promise<void>;
   rejoin(): void;
 }
@@ -132,7 +132,14 @@ export function useRoom(code: string): RoomApi {
     [code],
   );
 
-  const sendQuip = useCallback((quipId: string) => request<null>('room:chat', { code, text: '', clientId: uid(), quipId }), [code]);
+  const sendQuip = useCallback(
+    (quipId: QuipId) => {
+      // the phrase and expression go along, so the server can check them against its bank (it never "corrects" a mismatch)
+      const q = QUICK_CHAT.find((x) => x.id === quipId);
+      return request<null>('room:chat', { code, text: q?.text ?? '', clientId: uid(), quipId, expression: q?.expression });
+    },
+    [code],
+  );
   const sendChat = useCallback((text: string) => request<null>('room:chat', { code, text, clientId: uid() }), [code]);
   const leave = useCallback(async () => {
     await request('room:leave', { code });

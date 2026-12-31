@@ -35,8 +35,10 @@ export function Button({
     <button
       {...rest}
       disabled={rest.disabled || loading}
+      aria-busy={loading || undefined}
       className={cx(
-        'press inline-flex select-none items-center justify-center font-semibold disabled:cursor-not-allowed disabled:opacity-50',
+        'press inline-flex select-none items-center justify-center font-semibold transition-[filter,background-color,transform,box-shadow] disabled:cursor-not-allowed disabled:opacity-50 disabled:saturate-50',
+        variant !== 'ghost' && 'btn-sheen',
         styles[variant],
         sizes[size],
         className,

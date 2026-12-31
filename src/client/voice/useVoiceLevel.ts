@@ -2,13 +2,10 @@ import { useEffect, useState, type RefObject } from 'react';
 import { audioContext } from '../fx/sound.ts';
 import { useSession } from '../lib/session.ts';
 import { SPEAK_MIN, useVoice } from './voiceStore.ts';
+import { effectiveLevel, levelFromRms, mouthFor, rmsOf, smoothLevel } from './voiceLevel.ts';
 import { getVoiceStream, onVoiceStreams } from './voiceStreams.ts';
 
-/** louder than this the mouth is "half" open, louder than this fully "open" */
-const HALF = 0.14;
-const OPEN = 0.42;
-export type Mouth = 'closed' | 'half' | 'open';
-export const mouthFor = (level: number): Mouth => (level >= OPEN ? 'open' : level >= HALF ? 'half' : 'closed');
+export { mouthFor };
 
 /**
  * Lip-sync data of one player from the voice chat's live audio: an AnalyserNode on the player's MediaStream (our microphone, or the
@@ -45,8 +42,7 @@ export function useVoiceLevel(playerId: string, target: RefObject<HTMLElement | 
     let quietSince = 0;
     const report = (raw: number, now: number) => {
       // fast attack, slow release: the mouth follows the syllables without flickering
-      level = raw > level ? level + (raw - level) * 0.65 : level + (raw - level) * 0.22;
-      if (level < 0.02) level = 0;
+      level = smoothLevel(level, raw);
       write(level);
       if (level >= SPEAK_MIN + 0.02) {
         quietSince = 0;
@@ -81,14 +77,8 @@ export function useVoiceLevel(playerId: string, target: RefObject<HTMLElement | 
           if (t - last < 33) return; // ~30 fps is plenty for a mouth
           last = t;
           analyser!.getByteTimeDomainData(buf);
-          let sum = 0;
-          for (let i = 0; i < buf.length; i++) {
-            const v = (buf[i] - 128) / 128;
-            sum += v * v;
-          }
-          const rms = Math.sqrt(sum / buf.length);
           // our own mic is gated by the mute button (the track keeps running); remote muted players just send silence
-          report(isMe && useVoice.getState().muted ? 0 : Math.max(0, Math.min(1, (rms - 0.015) / 0.2)), t);
+          report(effectiveLevel({ raw: levelFromRms(rmsOf(buf)), isMe, muted: useVoice.getState().muted, hasStream: true }), t);
         };
         raf = requestAnimationFrame(loop);
         stop = () => {

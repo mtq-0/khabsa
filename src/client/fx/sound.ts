@@ -12,7 +12,7 @@ export function setSoundEnabled(on: boolean) {
 }
 export const soundEnabled = () => enabled;
 
-/** The shared audio context (also used by the music), created lazily. */
+/** The shared audio context (sound effects and voice analysis), created lazily. */
 export function audioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -35,7 +35,7 @@ function audio(): AudioContext | null {
   return enabled ? audioContext() : null;
 }
 
-/** Call from a click/tap so later sounds (and music) are allowed to play. */
+/** Call from a click/tap so later sounds are allowed to play. */
 export function unlockAudio() {
   audioContext();
 }
@@ -102,6 +102,11 @@ export const sfx = {
     noise(0, 0.12, 0.08, 2500);
   },
   /** destructive buttons (leave, stop, kick) */
+  /** a quick-chat line sent: a bubbly pop whose pitch is different for each of the ten (0..9) */
+  quip: (i: number) => {
+    const f = 520 + (i % 10) * 70;
+    play([{ f, to: f * 1.9, d: 0.08, type: 'sine', v: 0.3 }, { f: f * 2.4, t: 0.05, d: 0.06, type: 'triangle', v: 0.12 }]);
+  },
   /** the judge's gavel: two hard knocks (محكمة خبصة) */
   gavel: () => play([{ f: 190, to: 80, d: 0.1, type: 'square', v: 0.4 }, { f: 190, to: 80, t: 0.17, d: 0.12, type: 'square', v: 0.4 }, { f: 90, t: 0.17, d: 0.25, type: 'sine', v: 0.5 }]),
   thud: () => play([{ f: 260, to: 150, d: 0.12, type: 'triangle', v: 0.32 }]),

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { QUICK_CHAT } from '../src/shared/quips.ts';
 
 test.use({
   launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] },
@@ -65,8 +66,8 @@ test('lip-sync: the mouth of a talking player follows their voice on the other s
 
   // a quick-chat expression layers with the voice: unmute B, B sends a line, the face changes while the mouth still moves
   await b.getByRole('button', { name: 'مسكّر' }).locator('visible=true').first().click();
-  await b.getByTestId('quip-qc-9').click();
-  await expect(wrapOf(a, 'سلمى')).toHaveAttribute('data-expression', 'taunt', { timeout: 3000 });
+  await b.getByTestId('quip-gotcha').click();
+  await expect(wrapOf(a, 'سلمى')).toHaveAttribute('data-expression', 'gotcha', { timeout: 3000 });
   const both = await sample(a, 'سلمى', 2500);
   expect(both.max).toBeGreaterThan(0.1);
   expect(errors).toEqual([]);
@@ -81,5 +82,60 @@ test('without voice (nobody joined) the mouth stays closed and nothing throws', 
   await p.getByTestId('create-submit').click();
   await expect(wrapOf(p, 'زيد')).toHaveAttribute('data-mouth', 'closed');
   expect((await sample(p, 'زيد', 1200)).max).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('two clients with voice: each of the ten phrases from A (and from B) is seen and its sender\'s mouth keeps moving while the expression is on', async ({ browser }) => {
+  test.setTimeout(240_000);
+  const mk = async () => (await browser.newContext({ viewport: { width: 1366, height: 900 }, locale: 'ar', permissions: ['microphone'] })).newPage();
+  const a = await mk();
+  const b = await mk();
+  const errors: string[] = [];
+  for (const p of [a, b]) p.on('pageerror', (e) => errors.push(String(e)));
+  await a.goto('/create');
+  await guest(a, 'أبو سند');
+  await a.getByTestId('create-submit').click();
+  await expect(a).toHaveURL(/\/r\/[A-Z2-9]{6}$/);
+  await b.goto(a.url());
+  await guest(b, 'سلمى');
+  await expect(a.getByTestId('players-list').locator('li')).toHaveCount(2);
+  for (const p of [a, b]) await p.getByTestId('voice-join').locator('visible=true').first().click();
+  await expect(a.getByText('بالصوت (2)').locator('visible=true').first()).toBeVisible({ timeout: 30_000 });
+  // client B really hears client A (the audio element of A's stream carries sound)
+  const heard = await b.evaluate(async () => {
+    const el = document.querySelector<HTMLMediaElement>('audio[data-voice]');
+    if (!el?.srcObject) return 0;
+    const ac = new AudioContext();
+    await ac.resume();
+    const an = ac.createAnalyser();
+    ac.createMediaStreamSource(el.srcObject as MediaStream).connect(an);
+    const buf = new Uint8Array(512);
+    let peak = 0;
+    const t0 = performance.now();
+    while (performance.now() - t0 < 3000) {
+      an.getByteTimeDomainData(buf);
+      for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+      await new Promise((r) => setTimeout(r, 40));
+    }
+    await ac.close();
+    return peak;
+  });
+  expect(heard).toBeGreaterThan(20);
+
+  for (const [from, to, fromName] of [[a, b, 'أبو سند'], [b, a, 'سلمى']] as const) {
+    for (const [i, q] of QUICK_CHAT.entries()) {
+      await expect(from.getByTestId(`quip-${q.id}`)).toBeEnabled({ timeout: 8000 });
+      await from.getByTestId(`quip-${q.id}`).click();
+      await expect(to.locator(`[data-testid="quip-card"][data-quip="${q.id}"]`).last()).toBeVisible();
+      await expect(wrapOf(to, fromName)).toHaveAttribute('data-expression', q.expression, { timeout: 3000 });
+      // the mouth of the speaking sender keeps following the voice on top of the expression (checked on the receiver's screen)
+      if (i % 3 === 0) {
+        const s = await sample(to, fromName, 2600); // the fake microphone's tone pulses, so look at a whole pulse
+        expect(s.max, `${q.id} mouth`).toBeGreaterThan(0.08);
+        // the expression was still showing while the mouth moved: both layers at once
+        expect(await wrapOf(to, fromName).getAttribute('data-expression')).toBe(q.expression);
+      }
+    }
+  }
   expect(errors).toEqual([]);
 });

@@ -2,7 +2,8 @@ import { Check, Crown } from 'lucide-react';
 import type { RoomView } from '../../shared/protocol.ts';
 import { GAMES } from '../../shared/games.ts';
 import { Mascot, WORLD } from '../art/index.tsx';
-import { Bust, cx } from '../components/ui.tsx';
+import { ReactiveAvatar } from '../components/ReactiveAvatar.tsx';
+import { cx } from '../components/ui.tsx';
 
 /** القعدة: the lobby is one long table. Whoever joined is sitting at it, the rest are empty seats. */
 export function Table({ view }: { view: RoomView }) {
@@ -33,7 +34,7 @@ export function Table({ view }: { view: RoomView }) {
               <div className="relative flex h-24 flex-1 items-end justify-center">
                 {m ? (
                   <>
-                    <Bust avatar={m.avatar} url={m.avatarUrl} size={88} offline={!m.connected} className="animate-rise" />
+                    <ReactiveAvatar avatar={m.avatar} url={m.avatarUrl} playerId={m.id} name={m.name} size={88} variant="bust" offline={!m.connected} className="seat-glow animate-rise" />
                     {(m.ready || m.isHost) && (
                       <span className={cx('absolute end-1 top-0 grid size-8 animate-pop place-items-center rounded-full text-[#fff] sm:end-3', m.isHost ? 'bg-[#1d1518]' : 'bg-[#257a38]')} aria-hidden>
                         {m.isHost ? <Crown className="size-4 text-[#ffc42e]" /> : <Check className="size-5" strokeWidth={3.5} />}

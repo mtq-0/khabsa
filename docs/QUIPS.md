@@ -1,36 +1,34 @@
 # Living characters, mic lip-sync and the 10 quick-chat buttons
 
 ## Pieces
-- **`src/shared/quips.ts`**: the ten Jordanian phrases (`QUICK_CHAT`, ids `qc-1`..`qc-10`) with their expression, `QUIP_COOLDOWN_MS` (3.5 s), `EXPRESSION_MS` (3.5 s).
-  | id | phrase | expression |
-  |---|---|---|
-  | qc-1 | مش أنا! | excuse |
-  | qc-2 | شو الخبصة هاي؟ | drama |
-  | qc-3 | يا زلمة | drama |
-  | qc-4 | أحلى غش | taunt |
-  | qc-5 | فضيحة! | drama |
-  | qc-6 | عادي عادي | excuse |
-  | qc-7 | كفو والله | flex |
-  | qc-8 | لا تصدّقوا | excuse |
-  | qc-9 | تعيش وتوكل غيرها | taunt |
-  | qc-10 | أنا الملك | flex |
-- **`src/shared/characters.ts`**: `characterLayers()` / `characterLayerHtml()` split each character into body, eyebrows, eyes, mouth and headwear
-  (`.ra-pre/.ra-brows/.ra-eyes/.ra-mouth/.ra-post`). The camel and the cat are one piece (`.ra-whole`).
-- **`src/client/components/ReactiveAvatar.tsx`**: one inline SVG per avatar, five expressions (`ra-idle/-taunt/-excuse/-drama/-flex`, CSS in `styles.css`).
-  The expression comes from `lib/expressions.ts` (a small store, set for the sender when a quip arrives, back to idle after 3.5 s) or from the `expression` prop.
-  Uploaded photos keep the photo and get the body animation and the voice bounce.
-- **`src/client/voice/useVoiceLevel.ts`**: an `AnalyserNode` on the player's `MediaStream` (our microphone and the remote WebRTC audio, registered by
-  `voiceP2p.ts` in `voice/voiceStreams.ts`), read in a ~30 fps `requestAnimationFrame` loop. It writes `--voice-level` (0..1, smoothed) and
-  `data-mouth` (`closed` / `half` / `open`) straight on the element, so React does not re-render per frame; only `isSpeaking` is state.
-  It is 0 when you are muted, nobody is in voice, the stream ended or the microphone was denied. Without a stream (LiveKit / relay) it follows the level
-  the voice engine publishes. The mouth is a separate layer, so it keeps moving on top of any expression.
-- **`room/QuipBar.tsx`** (ten buttons in one scrollable row + your own living character + the cooldown), **`room/QuipCard.tsx`** (the comic card).
-- Reduced motion (`prefers-reduced-motion` and the app setting): no body motion, no head bounce; the face still changes and the mouth still follows the voice.
+- **`src/shared/quips.ts`**: the ten Jordanian phrases (`QUICK_CHAT`) with id, text and their own expression, `checkQuipRequest()` (the one validation every transport uses),
+  `QUIP_COOLDOWN_MS` (3.5 s, per player) and `EXPRESSION_MS` (3.5 s).
+  | id | phrase | face | FX | keyframe |
+  |---|---|---|---|---|
+  | not_me | مش أنا! | panic eyes, tilted brows, zigzag mouth | sweat drop | quipNotMe |
+  | what_chaos | شو الخبصة هاي؟ | spiral eyes, asymmetric brows, lopsided mouth | floating ? | quipWhatChaos |
+  | ya_zalameh | يا زلمة | heavy lids, side-eye, slanted mouth | sigh puff | quipYaZalameh |
+  | nice_cheat | أحلى غش | narrow eyes, one raised brow, smirk with a fang | glint | quipNiceCheat |
+  | scandal | فضيحة! | giant eyes, jaw wide open | burst + speed lines | quipScandal |
+  | chill | عادي عادي | relaxed squint, calm brows, small smile | lazy waves | quipChill |
+  | respect | كفو والله | bright eyes with stars, broad grin, warm cheeks | sparkles + glow | quipRespect |
+  | dont_believe | لا تصدّقوا | pleading eyes, steep brows, pout | urgent !! | quipDontBelieve |
+  | gotcha | تعيش وتوكل غيرها | laughing eyes, raised cheeks, big laugh, tears | laugh marks | quipGotcha |
+  | king | أنا الملك | dominant eyes, thick brows, grin with a gold tooth | crown + rays | quipKing |
+- **`src/client/characters/quickQuips.ts`**: the look of each (SVG eyes / brows / mouth / cheeks, FX markup, card colours and entrance), as `Record<QuipId, QuipVisual>`.
+- **`src/shared/characters.ts`**: `characterParts()` splits each character into body, its own eyes / brows / mouth, and headwear. The camel and the cat are one piece (animation and FX, no face).
+- **`src/client/components/ReactiveAvatar.tsx`**: layers (body, expression face, headwear above it, FX) inside the quip's animation, CSS in `styles.css`.
+  The expression comes from `lib/expressions.ts` (the sender's latest quip, back to idle after 3.5 s; a new quip replaces the old one) or the `expression` prop.
+- **`src/client/voice/useVoiceLevel.ts`** (+ pure maths in `voiceLevel.ts`): an `AnalyserNode` on the player's `MediaStream`, read in a ~30 fps `requestAnimationFrame` loop, written to `--voice-level` / `data-mouth` on the element (no React re-render).
+  Streams are registered by `voiceP2p.ts` in `voice/voiceStreams.ts` (our microphone and the remote WebRTC audio, never the playback element). 0 when muted, not in voice, disconnected or denied.
+  The mouth is its own group, so it moves on top of any expression.
+- **`room/QuipBar.tsx`** (the ten buttons, cooldown, sound), **`room/QuipCard.tsx`** (the comic card, entrance per quip).
+- Reduced motion (`prefers-reduced-motion` and the app setting): no shaking, zooming or FX motion; the faces stay and an opacity fade replaces the animation.
 
 ## Wire format (server and P2P host share it)
-Client to server: `room:chat { code, text: '', clientId, quipId }`. The server checks the id against the bank, enforces the cooldown (`RATE_LIMITED`), and broadcasts
+Client to server: `room:chat { code, text, clientId, quipId, expression }`. The server checks the id against the bank (a text or expression that does not match is refused, never corrected), takes the sender from the authenticated connection, enforces the per-player cooldown (`RATE_LIMITED`), and broadcasts
 ```ts
-{ id, kind: 'character_quip', userId /* playerId */, name /* playerName */, avatar, characterId, quipId, text, expression, at }
+{ id, kind: 'character_quip', userId /* playerId */, name /* playerName */, avatar, characterId, quipId, text, expression /* = the quip id */, at }
 ```
 Every client turns that message into the sender's expression (`lib/room.ts` onChat), and the sender's own screen switches at the tap, before the answer arrives.
 Free text can never travel on this path; `user` and `system` messages are unchanged. The GitHub Pages host runs the same `RoomManager.chat`.
@@ -51,3 +49,6 @@ Base prompt: *"Flat 2D cartoon sticker sheet, bold ink outline, same style as th
 - `excuse`: nervous sweat drop, awkward grin, hands up in "it wasn't me", eyes looking away
 - `drama`: hand on chest, wide shocked eyes, mouth open, tiny tears, theatrical betrayal pose
 - `flex`: proud chest-out pose, flexing arm, sparkle and a small golden glow, big confident smile
+
+## No background music
+Removed on purpose: `public/music/theme.mp3`, `fx/music.ts`, the music toggle, the setting and every reference. Sound effects stay (`fx/sound.ts`, `useGameFx.ts`).

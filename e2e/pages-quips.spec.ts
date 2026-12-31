@@ -23,17 +23,26 @@ test('Pages edition: quick quips reach the other peer as character cards, with t
   await expect(host.page.getByTestId('players-list').locator('li')).toHaveCount(2);
 
   // peer -> host
-  await peer.page.getByTestId('quip-qc-4').click();
+  await peer.page.getByTestId('quip-nice_cheat').click();
   await expect(host.page.getByTestId('quip-card').first()).toContainText('أحلى غش');
-  await expect(host.page.getByTestId('players-list').locator('li', { hasText: 'سلمى' }).locator('.ra-wrap')).toHaveAttribute('data-expression', 'taunt', { timeout: 3000 });
+  await expect(host.page.getByTestId('quip-card').first().locator('svg.ra-x-nice_cheat')).toBeVisible();
+  expect(await host.page.getByTestId('quip-card').first().locator('svg').evaluate((e) => getComputedStyle(e).animationName)).toBe('quipNiceCheat');
+  await expect(host.page.getByTestId('players-list').locator('li', { hasText: 'سلمى' }).locator('.ra-wrap')).toHaveAttribute('data-expression', 'nice_cheat', { timeout: 3000 });
   await expect(host.page.getByTestId('quip-card').first()).toContainText('سلمى');
   // the peer's own cooldown is enforced by the host's room manager too
-  await expect(peer.page.getByTestId('quip-qc-1')).toBeDisabled();
+  await expect(peer.page.getByTestId('quip-not_me')).toBeDisabled();
   // host -> peer
-  await host.page.getByTestId('quip-qc-5').click();
+  await host.page.getByTestId('quip-scandal').click();
   await expect(peer.page.getByTestId('quip-card').last()).toContainText('فضيحة!');
-  await expect(peer.page.getByTestId('quip-card').last()).toHaveAttribute('data-expression', 'drama');
-  await expect(peer.page.getByTestId('players-list').locator('li', { hasText: 'أبو سند' }).locator('.ra-wrap')).toHaveAttribute('data-expression', 'drama', { timeout: 3000 });
+  await expect(peer.page.getByTestId('quip-card').last()).toHaveAttribute('data-expression', 'scandal');
+  expect(await peer.page.getByTestId('quip-card').last().locator('svg').evaluate((e) => getComputedStyle(e).animationName)).toBe('quipScandal');
+  await expect(peer.page.getByTestId('players-list').locator('li', { hasText: 'أبو سند' }).locator('.ra-wrap')).toHaveAttribute('data-expression', 'scandal', { timeout: 3000 });
+  // all ten work through the host's room manager (the peer sends each, one per cooldown)
+  for (const id of ['what_chaos', 'ya_zalameh', 'scandal', 'chill', 'respect', 'dont_believe', 'gotcha', 'king']) {
+    await expect(peer.page.getByTestId(`quip-${id}`)).toBeEnabled({ timeout: 6000 });
+    await peer.page.getByTestId(`quip-${id}`).click();
+    await expect(host.page.locator(`[data-testid="quip-card"][data-quip="${id}"]`).last()).toBeVisible({ timeout: 8000 });
+  }
   await host.ctx.close();
   await peer.ctx.close();
 });

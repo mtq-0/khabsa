@@ -7,6 +7,7 @@ import { useVoice } from '../voice/voiceStore.ts';
 import { PAGES } from '../lib/mode.ts';
 import { Avatar, Button, Modal, cx, toast } from '../components/ui.tsx';
 import { ReactiveAvatar } from '../components/ReactiveAvatar.tsx';
+import { Mascot } from '../art/index.tsx';
 import { QuipBar } from './QuipBar.tsx';
 import { QuipCard } from './QuipCard.tsx';
 
@@ -37,7 +38,7 @@ export function PlayersPanel({ view }: { view: RoomView }) {
       )}
       <ul className="space-y-1.5" data-testid="players-list">
         {view.members.map((m) => (
-          <li key={m.id} className="relative flex items-center gap-2 rounded-xl bg-white/5 p-2">
+          <li key={m.id} className="relative flex items-center gap-2 rounded-xl border border-white/[0.06] bg-white/5 p-2 transition hover:bg-white/[0.08]">
             <ReactiveAvatar avatar={m.avatar} url={m.avatarUrl} size={34} offline={!m.connected} playerId={m.id} name={m.name} />
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1 truncate text-sm font-semibold">
@@ -187,14 +188,14 @@ export function ChatPanel({ view, compact }: { view: RoomView; compact?: boolean
           m.kind === 'character_quip' ? (
             <QuipCard key={m.id} m={m} member={byId.get(m.userId ?? '')} mine={m.userId === view.you} offset={room.clockOffset} />
           ) : m.kind === 'system' ? (
-            <p key={m.id} className="text-center text-xs text-ink-400">
+            <p key={m.id} className="chat-system mx-auto w-fit max-w-full rounded-full bg-white/5 px-3 py-0.5 text-center text-[11px] text-ink-400">
               {m.text}
             </p>
           ) : (
-            <div key={m.id} className={cx('flex items-start gap-2', m.userId === view.you && 'flex-row-reverse')}>
-              <Avatar avatar={byId.get(m.userId ?? '')?.avatar ?? m.avatar} url={byId.get(m.userId ?? '')?.avatarUrl} size={28} />
-              <div className={cx('max-w-[78%] rounded-2xl px-3 py-2', m.userId === view.you ? 'rounded-se-sm bg-brand-600/70' : 'rounded-ss-sm bg-white/8')}>
-                <p className="text-[11px] font-semibold text-ink-300">
+            <div key={m.id} className={cx('chat-bubble flex items-start gap-2', m.userId === view.you && 'flex-row-reverse')}>
+              <Avatar avatar={byId.get(m.userId ?? '')?.avatar ?? m.avatar} url={byId.get(m.userId ?? '')?.avatarUrl} size={30} className="shadow-[0_2px_0_rgb(0_0_0/0.3)]" />
+              <div className={cx('max-w-[78%] rounded-2xl border px-3 py-2 shadow-[0_2px_0_rgb(0_0_0/0.22)]', m.userId === view.you ? 'rounded-se-md border-brand-400/30 bg-gradient-to-b from-brand-500/90 to-brand-600/80 text-[#fff]' : 'rounded-ss-md border-white/[0.08] bg-white/[0.07]')}>
+                <p className="text-[11px] font-semibold opacity-80">
                   {m.name} · <time dateTime={new Date(m.at).toISOString()}>{new Date(m.at).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' })}</time>
                 </p>
                 <p className="break-words text-sm">{m.text}</p>
@@ -202,7 +203,13 @@ export function ChatPanel({ view, compact }: { view: RoomView; compact?: boolean
             </div>
           ),
         )}
-        {!room.chat.length && <p className="py-6 text-center text-sm text-ink-400">قول مرحبا للشلة 👋</p>}
+        {!room.chat.length && (
+          <div className="grid place-items-center gap-1 py-8 text-center text-sm text-ink-400">
+            <Mascot mood="happy" className="size-16" />
+            <p>قول مرحبا للشلة 👋</p>
+            <p className="text-xs">أو اكبس على جملة سريعة من تحت</p>
+          </div>
+        )}
       </div>
       {emoji && (
         <div className="mt-2 grid grid-cols-8 gap-1 rounded-xl bg-white/5 p-2">
