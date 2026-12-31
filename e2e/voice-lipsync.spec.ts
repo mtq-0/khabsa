@@ -130,7 +130,7 @@ test('two clients with voice: each of the ten phrases from A (and from B) is see
       await expect(wrapOf(to, fromName)).toHaveAttribute('data-expression', q.expression, { timeout: 3000 });
       // the mouth of the speaking sender keeps following the voice on top of the expression (checked on the receiver's screen)
       if (i % 3 === 0) {
-        const s = await sample(to, fromName, 2600); // the fake microphone's tone pulses, so look at a whole pulse
+        const s = await sample(to, fromName, 5000); // the fake microphone's tone pulses with gaps, so look at more than one pulse
         expect(s.max, `${q.id} mouth`).toBeGreaterThan(0.08);
         // the expression was still showing while the mouth moved: both layers at once
         expect(await wrapOf(to, fromName).getAttribute('data-expression')).toBe(q.expression);
