@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { PALETTE, rgba } from '../design/tokens.ts';
 import { Link, useParams } from 'react-router';
 import { Ban, UserCheck, UserPlus, UserX, Flag } from 'lucide-react';
 import { GAMES, isGameId } from '../../shared/games.ts';
@@ -74,7 +75,7 @@ export default function ProfilePage() {
               {rank.emoji} {rank.name} · المستوى <b>{u.level}</b>
             </p>
             <div className="mt-2 h-4 max-w-xs overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-volt-400" style={{ width: `${pct}%` }} />
+              <div className="h-full rounded-full bg-grad-cyan shadow-[0_0_12px_rgb(34_211_238/0.6)]" style={{ width: `${pct}%` }} />
             </div>
             <p className="mt-1 text-xs text-ink-400">
               <bdi dir="ltr">{u.xp} / {next} XP</bdi>
@@ -117,14 +118,14 @@ export default function ProfilePage() {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          ['#ffc42e', 'ألعاب', data.stats.games],
-          ['#64c36e', 'فوز', data.stats.wins],
-          ['#ff8db4', 'خسارة', data.stats.losses],
-          ['#58bfeb', 'نسبة الفوز', `${winRate}%`],
-        ].map(([bg, l, v]) => (
-          <div key={String(l)} className="rounded-3xl px-5 py-4 text-[#1d1518]" style={{ background: String(bg) }}>
-            <p className="font-display text-5xl leading-none">{v}</p>
-            <p className="font-bold">{l}</p>
+          [PALETTE.purple, 'ألعاب', data.stats.games, 'text-brand-300'],
+          [PALETTE.green, 'فوز', data.stats.wins, 'text-lime-300'],
+          [PALETTE.pink, 'خسارة', data.stats.losses, 'text-zing-300'],
+          [PALETTE.cyan, 'نسبة الفوز', `${winRate}%`, 'text-volt-300'],
+        ].map(([c, l, v, tc]) => (
+          <div key={String(l)} className="card relative overflow-hidden px-5 py-4" style={{ backgroundImage: `radial-gradient(100% 120% at 100% 0%, ${rgba(String(c), 0.3)}, transparent 70%)` }}>
+            <p className={`font-display text-5xl leading-none ${tc}`}>{v}</p>
+            <p className="font-bold text-ink-200">{l}</p>
           </div>
         ))}
       </div>
@@ -163,7 +164,7 @@ export default function ProfilePage() {
                   <span>{h.won ? '🏆' : `#${h.place}`}</span>
                   <span className="flex-1 truncate">{isGameId(h.game_id) ? GAMES[h.game_id].name : h.game_id}</span>
                   <span className="text-ink-400">{h.score} نقطة</span>
-                  <span className="text-lime-400">+{h.xp_awarded}</span>
+                  <span className="text-lime-300">+{h.xp_awarded}</span>
                 </li>
               ))}
             </ul>

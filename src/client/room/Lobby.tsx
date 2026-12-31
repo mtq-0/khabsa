@@ -113,13 +113,13 @@ function CategoryPicker({ label, value, cats, disabled, onChange }: { label: str
         </b>
       </span>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label={label}>
-        <button type="button" onClick={() => onChange('any')} aria-pressed={all} data-testid="cat-any" className={cx(chip, all ? 'bg-[#ffc42e]! text-[#1d1518]!' : 'bg-ink-700 text-ink-200 hover:bg-ink-600')}>
+        <button type="button" onClick={() => onChange('any')} aria-pressed={all} data-testid="cat-any" className={cx(chip, all ? 'border-transparent! bg-grad-brand! text-[#fff]! shadow-[0_6px_18px_-8px_rgb(124_58_237/0.8)]' : 'bg-ink-700 text-ink-200 hover:bg-ink-600')}>
           🎲 الكل
         </button>
         {cats.map((c) => {
           const on = chosen.includes(c.slug);
           return (
-            <button key={c.slug} type="button" onClick={() => toggle(c.slug)} aria-pressed={on} data-testid={`cat-${c.slug}`} className={cx(chip, on ? 'bg-[#ffc42e]! text-[#1d1518]!' : 'bg-ink-700 text-ink-200 hover:bg-ink-600')}>
+            <button key={c.slug} type="button" onClick={() => toggle(c.slug)} aria-pressed={on} data-testid={`cat-${c.slug}`} className={cx(chip, on ? 'border-transparent! bg-grad-brand! text-[#fff]! shadow-[0_6px_18px_-8px_rgb(124_58_237/0.8)]' : 'bg-ink-700 text-ink-200 hover:bg-ink-600')}>
               {on && <Check className="me-1 inline size-3.5" aria-hidden />}
               {c.emoji} {c.name}
             </button>
@@ -170,12 +170,12 @@ export function Lobby({ view }: { view: RoomView }) {
                   if (!r.ok) toast.error(r.message);
                 }}
                 aria-pressed={view.selectedGame === id}
-                className={cx('press w-28 shrink-0 overflow-hidden rounded-2xl shadow-[0_6px_14px_-8px_rgb(0_0_0/0.7)] transition-[transform,box-shadow]', view.selectedGame === id ? 'ring-4 ring-[#ffc42e]' : 'hover:-translate-y-1 hover:shadow-[0_12px_20px_-10px_rgb(0_0_0/0.8)]')}
-                style={{ backgroundColor: WORLD[id].bg, color: WORLD[id].ink }}
+                className={cx('press w-28 shrink-0 overflow-hidden rounded-2xl border border-white/[0.08] bg-ink-900 text-ink-100 shadow-[var(--shadow-raise)] transition-[transform,box-shadow]', view.selectedGame === id ? 'ring-3 ring-volt-400 ring-offset-2 ring-offset-ink-850' : 'hover:-translate-y-1 hover:border-white/20')}
+                style={{ backgroundImage: `radial-gradient(90% 80% at 50% 30%, ${WORLD[id].bg}, transparent 75%)` }}
                 data-testid={`select-game-${id}`}
               >
                 <Mascot game={id} className="still mx-auto mt-1 size-18" />
-                <span className="block truncate px-1.5 py-1.5 text-center text-xs font-bold" style={{ backgroundColor: WORLD[id].deep }}>{GAMES[id].name}</span>
+                <span className="block truncate border-t border-white/10 bg-ink-900/85 px-1.5 py-1.5 text-center text-xs font-bold">{GAMES[id].name}</span>
               </button>
             ))}
           </div>

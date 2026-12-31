@@ -8,7 +8,7 @@ import { cx } from '../components/ui.tsx';
 export default function HostBadge({ code }: { code: string }) {
   const { state, message, guests } = useHubStatus();
   if (!isHosting(code)) return null;
-  const tone = state === 'online' ? 'text-lime-400' : state === 'error' ? 'text-zing-400' : 'text-sun-400';
+  const tone = state === 'online' ? 'text-lime-300' : state === 'error' ? 'text-zing-300' : 'text-sun-300';
   return (
     <div className={cx('card flex flex-wrap items-center gap-2 px-4 py-2 text-sm', tone)} role="status" data-testid="host-badge" data-state={state}>
       <span className={cx('size-2.5 rounded-full', state === 'online' ? 'bg-lime-400' : state === 'error' ? 'bg-zing-500' : 'animate-pulse bg-sun-400')} />

@@ -21,7 +21,7 @@ export function MostLikelyGame({ view }: { view: RoomView }) {
   return (
     <div>
       <PhaseHeader game={g} title={g.phase === 'vote' ? 'مين غالباً...' : 'النتيجة'} subtitle={g.anonymous ? 'التصويت مخفي' : 'التصويت مكشوف'} total={20} />
-      <div className="relative mb-5 rounded-3xl bg-[#fff6e3] px-6 py-8 text-center text-[#1d1518] shadow-[0_6px_0_rgb(0_0_0/0.25)]">
+      <div className="relative mb-5 rounded-3xl bg-paper px-6 py-8 text-center text-onaccent shadow-[var(--shadow-raise)]">
         <p className="relative font-display text-4xl leading-snug sm:text-5xl" data-testid="ml-prompt">
           {g.prompt}
         </p>
@@ -57,7 +57,7 @@ export function MostLikelyGame({ view }: { view: RoomView }) {
                   <div key={p} className="flex items-center gap-3">
                     <span className="w-28 truncate text-sm">{name(p)}</span>
                     <span className="h-6 flex-1 overflow-hidden rounded-full bg-white/5">
-                      <span className={cx('theme-dark flex h-full items-center justify-end rounded-full px-2 text-xs font-bold transition-[width] duration-700', g.result!.winners.includes(p) ? 'bg-[#ffc42e] text-[#1d1518]' : 'bg-brand-500')} style={{ width: `${((g.result!.counts[p] ?? 0) / max) * 100}%` }}>
+                      <span className={cx('theme-dark flex h-full items-center justify-end rounded-full px-2 text-xs font-bold transition-[width] duration-700', g.result!.winners.includes(p) ? 'bg-gold-400 text-onaccent' : 'bg-brand-500')} style={{ width: `${((g.result!.counts[p] ?? 0) / max) * 100}%` }}>
                         {g.result!.counts[p] || ''}
                       </span>
                     </span>

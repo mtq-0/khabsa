@@ -7,6 +7,7 @@ import type { GameId } from '../../shared/games.ts';
 import type { CharMood } from '../../shared/quips.ts';
 import { Mascot, Scene, Wordmark, type Mood } from '../art/index.tsx';
 import { SPEAK_MIN, useVoice } from '../voice/voiceStore.ts';
+import { NOTICE, PALETTE } from '../design/tokens.ts';
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(' ');
@@ -23,14 +24,15 @@ export function Button({
   children,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg'; loading?: boolean; icon?: ReactNode }) {
+  // primary: the brand gradient · volt: cyan for the decisive in-game action · secondary: glass · danger: pink-coral
   const styles: Record<Variant, string> = {
-    primary: 'bg-brand-500 text-[#fff] [--edge:#8c210a] shadow-[0_5px_0_var(--edge)] hover:brightness-110',
-    volt: 'theme-dark bg-volt-400 text-[#1d1518]! [--edge:#b97c00] shadow-[0_5px_0_var(--edge)] hover:brightness-105',
-    secondary: 'bg-ink-700 text-ink-100 [--edge:rgb(0_0_0/0.25)] shadow-[0_4px_0_var(--edge)] hover:bg-ink-600',
-    ghost: 'text-ink-200 hover:bg-white/8',
-    danger: 'bg-zing-500 text-[#fff] [--edge:#861540] shadow-[0_5px_0_var(--edge)] hover:brightness-110',
+    primary: 'bg-grad-brand text-[#fff] shadow-[0_10px_26px_-12px_rgb(124_58_237/0.85)] hover:brightness-110 hover:shadow-[0_14px_30px_-12px_rgb(124_58_237/0.95)]',
+    volt: 'theme-dark bg-grad-cyan text-onaccent! shadow-[0_10px_26px_-12px_rgb(34_211_238/0.75)] hover:brightness-105',
+    secondary: 'border border-white/10 bg-white/[0.07] text-ink-100 hover:border-white/20 hover:bg-white/[0.12]',
+    ghost: 'text-ink-200 hover:bg-white/[0.07]',
+    danger: 'bg-grad-danger text-[#fff] shadow-[0_10px_26px_-12px_rgb(224_36_94/0.8)] hover:brightness-110',
   };
-  const sizes = { sm: 'h-9 px-3 text-sm rounded-lg gap-1.5', md: 'h-11 px-5 rounded-xl gap-2', lg: 'h-15 px-7 font-display text-2xl font-normal rounded-2xl gap-2.5' };
+  const sizes = { sm: 'h-9 px-3 text-sm rounded-xl gap-1.5', md: 'h-11 px-5 rounded-xl gap-2', lg: 'h-15 px-7 font-display text-2xl font-normal rounded-2xl gap-2.5' };
   return (
     <button
       {...rest}
@@ -38,7 +40,7 @@ export function Button({
       aria-busy={loading || undefined}
       className={cx(
         'press inline-flex select-none items-center justify-center font-semibold transition-[filter,background-color,transform,box-shadow] disabled:cursor-not-allowed disabled:opacity-50 disabled:saturate-50',
-        variant !== 'ghost' && 'btn-sheen',
+        variant !== 'ghost' && variant !== 'secondary' && 'btn-sheen',
         styles[variant],
         sizes[size],
         className,
@@ -57,8 +59,8 @@ export function LogoMark({ className = 'size-10', mood }: { className?: string; 
 
 export function Logo({ compact }: { compact?: boolean }) {
   return (
-    <span className="inline-block text-ink-100" aria-label="خبصة KHABSA" role="img">
-      <Wordmark className={compact ? 'h-12 w-auto' : 'h-28 w-auto'} />
+    <span className="inline-block" aria-label="خبصة KHABSA" role="img">
+      <Wordmark gradient className={compact ? 'h-12 w-auto' : 'h-28 w-auto'} />
     </span>
   );
 }
@@ -73,10 +75,10 @@ export function Avatar({ avatar, url, size = 40, name, ring, voiceId, offline, c
   const a = parseAvatar(avatar);
   const level = useVoice((s) => (voiceId ? (s.levels[voiceId] ?? 0) : 0));
   const talking = level >= SPEAK_MIN;
-  const boxShadow = talking ? `0 0 0 ${2 + level * 4}px rgb(34 197 94), 0 0 ${6 + level * 20}px ${level * 8}px rgb(34 197 94 / ${0.35 + level * 0.45})` : undefined;
+  const boxShadow = talking ? `0 0 0 ${2 + level * 4}px rgb(62 224 143), 0 0 ${6 + level * 20}px ${level * 8}px rgb(62 224 143 / ${0.35 + level * 0.45})` : undefined;
   return (
     <span
-      className={cx('relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full transition-shadow duration-100', ring && !talking && 'ring-2 ring-volt-400 ring-offset-2 ring-offset-ink-900', offline && 'opacity-45 grayscale', className)}
+      className={cx('relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full transition-shadow duration-100', ring && !talking && 'ring-2 ring-brand-400 ring-offset-2 ring-offset-ink-900', offline && 'opacity-45 grayscale', className)}
       style={{ width: size, height: size, background: `radial-gradient(circle at 50% 112%, ${a.to} 58%, ${a.from} 59%)`, boxShadow }}
       data-speaking={talking ? '1' : undefined}
       data-voice-level={talking ? level.toFixed(1) : undefined}
@@ -93,8 +95,9 @@ export function Avatar({ avatar, url, size = 40, name, ring, voiceId, offline, c
 export function Spinner({ label }: { label?: string }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 py-10 text-ink-300" role="status">
-      <div className="relative size-14">
-        <LogoMark className="size-14 animate-[float_1.6s_ease-in-out_infinite]" />
+      <div className="relative grid size-20 place-items-center">
+        <span className="absolute inset-0 animate-spin rounded-full border-2 border-white/10 border-t-brand-400 border-e-volt-400 [animation-duration:1.1s]" aria-hidden />
+        <LogoMark className="size-14 animate-[float_2.4s_ease-in-out_infinite]" />
       </div>
       {label && <p className="text-sm">{label}</p>}
     </div>
@@ -141,11 +144,11 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#071b1e]/80 p-0 sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" className={cx('card max-h-[92dvh] w-full animate-rise overflow-y-auto rounded-b-none p-5 sm:rounded-b-[var(--radius-card)]', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')}>
+    <div className="fixed inset-0 z-50 flex animate-backdrop items-end justify-center bg-[#05040f]/70 p-0 backdrop-blur-sm sm:items-center sm:p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} role="dialog" aria-modal="true" className={cx('card max-h-[92dvh] w-full animate-modal overflow-y-auto rounded-b-none p-5 shadow-[var(--shadow-float)] sm:rounded-b-[var(--radius-card)]', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')}>
         <div className="mb-4 flex items-center justify-between gap-4">
           <h2 className="font-display text-2xl">{title}</h2>
-          <button onClick={onClose} className="rounded-lg p-1.5 text-ink-300 hover:bg-white/10" aria-label="إغلاق">
+          <button onClick={onClose} className="press rounded-xl p-1.5 text-ink-300 hover:bg-white/10 hover:text-ink-100" aria-label="إغلاق">
             <X className="size-5" />
           </button>
         </div>
@@ -181,12 +184,18 @@ export const toast = {
 export function Toaster() {
   const toasts = useToasts((s) => s.toasts);
   const dismiss = useToasts((s) => s.dismiss);
-  const colors = { info: 'bg-[#1273b8]', success: 'bg-[#2b7f3a]', warning: 'bg-[#9a5200]', error: 'bg-[#a9290c]' };
+  // glass notices with a coloured edge and glow (colours: NOTICE in design/tokens.ts)
   const moods: Record<Toast['kind'], Mood> = { info: 'happy', success: 'laugh', warning: 'think', error: 'dizzy' };
   return (
     <div className="pointer-events-none fixed inset-x-0 top-3 z-[60] flex flex-col items-center gap-2 px-3" aria-live="polite">
       {toasts.map((t) => (
-        <button key={t.id} onClick={() => dismiss(t.id)} className={cx('pointer-events-auto flex max-w-md animate-rise items-center gap-3 rounded-2xl py-2 ps-2 pe-5 text-start text-sm font-semibold text-[#fff] shadow-[0_5px_0_rgb(0_0_0/0.3)]', colors[t.kind])}>
+        <button
+          key={t.id}
+          onClick={() => dismiss(t.id)}
+          data-kind={t.kind}
+          className="theme-dark pointer-events-auto relative flex max-w-md animate-rise items-center gap-3 overflow-hidden rounded-2xl border border-white/10 bg-ink-850/95 py-2 ps-2 pe-5 text-start text-sm font-semibold text-ink-100 backdrop-blur-lg"
+          style={{ boxShadow: `inset 4px 0 0 ${NOTICE[t.kind]}, 0 18px 40px -18px ${NOTICE[t.kind]}, 0 12px 30px -16px rgb(0 0 0 / 0.8)` }}
+        >
           <Mascot mood={moods[t.kind]} className="size-11 shrink-0" />
           <span>{t.text}</span>
         </button>
@@ -213,15 +222,15 @@ export function Countdown({ deadline, offset, total, size = 'md' }: { deadline: 
   const s = Math.ceil(ms / 1000);
   const pct = total ? Math.max(0, Math.min(1, ms / (total * 1000))) : 1;
   const urgent = s <= 5;
-  const color = urgent ? '#ff5a36' : '#ffc42e';
+  const color = urgent ? PALETTE.coral : PALETTE.cyan;
   return (
     <div
       className={cx('grid shrink-0 place-items-center rounded-full tabular-nums', urgent && 'animate-wiggle', size === 'sm' ? 'size-10 text-base' : 'size-16 text-3xl')}
-      style={{ background: `conic-gradient(${color} ${pct * 360}deg, #4a3a30 0)` }}
+      style={{ background: `conic-gradient(${color} ${pct * 360}deg, rgb(255 255 255 / 0.1) 0)`, boxShadow: `0 0 22px -6px ${color}` }}
       aria-label={`باقي ${s} ثانية`}
       role="timer"
     >
-      <span className={cx('grid place-items-center rounded-full bg-[#1d1518] font-display text-[#fff]', size === 'sm' ? 'size-8' : 'size-12')} key={urgent ? s : 'calm'}>
+      <span className={cx('grid place-items-center rounded-full bg-[#0d0c20] font-display text-[#fff]', size === 'sm' ? 'size-8' : 'size-12')} key={urgent ? s : 'calm'}>
         {s}
       </span>
     </div>
@@ -261,7 +270,7 @@ export function Toggle({ checked, onChange, label, id }: { checked: boolean; onC
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={cx('relative h-7 w-12 shrink-0 rounded-full transition', checked ? 'bg-[#2f9a48]' : 'bg-ink-600')}
+        className={cx('relative h-7 w-12 shrink-0 rounded-full transition', checked ? 'bg-grad-brand shadow-[0_4px_14px_-4px_rgb(124_58_237/0.8)]' : 'bg-ink-600')}
       >
         <span className={cx('absolute top-1 size-5 rounded-full bg-[#fff] shadow transition-all', checked ? 'start-6' : 'start-1')} />
       </button>
@@ -272,14 +281,14 @@ export function Toggle({ checked, onChange, label, id }: { checked: boolean; onC
 /** `fill`: the tabs share the full width (no sideways scrolling), for tight places like the room on phones */
 export function Tabs<T extends string>({ tabs, value, onChange, fill }: { tabs: { value: T; label: ReactNode }[]; value: T; onChange: (v: T) => void; fill?: boolean }) {
   return (
-    <div className="scrollbar-thin flex gap-1 overflow-x-auto rounded-2xl bg-ink-900 p-1" role="tablist">
+    <div className="scrollbar-thin flex gap-1 overflow-x-auto rounded-2xl border border-white/[0.07] bg-ink-900/80 p-1" role="tablist">
       {tabs.map((t) => (
         <button
           key={t.value}
           role="tab"
           aria-selected={value === t.value}
           onClick={() => onChange(t.value)}
-          className={cx('rounded-xl py-2 text-sm font-semibold transition', fill ? 'flex min-w-0 flex-1 justify-center px-1.5 whitespace-nowrap' : 'shrink-0 px-4', value === t.value ? 'bg-[#ffc42e] text-[#1d1518]' : 'text-ink-300 hover:text-ink-100')}
+          className={cx('rounded-xl py-2 text-sm font-semibold transition duration-200', fill ? 'flex min-w-0 flex-1 justify-center px-1.5 whitespace-nowrap' : 'shrink-0 px-4', value === t.value ? 'pill-on' : 'text-ink-300 hover:bg-white/[0.06] hover:text-ink-100')}
         >
           {t.label}
         </button>

@@ -137,7 +137,7 @@ export function SuspectGame({ view }: { view: RoomView }) {
         {g.me.isPlayer && !g.me.isAccused ? (
           <div className="mx-auto flex max-w-sm gap-3">
             {(['guilty', 'innocent'] as Verdict[]).map((v) => (
-              <Button key={v} className={cx('flex-1', g.me.voted === v && 'ring-4 ring-[#ffc42e]')} variant={v === 'guilty' ? 'danger' : 'primary'} onClick={() => void act('vote', { verdict: v })} data-testid={`verdict-${v}`}>
+              <Button key={v} className={cx('flex-1', g.me.voted === v && 'ring-4 ring-volt-400')} variant={v === 'guilty' ? 'danger' : 'primary'} onClick={() => void act('vote', { verdict: v })} data-testid={`verdict-${v}`}>
                 {v === 'guilty' ? 'مذنب' : 'بريء'}
               </Button>
             ))}
@@ -160,7 +160,7 @@ export function SuspectGame({ view }: { view: RoomView }) {
       <div className="card mb-4 flex flex-col items-center gap-2 p-5 text-center">
         <div className="animate-pop"><PlayerTag m={accusedM} size={64} /></div>
         <p className="font-display text-3xl">{r.outcome === 'hung' ? 'الحكم: ما قدروا يقرروا' : r.outcome === 'guilty' ? 'الحكم: مذنب' : 'الحكم: بريء'}</p>
-        <p className={cx('flex items-center gap-2 text-xl font-bold', r.outcome === r.truth ? 'text-lime-400' : 'text-zing-400')}><Gavel className="size-5" /> {truthLabel}</p>
+        <p className={cx('flex items-center gap-2 text-xl font-bold', r.outcome === r.truth ? 'text-lime-300' : 'text-zing-300')}><Gavel className="size-5" /> {truthLabel}</p>
         <p className="mt-1 text-volt-200">{r.twist}</p>
       </div>
       {r.allClues && (
@@ -168,7 +168,7 @@ export function SuspectGame({ view }: { view: RoomView }) {
           <p className="mb-2 font-bold">كل الأدلة</p>
           {r.allClues.flatMap((x) => x.clues.map((c, i) => (
             <p key={`${x.player}${i}`} className="text-sm">
-              <span className={cx('me-2 rounded-md px-1.5 py-0.5 text-xs font-bold', c.genuine ? 'bg-lime-400 text-[#1d1518]' : 'bg-zing-500 text-[#fff]')}>{c.genuine ? 'صحيح' : 'مضلّل'}</span>
+              <span className={cx('me-2 rounded-md px-1.5 py-0.5 text-xs font-bold', c.genuine ? 'bg-lime-400 text-onaccent' : 'bg-zing-500 text-[#fff]')}>{c.genuine ? 'صحيح' : 'مضلّل'}</span>
               {name(x.player)}: {c.text}
             </p>
           )))}

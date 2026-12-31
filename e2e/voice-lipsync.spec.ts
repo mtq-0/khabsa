@@ -13,21 +13,25 @@ const guest = async (page: Page, name: string) => {
 const wrapOf = (page: Page, who: string) => page.getByTestId('players-list').locator('li', { hasText: who }).locator('.ra-wrap');
 
 /** The live voice level (the CSS variable the hook writes) and the mouth step, sampled for a few seconds. */
-const sample = (page: Page, who: string, ms = 5000, stopAbove = Infinity) =>
+const sample = (page: Page, who: string, ms = 5000, stopAbove = Infinity, whileExpression?: string) =>
   wrapOf(page, who).evaluate(
-    async (el, [total, stop]) => {
+    async (el, [total, stop, expr]) => {
       const levels: number[] = [];
       const mouths = new Set<string>();
       const t0 = performance.now();
       while (performance.now() - t0 < total) {
-        levels.push(Number((el as HTMLElement).style.getPropertyValue('--voice-level') || 0));
-        mouths.add((el as HTMLElement).dataset.mouth ?? '');
-        if (Math.max(...levels) > stop) break;
+        const h = el as HTMLElement;
+        // with an expression given, only the moments while that expression is on screen count
+        if (!expr || h.dataset.expression === expr) {
+          levels.push(Number(h.style.getPropertyValue('--voice-level') || 0));
+          mouths.add(h.dataset.mouth ?? '');
+        }
+        if (Math.max(0, ...levels) > stop) break;
         await new Promise((r) => setTimeout(r, 40));
       }
-      return { max: Math.max(...levels), mouths: [...mouths] };
+      return { max: Math.max(0, ...levels), mouths: [...mouths] };
     },
-    [ms, stopAbove] as [number, number],
+    [ms, stopAbove, whileExpression ?? ''] as [number, number, string],
   );
 
 test('lip-sync: the mouth of a talking player follows their voice on the other screen, and stops when they mute', async ({ browser }) => {
@@ -127,15 +131,16 @@ test('two clients with voice: each of the ten phrases from A (and from B) is see
   for (const [from, to, fromName] of [[a, b, 'أبو سند'], [b, a, 'سلمى']] as const) {
     for (const [i, q] of QUICK_CHAT.entries()) {
       await expect(from.getByTestId(`quip-${q.id}`)).toBeEnabled({ timeout: 8000 });
+      // the fake microphone pulses with gaps: for the checked phrases, send while the sender is audibly talking
+      if (i % 3 === 0) expect((await sample(to, fromName, 12_000, 0.15)).max, `${q.id} voice before`).toBeGreaterThan(0.15);
       await from.getByTestId(`quip-${q.id}`).click();
       await expect(to.locator(`[data-testid="quip-card"][data-quip="${q.id}"]`).last()).toBeVisible();
       await expect(wrapOf(to, fromName)).toHaveAttribute('data-expression', q.expression, { timeout: 3000 });
       // the mouth of the speaking sender keeps following the voice on top of the expression (checked on the receiver's screen)
       if (i % 3 === 0) {
-        const s = await sample(to, fromName, 9000, 0.1); // the fake microphone's tone pulses with gaps, so look at more than one pulse
+        // the mouth keeps moving while this expression is on screen
+        const s = await sample(to, fromName, 3000, 0.1, q.expression);
         expect(s.max, `${q.id} mouth`).toBeGreaterThan(0.08);
-        // the expression was still showing while the mouth moved: both layers at once
-        expect(await wrapOf(to, fromName).getAttribute('data-expression')).toBe(q.expression);
       }
     }
   }

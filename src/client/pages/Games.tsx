@@ -19,11 +19,11 @@ export default function GamesPage() {
     <div>
       <PageTitle title="مكتبة الألعاب" emoji="🎮" subtitle="ثماني عشرة لعبة جماعية... اختار خبصتك" />
       <div className="scrollbar-thin mb-6 flex gap-2 overflow-x-auto pb-1">
-        <button onClick={() => setTag(null)} className={cx('chip shrink-0 px-4 py-2 text-sm', !tag && 'bg-[#ffc42e]! text-[#1d1518]!')}>
+        <button onClick={() => setTag(null)} className={cx('chip shrink-0 px-4 py-2 text-sm', !tag && 'border-transparent! bg-grad-brand! text-[#fff]! shadow-[0_6px_18px_-8px_rgb(124_58_237/0.8)]')}>
           الكل
         </button>
         {tags.map((t) => (
-          <button key={t} onClick={() => setTag(t)} className={cx('chip shrink-0 px-4 py-2 text-sm', tag === t && 'bg-[#ffc42e]! text-[#1d1518]!')}>
+          <button key={t} onClick={() => setTag(t)} className={cx('chip shrink-0 px-4 py-2 text-sm', tag === t && 'border-transparent! bg-grad-brand! text-[#fff]! shadow-[0_6px_18px_-8px_rgb(124_58_237/0.8)]')}>
             {t}
           </button>
         ))}

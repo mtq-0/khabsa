@@ -33,7 +33,7 @@ function Row({ u, children }: { u: U | PublicUser; children?: React.ReactNode })
       <Avatar avatar={u.avatar} url={u.avatarUrl} size={42} offline={'online' in u && !online} />
       <div className="min-w-0 flex-1">
         {u.isGuest ? <p className="truncate font-semibold">{u.displayName}</p> : <Link to={`/u/${u.username}`} className="block truncate font-semibold hover:underline">{u.displayName}</Link>}
-        <p className={cx('text-xs', online ? 'text-lime-400' : 'text-ink-500')}>
+        <p className={cx('text-xs', online ? 'text-lime-300' : 'text-ink-500')}>
           {'online' in u ? (online ? '● أونلاين' : 'أوفلاين') : ''} · م{u.level}
           {'gameId' in u && u.gameId && isGameId(u.gameId) && <span className="text-ink-400"> · لعبتوا {GAMES[u.gameId].name}</span>}
         </p>

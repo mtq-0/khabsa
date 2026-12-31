@@ -1,4 +1,5 @@
 import type { RoomView } from '../../../shared/protocol.ts';
+import { PALETTE } from '../../design/tokens.ts';
 import { cx } from '../../components/ui.tsx';
 import { PhaseHeader, PlayerTag, useGameAction, useMembers } from '../../room/common.tsx';
 import { Cream, DoneDots, HostNext, PointsChips, Spectator, TextBox, useG } from './ui.tsx';
@@ -45,7 +46,7 @@ export function SameBrainGame({ view }: { view: RoomView }) {
 
   const answers = g.answers ?? {};
   const inCluster = (p: string) => g.clusters?.findIndex((c) => c.includes(p)) ?? -1;
-  const tint = ['#ffc42e', '#8fdcc0', '#ff8db4', '#58bfeb', '#ff9440', '#c3a6f2'];
+  const tint = [PALETTE.purple, PALETTE.cyan, PALETTE.pink, PALETTE.yellow, PALETTE.green, PALETTE.orange];
   return (
     <div>
       <PhaseHeader game={g} title={g.perfect?.length ? 'نفس المخ! 🧠' : 'هيك جاوبتوا'} subtitle={g.question} total={11} />

@@ -44,13 +44,13 @@ export function PlayersPanel({ view }: { view: RoomView }) {
               <p className="flex items-center gap-1 truncate text-sm font-semibold">
                 {m.name}
                 {m.id === view.you && <span className="text-xs text-ink-400">(إنت)</span>}
-                {m.isHost && <Crown className="size-3.5 shrink-0 text-sun-400" aria-label="المضيف" />}
+                {m.isHost && <Crown className="size-3.5 shrink-0 text-sun-300" aria-label="المضيف" />}
               </p>
               <p className="flex items-center gap-1.5 text-[11px] text-ink-400">
-                {m.connected ? <Wifi className="size-3 text-lime-400" /> : <WifiOff className="size-3 text-zing-400" />}
+                {m.connected ? <Wifi className="size-3 text-lime-300" /> : <WifiOff className="size-3 text-zing-300" />}
                 {m.connected ? 'متصل' : 'منقطع'}
                 {voice.inVoice[m.id] && <span>🎙️</span>}
-                {view.status !== 'playing' && !m.isHost && <span className={m.ready ? 'text-lime-400' : ''}>{m.ready ? '· جاهز' : '· مش جاهز'}</span>}
+                {view.status !== 'playing' && !m.isHost && <span className={m.ready ? 'text-lime-300' : ''}>{m.ready ? '· جاهز' : '· مش جاهز'}</span>}
                 {m.inGame && <span>· بيلعب</span>}
                 <span>· م{m.level}</span>
               </p>
@@ -87,7 +87,7 @@ export function PlayersPanel({ view }: { view: RoomView }) {
                       <Crown className="size-4" /> خلّيه المضيف
                     </button>
                     <button
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-zing-400 hover:bg-white/10"
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-zing-300 hover:bg-white/10"
                       onClick={async () => {
                         setMenu(null);
                         if (!confirm(`متأكد بدك تطلّع ${m.name}؟`)) return;
@@ -193,8 +193,8 @@ export function ChatPanel({ view, compact }: { view: RoomView; compact?: boolean
             </p>
           ) : (
             <div key={m.id} className={cx('chat-bubble flex items-start gap-2', m.userId === view.you && 'flex-row-reverse')}>
-              <Avatar avatar={byId.get(m.userId ?? '')?.avatar ?? m.avatar} url={byId.get(m.userId ?? '')?.avatarUrl} size={30} className="shadow-[0_2px_0_rgb(0_0_0/0.3)]" />
-              <div className={cx('max-w-[78%] rounded-2xl border px-3 py-2 shadow-[0_2px_0_rgb(0_0_0/0.22)]', m.userId === view.you ? 'rounded-se-md border-brand-400/30 bg-gradient-to-b from-brand-500/90 to-brand-600/80 text-[#fff]' : 'rounded-ss-md border-white/[0.08] bg-white/[0.07]')}>
+              <Avatar avatar={byId.get(m.userId ?? '')?.avatar ?? m.avatar} url={byId.get(m.userId ?? '')?.avatarUrl} size={30} className="shadow-sm" />
+              <div className={cx('max-w-[78%] rounded-2xl border px-3 py-2 shadow-sm', m.userId === view.you ? 'rounded-se-md border-brand-400/30 bg-gradient-to-b from-brand-500/90 to-brand-600/80 text-[#fff]' : 'rounded-ss-md border-white/[0.08] bg-white/[0.07]')}>
                 <p className="text-[11px] font-semibold opacity-80">
                   {m.name} · <time dateTime={new Date(m.at).toISOString()}>{new Date(m.at).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' })}</time>
                 </p>

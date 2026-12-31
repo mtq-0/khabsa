@@ -53,7 +53,7 @@ export function DrawingView({ segs, className, label }: { segs: DrawSegment[]; c
   return (
     <div ref={wrap} className={cx('relative w-full overflow-hidden rounded-2xl bg-[#fff] shadow-inner', className)}>
       <canvas ref={ref} className="block w-full" role="img" aria-label={label ?? 'رسمة'} />
-      {segs.length === 0 && <p className="absolute inset-0 grid place-items-center text-sm font-semibold text-[#6b5540]">(رسمة فاضية)</p>}
+      {segs.length === 0 && <p className="absolute inset-0 grid place-items-center text-sm font-semibold text-paper-muted">(رسمة فاضية)</p>}
     </div>
   );
 }

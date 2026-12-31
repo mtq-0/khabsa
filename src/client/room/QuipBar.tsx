@@ -66,7 +66,7 @@ export function QuipBar({ playerId, avatar, avatarUrl }: { playerId: string; ava
               data-expression={x.expression}
               data-sfx="none"
               style={{ ['--accent' as string]: QUICK_QUIPS[x.id].card.bg }}
-              className={cx('quip-btn press flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-white/10 py-1 ps-1 pe-3 text-sm font-bold shadow-[0_3px_0_rgb(0_0_0/0.3)]', cooling ? 'opacity-45' : '')}
+              className={cx('quip-btn press flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-white/10 py-1 ps-1 pe-3 text-sm font-bold shadow-[var(--shadow-raise)]', cooling ? 'opacity-45' : '')}
             >
               <Avatar avatar={avatar} url={avatarUrl} size={26} />
               <span className="whitespace-nowrap">{x.text}</span>

@@ -64,7 +64,7 @@ export function VoicePanel({ view, compact = false }: { view: RoomView; compact?
       <div className="flex shrink-0 items-center gap-1">
         <button
           type="button"
-          className={cx('grid size-10 place-items-center rounded-xl transition', v.muted ? 'bg-zing-500/20 text-zing-400' : live ? 'bg-lime-400/15 text-lime-400' : 'bg-sun-400/15 text-sun-400')}
+          className={cx('grid size-10 place-items-center rounded-xl transition', v.muted ? 'bg-zing-500/20 text-zing-300' : live ? 'bg-lime-400/15 text-lime-300' : 'bg-sun-400/15 text-sun-300')}
           onClick={() => void mod?.setMuted(!v.muted)}
           aria-pressed={v.muted}
           aria-label={v.muted ? 'شغّل المايك' : 'سكّر المايك'}
@@ -84,14 +84,14 @@ export function VoicePanel({ view, compact = false }: { view: RoomView; compact?
         <Button className="w-full" variant="volt" icon={<Mic className="size-4" />} onClick={() => void join()} data-testid="voice-join">
           انضم للصوت
         </Button>
-        {v.error && <p className="text-xs text-zing-400">{v.error}</p>}
+        {v.error && <p className="text-xs text-zing-300">{v.error}</p>}
       </div>
     );
 
   return (
     <div className="space-y-2 rounded-2xl bg-white/5 p-3">
       <div className="flex items-center justify-between text-xs">
-        <span className={cx('flex items-center gap-1.5 font-semibold', v.status === 'connected' ? 'text-lime-400' : 'text-sun-400')}>
+        <span className={cx('flex items-center gap-1.5 font-semibold', v.status === 'connected' ? 'text-lime-300' : 'text-sun-300')}>
           <Signal className="size-3.5" />
           {v.status === 'connected' ? `بالصوت (${Object.keys(v.inVoice).length})` : v.status === 'connecting' ? 'عم نتصل...' : 'عم نرجع نتصل...'}
         </span>
@@ -115,7 +115,7 @@ export function VoicePanel({ view, compact = false }: { view: RoomView; compact?
           اطلع
         </Button>
       </div>
-      {v.error && <p className="text-xs text-zing-400">{v.error}</p>}
+      {v.error && <p className="text-xs text-zing-300">{v.error}</p>}
       {(() => {
         const names = (st: string) => view.members.filter((m) => v.peerState[m.id] === st).map((m) => m.name).join('، ');
         const connecting = names('connecting');

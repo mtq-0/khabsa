@@ -187,7 +187,7 @@ function PackEditor({ pack, onClose }: { pack: Pack; onClose: () => void }) {
             <li key={it.id} className="flex items-center gap-2 rounded-lg bg-white/5 px-3 py-2 text-sm">
               <span className="flex-1 truncate">{Object.values(it.data).map((v) => (Array.isArray(v) ? v.join('، ') : String(v))).join(' | ')}</span>
               <button
-                className="text-ink-400 hover:text-zing-400"
+                className="text-ink-400 hover:text-zing-300"
                 onClick={async () => {
                   await api(`/api/packs/${pack.id}/items/${it.id}`, { method: 'DELETE' });
                   void load();

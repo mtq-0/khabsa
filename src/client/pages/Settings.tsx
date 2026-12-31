@@ -147,7 +147,7 @@ function Settings() {
               return (
                 <button
                   key={id}
-                  className={cx('chip px-3 py-2 text-sm', on && 'bg-[#ffc42e]! text-[#1d1518]!')}
+                  className={cx('chip px-3 py-2 text-sm', on && 'border-transparent! bg-grad-brand! text-[#fff]! shadow-[0_6px_18px_-8px_rgb(124_58_237/0.8)]')}
                   onClick={() => void patch({ favoriteGames: on ? u.favoriteGames.filter((g) => g !== id) : [...u.favoriteGames, id] }, on ? 'انشالت من المفضلة' : 'انضافت للمفضلة ⭐')}
                   aria-pressed={on}
                 >
