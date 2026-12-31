@@ -16,6 +16,8 @@ export interface RoomApi {
   clockOffset: number;
   act<T = unknown>(type: string, payload?: unknown, opts?: { phaseKey?: string }): Promise<AckResult<T>>;
   sendChat(text: string): Promise<AckResult<null>>;
+  /** send a line of the quick-quip bank (the server builds the character card) */
+  sendQuip(quipId: string): Promise<AckResult<null>>;
   leave(): Promise<void>;
   rejoin(): void;
 }
@@ -123,6 +125,7 @@ export function useRoom(code: string): RoomApi {
     [code],
   );
 
+  const sendQuip = useCallback((quipId: string) => request<null>('room:chat', { code, text: '', clientId: uid(), quipId }), [code]);
   const sendChat = useCallback((text: string) => request<null>('room:chat', { code, text, clientId: uid() }), [code]);
   const leave = useCallback(async () => {
     await request('room:leave', { code });
@@ -133,5 +136,5 @@ export function useRoom(code: string): RoomApi {
     void join();
   }, [join]);
 
-  return { code, view, status, error, chat, clockOffset, act, sendChat, leave, rejoin };
+  return { code, view, status, error, chat, clockOffset, act, sendChat, sendQuip, leave, rejoin };
 }

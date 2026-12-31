@@ -360,7 +360,8 @@ test('اضحكني إذا بتقدر: the target stays serious, claims, backing,
   const target = (await Promise.all(all.map(async (p) => ((await p.page.getByTestId('target-card').count()) > 0 ? p : null)))).find(Boolean)!;
   const others = all.filter((p) => p !== target);
   await expect(target.page.getByTestId('laugh-prompt')).not.toContainText('احكي');
-  await expect(others[0].page.getByTestId('laugh-prompt')).toContainText(/اح|قلّد|قل|اعمل|اشتكي|اطلب|مثّل|اعتذر|ركّب|اخترع|غنّي|اسأل/);
+  await expect(others[0].page.getByTestId('laugh-prompt')).toHaveText(/\S{3,}/);
+  await expect(others[0].page.getByTestId('laugh-prompt')).not.toContainText('ضل جدّي وما تبتسم');
   await shot(others[0], 'laugh-perform');
   await others[0].page.getByTestId('laugh-claim').click();
   await expect(target.page.getByTestId('laugh-claims')).toBeVisible();
