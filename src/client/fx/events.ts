@@ -18,13 +18,14 @@ export type FxEvent =
   | { type: 'wrong' }
   | { type: 'reveal'; good: boolean; /** the roulette animation plays its own sounds */ roulette?: true }
   | { type: 'win' }
+  | { type: 'gavel' }
   | { type: 'gameOver' };
 
 type G = Record<string, any>;
 const game = (v: RoomView | null): G | null => (v?.game ? (v.game as unknown as G) : null);
 
 /** Phases where the last seconds of the timer tick. */
-const TICK_PHASES = new Set(['vote', 'answer', 'question', 'draw', 'turn', 'turns', 'guess', 'choose']);
+const TICK_PHASES = new Set(['vote', 'answer', 'question', 'draw', 'turn', 'turns', 'guess', 'choose', 'write', 'step', 'perform', 'bid', 'interrogate', 'prosecution', 'defense', 'questions']);
 
 /** Is it this player's moment to act (asker, explainer, drawer...)? */
 function isMyTurn(g: G | null, me: string): boolean {
@@ -39,6 +40,11 @@ function isMyTurn(g: G | null, me: string): boolean {
       return g.phase === 'choose' && g.drawer === me;
     case 'outsider-draw':
       return g.phase === 'turn' && g.drawer === me;
+    case 'innocent-suspect':
+      return g.phase === 'brief' && g.accused === me;
+    case 'make-laugh':
+    case 'five-seconds':
+      return g.phase === 'ready' && g.target === me;
     default:
       return false;
   }
@@ -94,6 +100,27 @@ export function deriveFx(prev: RoomView | null, next: RoomView, chatCountPrev: n
           const good = iAmOutsider ? !caught.includes(me) : caught.length > 0;
           out.push({ type: 'reveal', good, roulette: true });
         }
+        break;
+      case 'innocent-suspect':
+        if (b.phase === 'verdict' && b.reveal) out.push({ type: 'reveal', good: b.me?.isAccused ? b.reveal.outcome !== 'guilty' : b.reveal.outcome === b.reveal.truth });
+        break;
+      case 'believe-lie':
+        if (b.phase === 'reveal') out.push({ type: 'reveal', good: (b.options ?? []).find((o: { id: string }) => o.id === b.me?.voted)?.kind === 'real' });
+        break;
+      case 'khabsa-court':
+        if (b.phase === 'verdict' && b.verdict) out.push({ type: 'gavel' }, { type: 'reveal', good: b.myRole === 'prosecutor' ? b.verdict.verdict === 'guilty' : b.myRole === 'defendant' || b.myRole === 'lawyer' ? b.verdict.verdict === 'innocent' : true });
+        break;
+      case 'crazy-auction':
+        if (b.phase === 'sold' && b.sale?.winner) out.push(b.sale.winner === me ? (b.sale.value >= b.sale.price ? { type: 'correct' } : { type: 'wrong' }) : { type: 'phase' });
+        break;
+      case 'five-seconds':
+        if (b.phase === 'result' && b.result) out.push(b.result.success ? { type: 'correct' } : { type: 'wrong' });
+        break;
+      case 'make-laugh':
+        if (b.phase === 'result' && b.outcome) out.push({ type: 'reveal', good: b.outcome.kind === 'laughed' ? b.me?.isTarget !== true : b.me?.isTarget === true });
+        break;
+      case 'same-brain':
+        if (b.phase === 'reveal' && (b.perfect?.length ?? 0) > 0) out.push({ type: 'correct' });
         break;
       case 'odd-question':
         if (b.phase === 'verdict' && b.reveal) out.push({ type: 'reveal', good: b.reveal.outsider === me ? !b.reveal.caught : b.reveal.caught });

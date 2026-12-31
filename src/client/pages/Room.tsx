@@ -31,6 +31,18 @@ import { SpeedQuizGame } from '../games/SpeedQuizGame.tsx';
 import { DrawGuessGame } from '../games/DrawGuessGame.tsx';
 import { OutsiderDrawGame } from '../games/OutsiderDrawGame.tsx';
 
+// the ten party games load on demand: nobody downloads them before playing one
+const SuspectGame = lazy(() => import('../games/party/SuspectGame.tsx').then((m) => ({ default: m.SuspectGame })));
+const BelieveLieGame = lazy(() => import('../games/party/BelieveLieGame.tsx').then((m) => ({ default: m.BelieveLieGame })));
+const CursedWordGame = lazy(() => import('../games/party/CursedWordGame.tsx').then((m) => ({ default: m.CursedWordGame })));
+const DrawingChaosGame = lazy(() => import('../games/party/DrawingChaosGame.tsx').then((m) => ({ default: m.DrawingChaosGame })));
+const SecretMissionGame = lazy(() => import('../games/party/SecretMissionGame.tsx').then((m) => ({ default: m.SecretMissionGame })));
+const KhabsaCourtGame = lazy(() => import('../games/party/KhabsaCourtGame.tsx').then((m) => ({ default: m.KhabsaCourtGame })));
+const CrazyAuctionGame = lazy(() => import('../games/party/CrazyAuctionGame.tsx').then((m) => ({ default: m.CrazyAuctionGame })));
+const SameBrainGame = lazy(() => import('../games/party/SameBrainGame.tsx').then((m) => ({ default: m.SameBrainGame })));
+const MakeLaughGame = lazy(() => import('../games/party/MakeLaughGame.tsx').then((m) => ({ default: m.MakeLaughGame })));
+const FiveSecondsGame = lazy(() => import('../games/party/FiveSecondsGame.tsx').then((m) => ({ default: m.FiveSecondsGame })));
+
 export default function RoomPage() {
   const { code: raw = '' } = useParams();
   return (
@@ -261,6 +273,39 @@ function GameStage({ view }: { view: RoomView }) {
       return <DrawGuessGame view={view} />;
     case 'outsider-draw':
       return <OutsiderDrawGame view={view} />;
+    default:
+      return (
+        <Suspense fallback={<Spinner label="عم نجهّز اللعبة..." />}>
+          <PartyStage view={view} />
+        </Suspense>
+      );
+  }
+}
+
+function PartyStage({ view }: { view: RoomView }) {
+  switch (view.game!.gameId) {
+    case 'innocent-suspect':
+      return <SuspectGame view={view} />;
+    case 'believe-lie':
+      return <BelieveLieGame view={view} />;
+    case 'cursed-word':
+      return <CursedWordGame view={view} />;
+    case 'drawing-chaos':
+      return <DrawingChaosGame view={view} />;
+    case 'secret-mission':
+      return <SecretMissionGame view={view} />;
+    case 'khabsa-court':
+      return <KhabsaCourtGame view={view} />;
+    case 'crazy-auction':
+      return <CrazyAuctionGame view={view} />;
+    case 'same-brain':
+      return <SameBrainGame view={view} />;
+    case 'make-laugh':
+      return <MakeLaughGame view={view} />;
+    case 'five-seconds':
+      return <FiveSecondsGame view={view} />;
+    default:
+      return null;
   }
 }
 

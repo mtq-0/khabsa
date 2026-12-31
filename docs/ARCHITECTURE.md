@@ -10,7 +10,7 @@
  │ lib/socket.ts (one socket)   │ ◀═══ WSS ═══▶ │ Socket.IO: rooms, actions, chat,    │
  │ lib/room.ts (versioned state)│               │            canvas, presence         │
  │ voice/ (LiveKit, lazy chunk) │               │ RoomManager (authoritative state)   │
- └──────────┬───────────────────┘               │ Game engines (7, pure reducers)     │
+ └──────────┬───────────────────┘               │ Game engines (18, pure reducers)     │
             │ WebRTC (audio only)               └───────┬─────────────────────┬───────┘
             ▼                                           │ SQL (pg / PGlite)    │ private files
      LiveKit SFU (+TURN)                         PostgreSQL (data + files)
@@ -37,7 +37,7 @@ src/server/
   db/            adapter (pg | PGlite), migrations/*.sql, seed/ (content), cli.ts
   auth/          scrypt passwords, opaque session tokens (sha256 at rest)
   rooms/         RoomManager (authoritative state, locking, timers, persistence), sockets.ts
-  games/         7 engines + shared voting helpers + registry
+  games/         18 engines (party games in games/party, see docs/PARTY_GAMES.md) + shared voting helpers + registry
   content/       content validation (zod), random selection, bulk import, CSV
   stats/         XP ledger, achievements, leaderboards (idempotent awards)
   routes/        auth, social, rooms/voice/images/packs, admin

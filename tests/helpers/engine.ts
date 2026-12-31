@@ -81,6 +81,15 @@ export class Harness<S extends BaseState = BaseState> {
     this.engine.tick(draft, this.ctx());
     this.state = draft;
   }
+  /** jump to the next wake-up (a sub-deadline such as a report's timer) and tick there */
+  expireWake() {
+    const wake = this.engine.nextWake?.(this.state, this.now) ?? this.state.deadline;
+    if (wake == null) throw new Error('no wake-up in phase ' + this.state.phase);
+    this.now = Math.max(this.now, wake);
+    const draft = structuredClone(this.state);
+    this.engine.tick(draft, this.ctx());
+    this.state = draft;
+  }
   view(pid: string) {
     return this.engine.view(this.state, pid, this.now) as Record<string, any>;
   }
