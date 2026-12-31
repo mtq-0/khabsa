@@ -14,7 +14,8 @@ interface QuizView {
   reveal: null | { answers: Record<string, number>; roundPoints: Record<string, number>; firstCorrect: string | null; streaks: Record<string, number> };
 }
 
-const COLORS = ['bg-[#d93917] [--edge:#8c210a]', 'bg-[#1273b8] [--edge:#0a4a78]', 'bg-[#6d3f94] [--edge:#452363]', 'bg-[#2b7f3a] [--edge:#1a5225]'];
+/** the four answers: coral, blue, purple, green (white text reads on all of them) */
+const COLORS = ['bg-[linear-gradient(135deg,#f2554a,#d42a5e)]', 'bg-[linear-gradient(135deg,#3d7bff,#2442c8)]', 'bg-[linear-gradient(135deg,#8b5cf6,#5b21b6)]', 'bg-[linear-gradient(135deg,#16a865,#0f7a6a)]'];
 const LETTERS = ['أ', 'ب', 'ج', 'د'];
 
 export function SpeedQuizGame({ view }: { view: RoomView }) {
@@ -52,7 +53,7 @@ export function SpeedQuizGame({ view }: { view: RoomView }) {
               onClick={() => void act('answer', { choice: i })}
               data-testid={`quiz-option-${i}`}
               className={cx(
-                'theme-dark press flex min-h-16 items-center gap-2 rounded-2xl p-2.5 text-start text-base font-bold leading-snug text-[#fff] shadow-[0_6px_0_var(--edge)] not-disabled:hover:brightness-110 sm:min-h-20 sm:gap-3 sm:p-4 sm:text-xl',
+                'theme-dark press flex min-h-16 items-center gap-2 rounded-2xl p-2.5 text-start text-base font-bold leading-snug text-[#fff] shadow-[var(--shadow-raise)] not-disabled:hover:brightness-110 sm:min-h-20 sm:gap-3 sm:p-4 sm:text-xl',
                 COLORS[i],
                 mine && !revealed && 'ring-4 ring-[#fff]',
                 right && 'ring-4 ring-lime-400',
@@ -61,7 +62,7 @@ export function SpeedQuizGame({ view }: { view: RoomView }) {
                 g.me.answer != null && !mine && !revealed && 'opacity-50',
               )}
             >
-              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[#fff6e3] font-display text-lg text-[#1d1518] sm:size-11 sm:rounded-xl sm:text-base">{LETTERS[i]}</span>
+              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-paper font-display text-lg text-onaccent sm:size-11 sm:rounded-xl sm:text-base">{LETTERS[i]}</span>
               <span className="min-w-0">{o}</span>
               {right && <span className="ms-auto">✅</span>}
             </button>
@@ -69,16 +70,16 @@ export function SpeedQuizGame({ view }: { view: RoomView }) {
         })}
       </div>
       <p className="mt-4 text-center text-sm text-ink-400">
-        <bdi dir="ltr">{g.answeredCount}/{g.players.length}</bdi> جاوبوا {g.me.streak >= 2 && <span className="ms-2 text-sun-400">🔥 سلسلة {g.me.streak}</span>}
+        <bdi dir="ltr">{g.answeredCount}/{g.players.length}</bdi> جاوبوا {g.me.streak >= 2 && <span className="ms-2 text-sun-300">🔥 سلسلة {g.me.streak}</span>}
       </p>
       {revealed && g.reveal && (
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div className="card p-4">
             <p className="mb-2 font-bold">نقاط السؤال</p>
-            {g.reveal.firstCorrect && <p className="mb-2 text-sm text-sun-400">⚡ الأسرع: {name(g.reveal.firstCorrect)}</p>}
+            {g.reveal.firstCorrect && <p className="mb-2 text-sm text-sun-300">⚡ الأسرع: {name(g.reveal.firstCorrect)}</p>}
             <div className="flex flex-wrap gap-2">
               {g.players.map((p) => (
-                <span key={p} className={cx('chip', (g.reveal!.roundPoints[p] ?? 0) > 0 ? 'text-lime-400' : 'text-ink-400')}>
+                <span key={p} className={cx('chip', (g.reveal!.roundPoints[p] ?? 0) > 0 ? 'text-lime-300' : 'text-ink-400')}>
                   {name(p)} <bdi dir="ltr">+{g.reveal!.roundPoints[p] ?? 0}</bdi>
                 </span>
               ))}

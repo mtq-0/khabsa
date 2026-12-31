@@ -37,7 +37,7 @@ export function AvatarPicker({ value, onChange }: { value: string; onChange: (v:
             aria-label={ch}
             title={ch}
             onClick={() => onChange(`${i}-${p}`)}
-            className={cx('aspect-square overflow-hidden rounded-xl transition', i === c ? 'bg-[#ffc42e]' : 'bg-white/5 hover:bg-white/10')}
+            className={cx('aspect-square overflow-hidden rounded-xl transition', i === c ? 'bg-brand-500/35 ring-2 ring-brand-400' : 'bg-white/5 hover:bg-white/10')}
           >
             <img src={characterUrl(i)} alt="" className="size-full" loading="lazy" draggable={false} />
           </button>
@@ -109,7 +109,7 @@ export function GuestForm({ onDone, cta = 'يلا نلعب!' }: { onDone?: () =>
         <span className="label">اختار شكلك</span>
         <AvatarPicker value={avatar} onChange={setAvatar} />
       </div>
-      {err && <p className="rounded-xl bg-zing-500/15 px-3 py-2 text-sm text-zing-400" role="alert">{err}</p>}
+      {err && <p className="rounded-xl bg-zing-500/15 px-3 py-2 text-sm text-zing-300" role="alert">{err}</p>}
       <Button type="submit" size="lg" className="w-full" loading={busy}>
         {cta}
       </Button>

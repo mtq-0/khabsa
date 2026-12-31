@@ -37,7 +37,7 @@ function RoleCard({ g, compact }: { g: G; compact?: boolean }) {
     return (
       <p className="mb-3 text-center text-sm" data-testid="role-reminder">
         {me.role === 'outsider' ? (
-          <span className="chip text-zing-400">🙈 إنت برا الرسمة{me.category ? ` · ${me.category}` : ''}</span>
+          <span className="chip text-zing-300">🙈 إنت برا الرسمة{me.category ? ` · ${me.category}` : ''}</span>
         ) : (
           <span className="chip text-volt-300">
             الكلمة: <b className="ms-1">{me.word}</b>
@@ -69,7 +69,7 @@ function Order({ g, view, mark }: { g: G; view: RoomView; mark?: string[] }) {
   return (
     <ol className="mb-4 flex flex-wrap justify-center gap-2" data-testid="draw-order">
       {g.order.map((id) => (
-        <li key={id} className={cx('chip gap-2', g.drawer === id && 'bg-[#ffc42e]! text-[#1d1518]!', mark?.includes(id) && 'bg-zing-500! text-[#fff]!')}>
+        <li key={id} className={cx('chip gap-2', g.drawer === id && 'bg-gold-400! text-onaccent!', mark?.includes(id) && 'bg-zing-500! text-[#fff]!')}>
           <span className="size-3 rounded-full ring-1 ring-white/40" style={{ background: colorOf(g.colors[id]) }} aria-hidden />
           {byId.get(id)?.name ?? 'لاعب'}
           {g.drawn && <span className="text-ink-400">· {g.drawn[id] ?? 0}</span>}
@@ -244,7 +244,7 @@ export function OutsiderDrawGame({ view }: { view: RoomView }) {
               {outsiders.map((o) => (
                 <div key={o} className="flex animate-pop flex-col items-center gap-1">
                   <PlayerTag m={byId.get(o)} size={56} />
-                  <span className={cx('chip', r.caught.includes(o) ? 'text-zing-400' : 'text-lime-400')}>{r.caught.includes(o) ? 'انكشف' : 'ما انكشف'}</span>
+                  <span className={cx('chip', r.caught.includes(o) ? 'text-zing-300' : 'text-lime-300')}>{r.caught.includes(o) ? 'انكشف' : 'ما انكشف'}</span>
                 </div>
               ))}
             </div>
@@ -297,7 +297,7 @@ export function OutsiderDrawGame({ view }: { view: RoomView }) {
               <p className="mt-4 mb-2 font-bold">نقاط الجولة</p>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(r.roundPoints).map(([p, pts]) => (
-                  <span key={p} className="chip text-lime-400">
+                  <span key={p} className="chip text-lime-300">
                     {name(p)} <bdi dir="ltr">+{pts}</bdi>
                   </span>
                 ))}

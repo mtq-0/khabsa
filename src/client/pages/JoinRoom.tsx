@@ -58,7 +58,7 @@ function JoinForm() {
     <div className="mx-auto max-w-md">
       <PageTitle title="ادخل غرفة" emoji="🚪" subtitle="اكتب الرمز اللي بعتلك إياه صاحبك" />
       <form
-        className="space-y-4 rounded-[2rem] bg-[#fff6e3] p-6 text-[#1d1518] shadow-[0_7px_0_rgb(0_0_0/0.28)] [&_.label]:text-[#1d1518]"
+        className="card space-y-4 p-6"
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
@@ -69,7 +69,7 @@ function JoinForm() {
         </label>
         <input
           id="code"
-          className="h-20 w-full rounded-2xl bg-[#ffe3a1] text-center font-mono text-4xl font-bold tracking-[0.3em] uppercase outline-none placeholder:text-[#8a6a35] focus:ring-4 focus:ring-[#d93917]"
+          className="h-20 w-full rounded-2xl border border-white/10 bg-ink-900/80 text-center font-mono text-4xl font-bold tracking-[0.3em] text-ink-100 uppercase outline-none transition placeholder:text-ink-500 focus:border-volt-400 focus:ring-3 focus:ring-volt-400/25"
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))}
           placeholder="ABC234"

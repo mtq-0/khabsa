@@ -69,17 +69,17 @@ function Matchmaking() {
         }
       />
       <div className="scrollbar-thin mb-5 flex gap-2 overflow-x-auto pb-1">
-        <button onClick={() => setGame(null)} className={cx('chip shrink-0 px-4 py-2 text-sm', !game && 'bg-[#ffc42e]! text-[#1d1518]!')}>
+        <button onClick={() => setGame(null)} className={cx('chip shrink-0 px-4 py-2 text-sm', !game && 'border-transparent! bg-grad-brand! text-[#fff]! shadow-[0_6px_18px_-8px_rgb(124_58_237/0.8)]')}>
           كل الألعاب
         </button>
         {GAME_IDS.map((id) => (
-          <button key={id} onClick={() => setGame(id)} className={cx('chip shrink-0 px-4 py-2 text-sm', game === id && 'bg-[#ffc42e]! text-[#1d1518]!')}>
+          <button key={id} onClick={() => setGame(id)} className={cx('chip shrink-0 px-4 py-2 text-sm', game === id && 'border-transparent! bg-grad-brand! text-[#fff]! shadow-[0_6px_18px_-8px_rgb(124_58_237/0.8)]')}>
             {GAMES[id].emoji} {GAMES[id].name}
           </button>
         ))}
       </div>
       {err && (
-        <div className="mb-4 flex items-center gap-3 rounded-xl bg-zing-500/15 px-4 py-3 text-sm text-zing-400" role="alert">
+        <div className="mb-4 flex items-center gap-3 rounded-xl bg-zing-500/15 px-4 py-3 text-sm text-zing-300" role="alert">
           {err}
           <Button size="sm" variant="secondary" icon={<RefreshCw className="size-3.5" />} onClick={() => void load()}>
             حاول مرة ثانية
@@ -110,7 +110,7 @@ function Matchmaking() {
                   <span className="chip ms-auto">
                     <bdi dir="ltr">{r.players}/{r.capacity}</bdi>
                   </span>
-                  <span className={cx('chip', r.status === 'lobby' ? 'text-lime-400' : 'text-sun-400')}>{r.status === 'lobby' ? 'بالانتظار' : 'بيلعبوا'}</span>
+                  <span className={cx('chip', r.status === 'lobby' ? 'text-lime-300' : 'text-sun-300')}>{r.status === 'lobby' ? 'بالانتظار' : 'بيلعبوا'}</span>
                 </div>
               </div>
             </button>

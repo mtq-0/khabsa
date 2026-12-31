@@ -115,7 +115,7 @@ export function OutsiderRoulette({
               className={cx(
                 'relative flex flex-col items-center gap-1.5 rounded-2xl p-3 transition-all duration-100',
                 winner && 'z-10 scale-110 animate-pop bg-zing-500 text-[#fff] shadow-glow',
-                isActive && 'scale-105 bg-[#ffc42e] text-[#1d1518]',
+                isActive && 'scale-105 bg-gold-400 text-onaccent',
                 !winner && !isActive && 'bg-white/5',
                 landed && !isOut && 'opacity-35',
               )}
@@ -127,7 +127,7 @@ export function OutsiderRoulette({
                   <span className="text-2xl leading-none" aria-hidden>
                     {label.includes('الصورة') ? '🙈' : label.includes('الرسمة') ? '🖍' : '🕵'}
                   </span>
-                  <span className={cx('rounded-lg bg-[#fff6e3] px-2 py-0.5 text-sm font-bold', caught.includes(id) ? 'text-[#b31f55]' : 'text-[#2c7410]')}>{caught.includes(id) ? 'انكشف!' : 'ما انكشف!'}</span>
+                  <span className={cx('rounded-lg bg-paper px-2 py-0.5 text-sm font-bold', caught.includes(id) ? 'text-[#b31f55]' : 'text-[#2c7410]')}>{caught.includes(id) ? 'انكشف!' : 'ما انكشف!'}</span>
                 </>
               )}
             </div>

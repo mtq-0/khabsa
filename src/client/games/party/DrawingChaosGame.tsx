@@ -170,7 +170,7 @@ export function DrawingChaosGame({ view }: { view: RoomView }) {
                 <bdi dir="ltr">{r.counts[i] ?? 0}</bdi>
               </Button>
             </div>
-            {it.kind === 'draw' ? <DrawingView segs={it.segs} label={`رسمة ${name(it.by)}`} /> : <p className={cx('rounded-xl bg-[#fff6e3] p-3 text-center font-display text-2xl text-[#1d1518]')}>{it.text}</p>}
+            {it.kind === 'draw' ? <DrawingView segs={it.segs} label={`رسمة ${name(it.by)}`} /> : <p className={cx('rounded-xl bg-paper p-3 text-center font-display text-2xl text-onaccent')}>{it.text}</p>}
           </div>
         ))}
       </div>

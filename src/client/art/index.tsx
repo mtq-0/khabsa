@@ -1,5 +1,6 @@
 /** Public pieces of the KHABSA illustration set: logo, mascots, game scenes, busts and the hero pot. */
-import { memo } from 'react';
+import { memo, useId } from 'react';
+import { GAME_THEME, WORDMARK_GRADIENT, type GameTheme } from '../design/tokens.ts';
 import type { GameId } from '../../shared/games.ts';
 import { At, C, Eyes, INK, KhabbousBody, MASCOTS, PAPER, type Mood } from './kit.tsx';
 
@@ -7,27 +8,8 @@ const { 'outsider-word': Spy, 'odd-question': Drum, 'outsider-picture': Camera, 
 
 export type { Mood } from './kit.tsx';
 
-/** Each game owns a colour world: `bg` floods its tile, stage header and lobby. */
-export const WORLD: Record<GameId, { bg: string; deep: string; ink: string }> = {
-  'outsider-word': { bg: '#ffc42e', deep: '#eda20c', ink: INK },
-  'odd-question': { bg: '#ff8db4', deep: '#f2689a', ink: INK },
-  'outsider-picture': { bg: '#58bfeb', deep: '#2f9fd2', ink: INK },
-  'most-likely': { bg: '#ff9440', deep: '#ec751b', ink: INK },
-  taboo: { bg: '#d93917', deep: '#a9290c', ink: '#fff' },
-  'speed-quiz': { bg: '#64c36e', deep: '#43a14f', ink: INK },
-  'draw-guess': { bg: '#8fdcc0', deep: '#5fc2a0', ink: INK },
-  'outsider-draw': { bg: '#6d3f94', deep: '#522b73', ink: '#fff' },
-  'innocent-suspect': { bg: '#1f7f8c', deep: '#12525a', ink: '#fff' },
-  'believe-lie': { bg: '#c3a6f2', deep: '#a584e0', ink: INK },
-  'cursed-word': { bg: '#3a2a52', deep: '#2a1c3e', ink: '#fff' },
-  'drawing-chaos': { bg: '#ff7a66', deep: '#e85a45', ink: INK },
-  'secret-mission': { bg: '#2b78c4', deep: '#1d5c9e', ink: '#fff' },
-  'khabsa-court': { bg: '#a8643a', deep: '#8a4c26', ink: '#fff' },
-  'crazy-auction': { bg: '#2f9e6e', deep: '#1f7d54', ink: '#fff' },
-  'same-brain': { bg: '#43c9c9', deep: '#27a8a8', ink: INK },
-  'make-laugh': { bg: '#e0509a', deep: '#bf357c', ink: '#fff' },
-  'five-seconds': { bg: '#5560e8', deep: '#3d47c9', ink: '#fff' },
-};
+/** Each game owns a colour world (from the design tokens): it lights its tile, stage header, lobby and results. */
+export const WORLD: Record<GameId, GameTheme> = GAME_THEME;
 
 export function Mascot({ game, mood, className }: { game?: GameId | null; mood?: Mood; className?: string }) {
   const Body = game ? MASCOTS[game] : KhabbousBody;
@@ -39,10 +21,19 @@ export function Mascot({ game, mood, className }: { game?: GameId | null; mood?:
 }
 
 /** Hand-set wordmark: the two dots of ة are eyes, the dot of خ is the bouncing خبّوص dot. */
-export function Wordmark({ className, color = 'currentColor' }: { className?: string; color?: string }) {
+/** `gradient`: the brand wordmark gradient (purple → pink → orange, design/tokens.ts) instead of a flat colour */
+export function Wordmark({ className, color = 'currentColor', gradient }: { className?: string; color?: string; gradient?: boolean }) {
+  const id = useId().replace(/:/g, '');
   return (
     <svg viewBox="0 58 404 196" className={className} aria-hidden>
-      <g fill={color} fillRule="evenodd">
+      {gradient && (
+        <defs>
+          <linearGradient id={`wm${id}`} x1="1" y1="0" x2="0" y2="1">
+            {WORDMARK_GRADIENT.map((c, i) => <stop key={c} offset={i / (WORDMARK_GRADIENT.length - 1)} stopColor={c} />)}
+          </linearGradient>
+        </defs>
+      )}
+      <g fill={gradient ? `url(#wm${id})` : color} fillRule="evenodd">
         <path d="M95.2 181.4Q95.2 191 94 195.500Q92.8 200 89.8 200Q79 200 69.500 196Q60 192 55.2 182.4Q42.2 189.6 29.6 189.6Q20.6 186.8 13.3 178.6Q6 170.4 6 159Q6 148.8 12.3 140.8Q18.6 132.8 24.6 128.9Q30.6 125 42.2 118.6Q43 117.2 44.2 115.1Q45.4 113 46.4 112Q51.2 110.4 60.3 108.7Q69.4 107 74.6 107L76.2 108.4Q76.6 130.6 78.2 150.8Q78.8 157.4 81.500 160.1Q84.2 162.8 89.8 162.8Q93 162.8 94.1 167.4Q95.2 172 95.2 181.4ZM39 154.4Q41 154.4 47 153.6Q46.2 148 45.8 141.8Q40.2 144.2 36.2 146.6Q32.2 149 29.2 152.6Q33.4 154.4 39 154.4Z" />
         <path d="M243.8 181.4Q243.8 191 242.6 195.500Q241.4 200 238.4 200Q227 200 218 193Q207 196.6 192.500 198.9Q178 201.2 164.4 201.2Q148.6 201.2 136.9 197.6Q125.2 194 120.4 186H118.6Q113.8 193.4 105.7 196.7Q97.6 200 89.8 200Q86.8 200 85.6 195.500Q84.4 191 84.4 181.4Q84.4 172 85.500 167.4Q86.6 162.8 89.8 162.8Q99.4 162.8 106.1 159.2Q112.8 155.6 112.2 146.8L129 144.2Q129.8 150.8 130.7 154.3Q131.6 157.8 133.8 159.6Q149.8 139.6 165.6 130Q181.4 120.4 195 120.4Q205.4 120.4 213.4 125.7Q221.4 131 226 140.6Q230.6 150.2 230.6 162.8H238.4Q241.6 162.8 242.7 167.4Q243.8 172 243.8 181.4ZM175.8 165.8Q187.8 165.8 196.7 164.8Q205.6 163.8 206.8 161.6Q205.6 158.4 201.4 156.500Q197.2 154.6 191.6 154.6Q184 154.6 175.2 157.3Q166.4 160 158.4 165.2Q165.8 165.8 175.8 165.8Z" />
         <path d="M307 181.4Q307 191 305.8 195.500Q304.6 200 301.6 200Q293.6 200 285.7 196.6Q277.8 193.2 273.4 186H271.8Q267.4 193.8 259.2 196.9Q251 200 238.4 200Q235.4 200 234.2 195.500Q233 191 233 181.4Q233 172 234.1 167.4Q235.2 162.8 238.4 162.8Q250.6 162.8 257.9 158.6Q265.2 154.4 267.8 141.6L284.8 144.2Q284.6 145.8 284.6 148.8Q284.6 157.2 288.3 160Q292 162.8 301.6 162.8Q304.8 162.8 305.9 167.4Q307 172 307 181.4Z" />
@@ -315,7 +306,7 @@ export function PotScene({ className }: { className?: string }) {
         <path className="art-steam" d="M120 190Q90 150 122 116T112 40Q150 84 134 122T152 190Z" />
         <path className="art-steam" style={{ animationDelay: '-1.4s' }} d="M520 180Q490 140 522 106T512 30Q552 74 534 112T552 180Z" />
       </g>
-      <ellipse cx="320" cy="528" rx="260" ry="24" fill="#d99400" />
+      <ellipse cx="320" cy="528" rx="260" ry="24" fill="#7c3aed" opacity=".5" />
       <ellipse cx="320" cy="262" rx="232" ry="50" fill="#0b2e33" stroke={INK} strokeWidth="8" />
       <At x={76} y={142} s={1.4} r={-14} className="art-bob"><Camera /></At>
       <At x={410} y={132} s={1.42} r={13} className="art-bob" delay={-0.8}><Lock /></At>

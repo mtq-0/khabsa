@@ -30,7 +30,7 @@ function BigCount({ deadline }: { deadline: number | null }) {
   const sec = Math.ceil(left / 1000);
   return (
     <div className="my-4 text-center" role="timer" aria-live="off" data-testid="five-count">
-      <span key={sec} className={cx('inline-block animate-pop font-display text-[7rem] leading-none tabular-nums sm:text-[10rem]', sec <= 2 ? 'text-zing-400' : 'text-volt-300')}>{sec}</span>
+      <span key={sec} className={cx('inline-block animate-pop font-display text-[7rem] leading-none tabular-nums sm:text-[10rem]', sec <= 2 ? 'text-zing-300' : 'text-volt-300')}>{sec}</span>
     </div>
   );
 }
@@ -85,8 +85,8 @@ export function FiveSecondsGame({ view }: { view: RoomView }) {
           {g.typed.length > 0 ? (
             <ol className="card mx-auto max-w-sm space-y-1 p-3 text-start" data-testid="five-typed">
               {g.typed.map((t, i) => <li key={i} className="font-display text-2xl">{i + 1}. {t}</li>)}
-              {g.typed.length < 3 && <li className="text-sm text-zing-400">كتب {g.typed.length} بس.</li>}
-              {g.typed.length > g.typedDistinct && <li className="text-sm text-zing-400">في إجابات مكررة.</li>}
+              {g.typed.length < 3 && <li className="text-sm text-zing-300">كتب {g.typed.length} بس.</li>}
+              {g.typed.length > g.typedDistinct && <li className="text-sm text-zing-300">في إجابات مكررة.</li>}
             </ol>
           ) : (
             <p className="text-ink-300">اللي سمعتوه بالصوت هو اللي بيحسب.</p>

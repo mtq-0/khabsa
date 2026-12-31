@@ -20,7 +20,7 @@ export function QuipCard({ m, member, mine, offset }: { m: ChatMessage; member: 
   return (
     <div className={cx('flex', mine ? 'justify-start' : 'justify-end')} data-testid="quip-card" data-expression={id ?? 'idle'} data-quip={m.quipId}>
       <div
-        className={cx('quip-card relative flex w-full max-w-[94%] items-center gap-2.5 rounded-[1.4rem] border-[3px] border-[#1d1518] py-2 ps-2 pe-3.5 shadow-[0_5px_0_rgb(0_0_0/0.32),0_12px_24px_-12px_rgb(0_0_0/0.6)]', fresh ? '' : '[animation:none]')}
+        className={cx('quip-card relative flex w-full max-w-[94%] items-center gap-2.5 rounded-[1.4rem] border-[3px] border-onaccent py-2 ps-2 pe-3.5 shadow-[var(--shadow-raise)]', fresh ? '' : '[animation:none]')}
         style={{ backgroundColor: bg, color: ink, ['--qx' as string]: `${e.x}px`, ['--qy' as string]: `${e.y}px`, ['--qr' as string]: `${e.r}deg`, ['--qs' as string]: e.s }}
       >
         <span className="pointer-events-none absolute inset-0 rounded-[1.1rem] bg-[radial-gradient(circle_at_20%_0%,rgb(255_255_255/0.4),transparent_55%)]" aria-hidden />
@@ -34,7 +34,7 @@ export function QuipCard({ m, member, mine, offset }: { m: ChatMessage; member: 
           </p>
         </div>
         {/* the little tail of a comic speech bubble */}
-        <span className={cx('absolute -bottom-[7px] size-3 rotate-45 border-[#1d1518]', mine ? 'start-6 border-b-[3px] border-s-[3px]' : 'end-6 border-b-[3px] border-e-[3px]')} style={{ backgroundColor: bg }} aria-hidden />
+        <span className={cx('absolute -bottom-[7px] size-3 rotate-45 border-onaccent', mine ? 'start-6 border-b-[3px] border-s-[3px]' : 'end-6 border-b-[3px] border-e-[3px]')} style={{ backgroundColor: bg }} aria-hidden />
       </div>
     </div>
   );

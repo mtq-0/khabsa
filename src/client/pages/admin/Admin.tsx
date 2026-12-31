@@ -235,7 +235,7 @@ function Content() {
           <ul className="space-y-1.5">
             {data.items.map((it) => (
               <li key={it.id} className="card flex flex-wrap items-center gap-2 p-3 text-sm">
-                <span className={cx('chip', it.status === 'active' ? 'text-lime-400' : it.status === 'pending' ? 'text-sun-400' : 'text-zing-400')}>{it.status}</span>
+                <span className={cx('chip', it.status === 'active' ? 'text-lime-300' : it.status === 'pending' ? 'text-sun-300' : 'text-zing-300')}>{it.status}</span>
                 <span className="chip">{it.category}</span>
                 <span className="chip">{it.difficulty}</span>
                 <span className="min-w-0 flex-1 truncate">{summarize(kind, it.data)}</span>
@@ -497,7 +497,7 @@ function TmdbPosters() {
                 </p>
                 {w.poster ? (
                   <>
-                    <p className="text-xs text-lime-400">✓ صورة TMDB: {w.poster.title}</p>
+                    <p className="text-xs text-lime-300">✓ صورة TMDB: {w.poster.title}</p>
                     <Button size="sm" variant="ghost" onClick={() => apply(w.id, null)}>
                       شيلها (ارجع للرسمة)
                     </Button>
@@ -505,7 +505,7 @@ function TmdbPosters() {
                 ) : m ? (
                   m.match ? (
                     <>
-                      <p className="text-xs text-sun-400">
+                      <p className="text-xs text-sun-300">
                         لقينا: {m.match.title} {m.match.originalTitle && m.match.originalTitle !== m.match.title ? `(${m.match.originalTitle})` : ''} {m.match.year ? `· ${m.match.year}` : ''} · {m.match.type === 'tv' ? 'مسلسل' : 'فيلم'}
                       </p>
                       <div className="flex gap-2">
@@ -562,7 +562,7 @@ function Categories() {
               تعديل
             </button>
             {!c.items && (
-              <button className="text-zing-400" onClick={() => run(() => api(`/api/admin/categories/${c.slug}`, { method: 'DELETE' }), load)}>
+              <button className="text-zing-300" onClick={() => run(() => api(`/api/admin/categories/${c.slug}`, { method: 'DELETE' }), load)}>
                 حذف
               </button>
             )}
@@ -640,8 +640,8 @@ function Users() {
               <b>{u.displayName}</b> <span className="text-ink-400" dir="ltr">@{u.username}</span> {u.email && <span className="text-ink-500" dir="ltr">{u.email}</span>}
             </span>
             {u.isGuest && <span className="chip">ضيف</span>}
-            {u.role === 'admin' && <span className="chip text-sun-400">أدمن</span>}
-            {u.banned && <span className="chip text-zing-400">موقوف</span>}
+            {u.role === 'admin' && <span className="chip text-sun-300">أدمن</span>}
+            {u.banned && <span className="chip text-zing-300">موقوف</span>}
             <span className="chip">{u.xp} XP</span>
             <Button size="sm" variant="ghost" onClick={() => run(() => api(`/api/admin/users/${u.id}`, { method: 'PATCH', body: { banned: !u.banned } }), load)}>
               {u.banned ? 'فك الإيقاف' : 'أوقف'}

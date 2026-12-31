@@ -58,10 +58,10 @@ function CreateRoomForm() {
                 type="button"
                 onClick={() => setGameId(id)}
                 aria-pressed={gameId === id}
-                className={cx('press overflow-hidden rounded-2xl text-start', gameId === id ? 'ring-4 ring-[#ffc42e]' : 'hover:-translate-y-1')}
+                className={cx('press overflow-hidden rounded-2xl border border-white/[0.08] bg-ink-900 text-start', gameId === id ? 'ring-3 ring-volt-400 ring-offset-2 ring-offset-ink-850' : 'hover:-translate-y-1 hover:border-white/20')}
               >
                 <GameArt gameId={id} className="h-24" />
-                <span className="block truncate px-2 py-2 text-center font-display text-lg" style={{ backgroundColor: WORLD[id].deep, color: WORLD[id].ink }}>{GAMES[id].name}</span>
+                <span className="block truncate border-t-3 px-2 py-2 text-center font-display text-lg text-ink-100" style={{ borderColor: WORLD[id].bg }}>{GAMES[id].name}</span>
               </button>
             ))}
           </div>
@@ -86,7 +86,7 @@ function CreateRoomForm() {
                   ['public', Globe, 'عامة', 'بتظهر بالغرف العامة'],
                 ] as const
               ).map(([v, Icon, t, d]) => (
-                <button key={v} type="button" onClick={() => setVisibility(v)} aria-pressed={visibility === v} className={cx('rounded-2xl p-3 text-start transition', visibility === v ? 'bg-ink-600 ring-3 ring-[#ffc42e]' : '')}>
+                <button key={v} type="button" onClick={() => setVisibility(v)} aria-pressed={visibility === v} className={cx('rounded-2xl p-3 text-start transition', visibility === v ? 'bg-ink-600 ring-3 ring-volt-400' : '')}>
                   <Icon className="mb-1 size-5 text-volt-300" />
                   <span className="block text-sm font-bold">{t}</span>
                   <span className="block text-xs text-ink-400">{d}</span>
@@ -103,11 +103,11 @@ function CreateRoomForm() {
         </section>
 
         {PAGES && (
-          <p className="rounded-xl bg-sun-400/10 px-4 py-3 text-sm text-sun-400">
+          <p className="rounded-xl bg-sun-400/10 px-4 py-3 text-sm text-sun-300">
             ⚠️ إنت رح تكون السيرفر: خلّي هالصفحة مفتوحة طول اللعب. الأفضل من كمبيوتر، لأنه الموبايل بيوقف الصفحة لما تطلع منها.
           </p>
         )}
-        {err && <p className="rounded-xl bg-zing-500/15 px-4 py-3 text-sm text-zing-400" role="alert">{err}</p>}
+        {err && <p className="rounded-xl bg-zing-500/15 px-4 py-3 text-sm text-zing-300" role="alert">{err}</p>}
         <Button type="submit" size="lg" className="w-full" loading={busy} data-testid="create-submit">
           اعمل الغرفة
         </Button>

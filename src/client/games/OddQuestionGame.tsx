@@ -114,7 +114,7 @@ export function OddQuestionGame({ view }: { view: RoomView }) {
               <PlayerTag m={byId.get(r.outsider)} size={64} />
             </div>
             <p className="text-sm text-ink-300">سؤاله كان:</p>
-            <p className="text-lg font-bold text-zing-400">{r.outsiderQuestion}</p>
+            <p className="text-lg font-bold text-zing-300">{r.outsiderQuestion}</p>
             <p className="text-sm text-ink-300">وسؤالكم: {g.majorityQuestion}</p>
           </div>
           {answers}
@@ -122,7 +122,7 @@ export function OddQuestionGame({ view }: { view: RoomView }) {
             <p className="mb-2 font-bold">نقاط الجولة</p>
             <div className="flex flex-wrap gap-2">
               {Object.entries(r.roundPoints).map(([p, pts]) => (
-                <span key={p} className="chip text-lime-400">
+                <span key={p} className="chip text-lime-300">
                   {name(p)} <bdi dir="ltr">+{pts}</bdi>
                 </span>
               ))}

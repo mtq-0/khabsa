@@ -57,7 +57,7 @@ export function KhabsaCourtGame({ view }: { view: RoomView }) {
       {g.players.map((p) => {
         const r = g.roles[p];
         return (
-          <span key={p} className={cx('chip gap-1.5', p === view.you && 'ring-2 ring-[#ffc42e]')}>
+          <span key={p} className={cx('chip gap-1.5', p === view.you && 'ring-2 ring-volt-400')}>
             {r ? ROLE[r].emoji : '👀'} <b>{r ? ROLE[r].name : 'متفرج'}</b> · {name(p)}
           </span>
         );
@@ -121,7 +121,7 @@ export function KhabsaCourtGame({ view }: { view: RoomView }) {
         <p className="flex items-center gap-2 font-bold"><Scale className="size-5 text-volt-300" /> محضر المحكمة</p>
         {g.record.length === 0 && <p className="text-sm text-ink-400">لسا ما حدا حكى.</p>}
         {g.record.map((r) => (
-          <p key={r.id} className={cx('text-sm', r.struck && 'line-through opacity-60', r.kind === 'objection' && 'font-bold text-zing-400', r.kind === 'ruling' && 'font-bold text-volt-300')}>
+          <p key={r.id} className={cx('text-sm', r.struck && 'line-through opacity-60', r.kind === 'objection' && 'font-bold text-zing-300', r.kind === 'ruling' && 'font-bold text-volt-300')}>
             <span className="me-1">{KIND[r.kind]}</span><b>{name(r.by)}</b>: {r.text}
             {r.kind === 'objection' && <span className="ms-2 text-xs">{r.sustained === undefined ? '(بانتظار القاضي)' : r.sustained ? '(مقبول)' : '(مرفوض)'}</span>}
           </p>
@@ -158,7 +158,7 @@ export function KhabsaCourtGame({ view }: { view: RoomView }) {
           {g.me.canVote ? (
             <div className="mx-auto flex max-w-sm gap-3">
               {(['guilty', 'innocent'] as const).map((v) => (
-                <Button key={v} className={cx('flex-1', g.me.voted === v && 'ring-4 ring-[#ffc42e]')} variant={v === 'guilty' ? 'danger' : 'primary'} onClick={() => void act('vote', { verdict: v })} data-testid={`court-vote-${v}`}>
+                <Button key={v} className={cx('flex-1', g.me.voted === v && 'ring-4 ring-volt-400')} variant={v === 'guilty' ? 'danger' : 'primary'} onClick={() => void act('vote', { verdict: v })} data-testid={`court-vote-${v}`}>
                   {v === 'guilty' ? 'مذنب' : 'بريء'}
                 </Button>
               ))}

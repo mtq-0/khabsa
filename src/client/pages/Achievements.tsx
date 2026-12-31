@@ -28,7 +28,7 @@ export default function AchievementsPage() {
             const got = data.unlocked[a.id];
             return (
               <div key={a.id} className={cx('card flex items-center gap-4 p-4', !got && 'opacity-65')}>
-                <span className={cx('grid size-14 shrink-0 place-items-center rounded-2xl text-3xl', got ? '-rotate-6 bg-[#ffc42e]' : 'bg-white/5 grayscale')}>{a.emoji}</span>
+                <span className={cx('grid size-14 shrink-0 place-items-center rounded-2xl text-3xl', got ? '-rotate-6 bg-gold-400' : 'bg-white/5 grayscale')}>{a.emoji}</span>
                 <div className="min-w-0">
                   <p className="font-display text-xl leading-tight">{a.title}</p>
                   <p className="text-xs text-ink-300">{a.description}</p>
@@ -45,7 +45,7 @@ export default function AchievementsPage() {
       <h2 className="mb-3 mt-10 font-display text-3xl">الرتب</h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {RANKS.map((r) => (
-          <div key={r.name} className={cx('card p-4 text-center', user && user.level >= r.min ? 'ring-3 ring-[#ffc42e]' : 'opacity-65')}>
+          <div key={r.name} className={cx('card p-4 text-center', user && user.level >= r.min ? 'ring-3 ring-volt-400' : 'opacity-65')}>
             <p className="text-3xl">{r.emoji}</p>
             <p className="mt-1 text-sm font-bold">{r.name}</p>
             <p className="text-xs text-ink-400">من المستوى {r.min}</p>

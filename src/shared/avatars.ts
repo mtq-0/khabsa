@@ -39,17 +39,18 @@ export const AVATAR_CHARACTERS = [
   'بسبس قطّة الحارة',
 ] as const;
 
+/** the player's own colour behind their character (same order as before: saved avatar codes keep their meaning) */
 export const AVATAR_PALETTES = [
-  ['#ffc42e', '#ff9440'],
-  ['#ff8db4', '#e8528a'],
-  ['#58bfeb', '#2784bd'],
-  ['#ff7f5c', '#c93a18'],
-  ['#8fdcc0', '#3fa284'],
-  ['#b58ad8', '#6d3f94'],
-  ['#a5dc6a', '#4f9a35'],
-  ['#ffe3a1', '#e0a63a'],
-  ['#2f8a94', '#12525a'],
-  ['#c9d3e8', '#6f86b8'],
+  ['#ffd23f', '#ff9f43'],
+  ['#ff8cc4', '#e0367f'],
+  ['#6d9eff', '#2f5fe0'],
+  ['#ff8a7a', '#e0453a'],
+  ['#5fe3f7', '#0ea5c4'],
+  ['#b69cff', '#7c3aed'],
+  ['#8ff0bd', '#16b86a'],
+  ['#ffe9a8', '#f0b429'],
+  ['#8a8cff', '#4338ca'],
+  ['#dcdcf5', '#8b87c2'],
 ] as const;
 
 export type AvatarCode = `${number}-${number}`;

@@ -204,7 +204,7 @@ export function OutsiderGame({ view }: { view: RoomView }) {
           </div>
           <ol className="mb-4 flex flex-wrap justify-center gap-2" data-testid="turn-list">
             {g.order.map((id) => (
-              <li key={id} className={cx('chip', g.asker === id && 'bg-[#ffc42e]! text-[#1d1518]!', g.readyToVote.includes(id) && 'border-lime-400/60')}>
+              <li key={id} className={cx('chip', g.asker === id && 'bg-gold-400! text-onaccent!', g.readyToVote.includes(id) && 'border-lime-400/60')}>
                 {name(id)} · {g.asked[id] ?? 0}
                 {g.readyToVote.includes(id) && ' ✅'}
               </li>
@@ -271,7 +271,7 @@ export function OutsiderGame({ view }: { view: RoomView }) {
               {outsiders.map((o) => (
                 <div key={o} className="flex animate-pop flex-col items-center gap-1">
                   <PlayerTag m={byId.get(o)} size={56} />
-                  <span className={cx('chip', r.caught.includes(o) ? 'text-zing-400' : 'text-lime-400')}>{r.caught.includes(o) ? 'انكشف' : 'ما انكشف'}</span>
+                  <span className={cx('chip', r.caught.includes(o) ? 'text-zing-300' : 'text-lime-300')}>{r.caught.includes(o) ? 'انكشف' : 'ما انكشف'}</span>
                 </div>
               ))}
             </div>
@@ -347,7 +347,7 @@ export function OutsiderGame({ view }: { view: RoomView }) {
                 <p className="mt-4 mb-2 font-bold">نقاط الجولة</p>
                 <div className="flex flex-wrap gap-2">
                   {Object.entries(r.roundPoints).map(([p, pts]) => (
-                    <span key={p} className="chip text-lime-400">
+                    <span key={p} className="chip text-lime-300">
                       {name(p)} <bdi dir="ltr">+{pts}</bdi>
                     </span>
                   ))}

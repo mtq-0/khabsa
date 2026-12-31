@@ -32,9 +32,9 @@ export function CursedWordGame({ view }: { view: RoomView }) {
         {g.players.map((p) => {
           const mine = p === view.you;
           return (
-            <div key={p} className={cx('card flex items-center gap-3 p-3', mine && 'ring-3 ring-[#ffc42e]')}>
+            <div key={p} className={cx('card flex items-center gap-3 p-3', mine && 'ring-3 ring-volt-400')}>
               <PlayerTag m={byId.get(p)} size={36} sub={g.burns[p] ? `انحرق ${g.burns[p]} مرات` : undefined} />
-              <span className="ms-auto rounded-xl bg-[#1d1518] px-3 py-1.5 font-display text-2xl text-[#ffc42e]" data-testid={mine ? 'my-word' : `word-${p}`}>
+              <span className="ms-auto rounded-xl bg-onaccent px-3 py-1.5 font-display text-2xl text-gold-300" data-testid={mine ? 'my-word' : `word-${p}`}>
                 {mine ? '؟؟؟' : g.words[p]}
               </span>
             </div>
@@ -45,7 +45,7 @@ export function CursedWordGame({ view }: { view: RoomView }) {
       {g.report ? (
         <div className="card mt-4 border-2 border-zing-500 p-4 text-center" data-testid="report-card" role="alert">
           <p className="font-display text-2xl">
-            <Skull className="me-1 inline size-6 text-zing-400" /> {name(g.report.reporter)} بيقول إنّ {name(g.report.target)} قال كلمته!
+            <Skull className="me-1 inline size-6 text-zing-300" /> {name(g.report.reporter)} بيقول إنّ {name(g.report.target)} قال كلمته!
           </p>
           {g.report.word ? <p className="mt-1 text-lg">الكلمة: <b className="text-volt-300">{g.report.word}</b></p> : <p className="mt-1 text-ink-400">إنت المبلَّغ عنك، الباقي بيحكموا.</p>}
           {g.report.trapper && <p className="text-sm text-ink-300">الفخ من: {name(g.report.trapper)}</p>}

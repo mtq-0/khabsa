@@ -69,9 +69,9 @@ export function SecretMissionGame({ view }: { view: RoomView }) {
       )}
 
       {g.claim && (
-        <div className="card mt-4 border-2 border-[#ffc42e] p-4 text-center" role="alert" data-testid="claim-card">
+        <div className="card mt-4 border-2 border-gold-400 p-4 text-center" role="alert" data-testid="claim-card">
           <p className="font-display text-2xl">{name(g.claim.claimer)} بيقول إنه نفّذ مهمته!</p>
-          <p className="mt-2 rounded-xl bg-[#fff6e3] p-3 font-display text-2xl text-[#1d1518]">{g.claim.text}</p>
+          <p className="mt-2 rounded-xl bg-paper p-3 font-display text-2xl text-onaccent">{g.claim.text}</p>
           <p className="mt-2 text-sm text-ink-400">باقي <bdi dir="ltr">{left}</bdi> ثانية · صوّتوا <bdi dir="ltr">{g.claim.voted}/{g.claim.needed}</bdi></p>
           {g.claim.canVote ? (
             <div className="mt-3">
@@ -106,7 +106,7 @@ export function SecretMissionGame({ view }: { view: RoomView }) {
       {g.log.length > 0 && (
         <ul className="card mt-4 space-y-1 p-3 text-sm" data-testid="mission-log">
           {[...g.log].reverse().map((l) => (
-            <li key={l.id} className={cx(l.kind === 'hit' && 'text-lime-400', l.kind === 'miss' && 'text-zing-400')}>
+            <li key={l.id} className={cx(l.kind === 'hit' && 'text-lime-300', l.kind === 'miss' && 'text-zing-300')}>
               {l.kind === 'done' && <>✅ {name(l.actor)} نفّذ: {l.text}</>}
               {l.kind === 'rejected' && <>❌ إعلان {name(l.actor)} انرفض</>}
               {l.kind === 'hit' && <>🔎 {name(l.actor)} كشف إنّ {name(l.target)} معه مهمة!</>}

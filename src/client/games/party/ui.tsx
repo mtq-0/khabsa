@@ -14,8 +14,8 @@ export function useG<T>(view: RoomView) {
 /** The cream prompt card (same as مين غالباً؟): a label, then the big text. */
 export function Cream({ label, children, testId, className }: { label?: ReactNode; children: ReactNode; testId?: string; className?: string }) {
   return (
-    <div className={cx('relative mb-5 rounded-3xl bg-[#fff6e3] px-6 py-7 text-center text-[#1d1518] shadow-[0_6px_0_rgb(0_0_0/0.25)]', className)}>
-      {label && <p className="mb-1 text-sm font-bold text-[#6b5540]">{label}</p>}
+    <div className={cx('paper-card relative mb-5 rounded-[var(--radius-tile)] px-6 py-7 text-center', className)}>
+      {label && <p className="mb-1 text-sm font-bold text-paper-muted">{label}</p>}
       <p className="font-display text-3xl leading-snug sm:text-4xl" data-testid={testId}>
         {children}
       </p>
@@ -59,7 +59,7 @@ export function DoneDots({ view, players, done, label }: { view: RoomView; playe
           return (
             <span key={p} className="relative" title={m?.name} data-done={ok ? '1' : '0'}>
               {m ? <Avatar avatar={m.avatar} url={m.avatarUrl} size={34} offline={!m.connected} className={cx(!ok && 'opacity-50')} /> : <span className="inline-block size-[34px] rounded-full bg-ink-700" />}
-              {ok && <Check className="absolute -bottom-1 -end-1 size-4 rounded-full bg-lime-400 p-0.5 text-[#1d1518]" aria-label="خلّص" />}
+              {ok && <Check className="absolute -bottom-1 -end-1 size-4 rounded-full bg-lime-400 p-0.5 text-onaccent shadow-[0_0_8px_rgb(62_224_143/0.8)]" aria-label="خلّص" />}
             </span>
           );
         })}
@@ -81,7 +81,7 @@ export function PointsChips({ points, view, title = 'نقاط الجولة' }: {
       {rows.length ? (
         <div className="flex flex-wrap gap-2">
           {rows.map(([p, pts]) => (
-            <span key={p} className={cx('chip', pts > 0 ? 'text-lime-400' : 'text-zing-400')}>
+            <span key={p} className={cx('chip', pts > 0 ? 'text-lime-300' : 'text-zing-300')}>
               {name(p)} <bdi dir="ltr">{pts > 0 ? `+${pts}` : pts}</bdi>
             </span>
           ))}
@@ -109,10 +109,10 @@ export function HostNext({ view, label }: { view: RoomView; label: string }) {
 export function YesNo({ onYes, onNo, mine, yesLabel = 'صح', noLabel = 'لأ', disabled }: { onYes: () => void; onNo: () => void; mine?: boolean | null; yesLabel?: string; noLabel?: string; disabled?: boolean }) {
   return (
     <div className="mx-auto flex max-w-sm gap-3">
-      <Button className={cx('flex-1', mine === true && 'ring-4 ring-[#ffc42e]')} variant="primary" icon={<Check className="size-5" />} onClick={onYes} disabled={disabled} data-testid="yes">
+      <Button className={cx('flex-1', mine === true && 'ring-3 ring-volt-400 ring-offset-2 ring-offset-ink-900')} variant="primary" icon={<Check className="size-5" />} onClick={onYes} disabled={disabled} data-testid="yes">
         {yesLabel}
       </Button>
-      <Button className={cx('flex-1', mine === false && 'ring-4 ring-[#ffc42e]')} variant="secondary" icon={<X className="size-5" />} onClick={onNo} disabled={disabled} data-testid="no">
+      <Button className={cx('flex-1', mine === false && 'ring-3 ring-volt-400 ring-offset-2 ring-offset-ink-900')} variant="secondary" icon={<X className="size-5" />} onClick={onNo} disabled={disabled} data-testid="no">
         {noLabel}
       </Button>
     </div>

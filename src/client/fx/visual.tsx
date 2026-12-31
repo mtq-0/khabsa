@@ -4,6 +4,7 @@
  * Nothing runs when reduced motion is on.
  */
 import { useEffect, useRef } from 'react';
+import { CELEBRATION } from '../design/tokens.ts';
 import { create } from 'zustand';
 
 interface Floater {
@@ -47,7 +48,7 @@ export const vfx = {
   },
 };
 
-const COLORS = ['#e8431f', '#ffc42e', '#ff8db4', '#58bfeb', '#64c36e', '#fff6e3'];
+const COLORS = [...CELEBRATION, '#ffffff'];
 
 /** Canvas confetti: a few hundred particles, cleans itself up. */
 function Confetti({ power, onDone }: { power: number; onDone: () => void }) {
@@ -112,7 +113,7 @@ export function FxLayer() {
       ))}
       <div className="pointer-events-none fixed inset-x-0 top-1/3 z-[71] flex flex-col items-center gap-2" aria-live="polite">
         {floaters.map((f) => (
-          <span key={f.id} className={`fx-float font-display text-5xl [paint-order:stroke] [-webkit-text-stroke:8px_#1d1518] ${f.tone === 'good' ? 'text-lime-400' : 'text-zing-400'}`} data-testid="fx-float" dir="auto">
+          <span key={f.id} className={`fx-float font-display text-5xl [paint-order:stroke] [-webkit-text-stroke:8px_#1d1518] ${f.tone === 'good' ? 'text-lime-300' : 'text-zing-300'}`} data-testid="fx-float" dir="auto">
             {f.text}
           </span>
         ))}

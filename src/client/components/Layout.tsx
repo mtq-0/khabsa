@@ -51,18 +51,18 @@ export function Layout() {
       <Toaster />
       <FxLayer />
       <InviteListener />
-      <header className={cx('sticky top-0 z-40 border-b border-white/[0.06] bg-ink-950/85 backdrop-blur-xl', inRoom && 'hidden md:block')}>
+      <header className={cx('sticky top-0 z-40 border-b border-white/[0.07] bg-ink-950/75 backdrop-blur-xl', inRoom && 'hidden md:block')}>
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-4">
           <Link to="/" className="shrink-0">
             <Logo compact />
           </Link>
-          <nav className="hidden items-center gap-1 md:flex" aria-label="التنقل الرئيسي">
+          <nav className="hidden items-center gap-1 rounded-2xl border border-white/[0.06] bg-white/[0.03] p-1 md:flex" aria-label="التنقل الرئيسي">
             {NAV.map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('rounded-xl px-3 py-2 text-sm font-semibold transition', isActive ? 'bg-[#ffc42e] text-[#1d1518]' : 'text-ink-200 hover:bg-white/8')}>
+              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('rounded-xl px-3 py-1.5 text-sm font-semibold transition duration-200', isActive ? 'pill-on' : 'text-ink-300 hover:bg-white/[0.07] hover:text-ink-100')}>
                 {n.label}
               </NavLink>
             ))}
-            {!PAGES && <NavLink to="/achievements" className={({ isActive }) => cx('rounded-xl px-3 py-2 text-sm font-semibold transition', isActive ? 'bg-[#ffc42e] text-[#1d1518]' : 'text-ink-200 hover:bg-white/8')}>
+            {!PAGES && <NavLink to="/achievements" className={({ isActive }) => cx('rounded-xl px-3 py-1.5 text-sm font-semibold transition duration-200', isActive ? 'pill-on' : 'text-ink-300 hover:bg-white/[0.07] hover:text-ink-100')}>
               الإنجازات
             </NavLink>}
           </nav>
@@ -80,7 +80,7 @@ export function Layout() {
                 <Link to="/settings" className="hidden rounded-xl p-2 text-ink-300 hover:bg-white/10 sm:block" aria-label="الإعدادات">
                   <Settings className="size-5" />
                 </Link>
-                <Link to={user.isGuest ? '/settings' : `/u/${user.username}`} className="flex items-center gap-2 rounded-full bg-white/5 py-1 ps-1 hover:bg-white/10 pe-1 min-[400px]:pe-3">
+                <Link to={user.isGuest ? '/settings' : `/u/${user.username}`} className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.05] py-1 ps-1 transition hover:border-white/20 hover:bg-white/10 pe-1 min-[400px]:pe-3">
                   <Avatar avatar={user.avatar} url={user.avatarUrl} size={32} />
                   <span className="hidden max-w-24 truncate text-sm font-semibold min-[400px]:inline">{user.displayName}</span>
                 </Link>
@@ -97,13 +97,16 @@ export function Layout() {
       </header>
       <ConnectionBanner />
       <main className={cx('mx-auto w-full max-w-7xl flex-1 px-4', inRoom ? 'py-2 md:py-4' : 'py-6 pb-28 md:pb-10')}>
-        <Outlet />
+        {/* one short entrance per page (keyed by the path, so a room never replays it mid-game) */}
+        <div key={loc.pathname.startsWith('/admin') ? '/admin' : loc.pathname} className="page-in">
+          <Outlet />
+        </div>
       </main>
       {!inRoom && (
         <nav className="glass-bar safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-x-0 border-b-0 md:hidden" aria-label="التنقل السفلي">
           {[...NAV, { to: '/settings', label: 'حسابي', icon: Settings }].map((n) => (
-            <NavLink key={n.to} to={n.to} end={'end' in n ? n.end : false} className={({ isActive }) => cx('group flex flex-col items-center gap-0.5 pt-2 pb-1 text-[11px] font-bold', isActive ? 'nav-on text-ink-100' : 'text-ink-300')}>
-              <span className="grid h-8 w-12 place-items-center rounded-xl transition group-[.nav-on]:-translate-y-1 group-[.nav-on]:bg-[#ffc42e] group-[.nav-on]:text-[#1d1518]">
+            <NavLink key={n.to} to={n.to} end={'end' in n ? n.end : false} className={({ isActive }) => cx('group flex flex-col items-center gap-0.5 pt-2 pb-1 text-[11px] font-bold transition-colors', isActive ? 'nav-on text-ink-100' : 'text-ink-400')}>
+              <span className="grid h-8 w-12 place-items-center rounded-xl transition duration-200 group-[.nav-on]:-translate-y-0.5 group-[.nav-on]:bg-grad-brand group-[.nav-on]:text-[#fff] group-[.nav-on]:shadow-[0_6px_16px_-6px_rgb(124_58_237/0.9)]">
                 <n.icon className="size-5" />
               </span>
               {n.label}
@@ -112,9 +115,9 @@ export function Layout() {
         </nav>
       )}
       {!inRoom && (
-        <footer className="hidden py-10 text-center text-sm text-ink-400 md:block">
+        <footer className="mt-10 hidden border-t border-white/[0.06] py-10 text-center text-sm text-ink-400 md:block">
           <Mascot mood="sleep" className="mx-auto size-16" />
-          <p className="font-display text-2xl text-ink-200">اللعب بلّش... والخبصة علينا!</p>
+          <p className="font-display text-2xl text-ink-200">اللعب بلّش... <span className="text-gradient">والخبصة علينا!</span></p>
           <p className="mt-1">© {new Date().getFullYear()} خبصة KHABSA{PAGES && ' · نسخة GitHub (بدون سيرفر)'}</p>
           <TmdbCredit />
           <p className="mt-1 text-xs text-ink-400" dir="ltr">
@@ -144,7 +147,7 @@ function OnlineBadge() {
   if (n == null) return null;
   return (
     <span className="chip hidden sm:inline-flex" title="لاعبين متصلين الآن">
-      <span className="size-2 rounded-full bg-lime-400 " />
+      <span className="size-2 rounded-full bg-lime-400 shadow-[0_0_8px_rgb(62_224_143/0.9)]" />
       {n} أونلاين
     </span>
   );
@@ -160,7 +163,7 @@ function ConnectionBanner() {
   if (PAGES && status !== 'offline') return null;
   if (status === 'auth-failed')
     return (
-      <div className="flex items-center justify-center gap-3 bg-sun-400/15 px-4 py-2 text-sm text-sun-400" role="alert">
+      <div className="flex items-center justify-center gap-3 border-b border-sun-400/20 bg-sun-400/10 px-4 py-2 text-sm text-sun-300" role="alert">
         جلستك انتهت أو ما قدرنا نتحقق منها.
         <Button size="sm" variant="secondary" onClick={() => void load().then(() => reconnectSocket())}>
           حاول مرة ثانية
@@ -168,7 +171,7 @@ function ConnectionBanner() {
       </div>
     );
   return (
-    <div className={cx('flex items-center justify-center gap-3 px-4 py-2 text-sm', status === 'offline' ? 'bg-zing-500/15 text-zing-400' : 'bg-sun-400/10 text-sun-400')} role="alert">
+    <div className={cx('flex items-center justify-center gap-3 px-4 py-2 text-sm', status === 'offline' ? 'bg-zing-500/15 text-zing-300' : 'bg-sun-400/10 text-sun-300')} role="alert">
       <WifiOff className="size-4" />
       {status === 'offline' ? 'انقطع الاتصال بالخادم. تأكد من الإنترنت.' : `انقطع الاتصال، عم نحاول نرجع... (${attempts})`}
       <Button size="sm" variant="secondary" icon={<RefreshCw className="size-3.5" />} onClick={reconnectSocket}>

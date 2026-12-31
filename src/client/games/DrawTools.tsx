@@ -228,7 +228,7 @@ function ToolButton({ on, label, icon, onClick, testId, hint }: { on: boolean; l
       data-testid={testId}
       className={cx(
         'flex min-w-12 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1.5 text-[10px] font-semibold leading-none',
-        on ? 'bg-volt-400 text-[#1d1518]' : 'bg-white/5 text-ink-100 hover:bg-white/10',
+        on ? 'bg-volt-400 text-onaccent' : 'bg-white/5 text-ink-100 hover:bg-white/10',
       )}
     >
       {icon}
@@ -442,7 +442,7 @@ export function DrawToolbar({
           onClick={() => update({ mirror: !style.mirror })}
           aria-pressed={style.mirror}
           title="رسم متناظر يمين ويسار (M)"
-          className={cx('inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold', style.mirror ? 'bg-volt-400 text-[#1d1518]' : 'bg-white/10 hover:bg-white/15')}
+          className={cx('inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold', style.mirror ? 'bg-volt-400 text-onaccent' : 'bg-white/10 hover:bg-white/15')}
           data-testid="draw-mirror"
         >
           <FlipHorizontal2 className="size-4" /> تناظر

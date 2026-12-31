@@ -54,7 +54,7 @@ export function BelieveLieGame({ view }: { view: RoomView }) {
               onClick={() => void act('vote', { option: o.id })}
               data-testid={`option-${o.id}`}
               aria-pressed={g.me.voted === o.id}
-              className={cx('press card p-4 text-center font-display text-2xl leading-snug', g.me.voted === o.id && 'ring-4 ring-[#ffc42e]', o.mine && 'opacity-50')}
+              className={cx('press card p-4 text-center font-display text-2xl leading-snug', g.me.voted === o.id && 'ring-4 ring-volt-400', o.mine && 'opacity-50')}
             >
               {o.text}
               {o.mine && <span className="mt-1 block text-xs font-sans font-semibold text-ink-400">هاد جوابك</span>}
@@ -79,7 +79,7 @@ export function BelieveLieGame({ view }: { view: RoomView }) {
               {o.text}
             </p>
             <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-300">
-              {o.kind === 'real' ? <span className="font-bold text-lime-400">الجواب الحقيقي</span> : o.kind === 'house' ? <span>كذبة من البيت</span> : (
+              {o.kind === 'real' ? <span className="font-bold text-lime-300">الجواب الحقيقي</span> : o.kind === 'house' ? <span>كذبة من البيت</span> : (
                 <span className="flex items-center gap-2">كتبها: {o.authors?.map((a) => <PlayerTag key={a} m={byId.get(a)} size={22} />)}</span>
               )}
               <span>صوّتوا لها: {o.voters?.length ? o.voters.map((v) => name(v)).join('، ') : 'ما حدا'}</span>

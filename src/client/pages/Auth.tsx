@@ -80,7 +80,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             {!upgrading && <AvatarPicker value={avatar} onChange={setAvatar} />}
           </>
         )}
-        {err && <p className="rounded-xl bg-zing-500/15 px-3 py-2 text-sm text-zing-400" role="alert">{err}</p>}
+        {err && <p className="rounded-xl bg-zing-500/15 px-3 py-2 text-sm text-zing-300" role="alert">{err}</p>}
         <Button type="submit" size="lg" className="w-full" loading={busy}>
           {mode === 'login' ? 'دخول' : 'سجّل'}
         </Button>

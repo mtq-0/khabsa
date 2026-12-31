@@ -490,7 +490,7 @@ export function DrawGuessGame({ view }: { view: RoomView }) {
   const feed = (ref: React.RefObject<HTMLDivElement | null>, cls: string) => (
     <div ref={ref} className={cx('card scrollbar-thin space-y-1 overflow-y-auto p-3 text-sm', cls)} aria-live="polite">
       {g.feed.map((f) => (
-        <p key={f.id} className={cx(f.kind === 'correct' && 'font-bold text-lime-400', f.kind === 'close' && 'text-sun-400', f.kind === 'system' && 'text-ink-400')}>
+        <p key={f.id} className={cx(f.kind === 'correct' && 'font-bold text-lime-300', f.kind === 'close' && 'text-sun-300', f.kind === 'system' && 'text-ink-400')}>
           {f.kind !== 'system' && <b>{name(f.pid)}: </b>}
           {f.text}
         </p>
@@ -515,7 +515,7 @@ export function DrawGuessGame({ view }: { view: RoomView }) {
   const turnPoints = g.phase === 'turnEnd' && g.turnPoints && (
     <div className="card p-3 text-sm">
       {Object.entries(g.turnPoints).map(([p, pts]) => (
-        <p key={p} className="text-lime-400">
+        <p key={p} className="text-lime-300">
           {name(p)} <bdi dir="ltr">+{pts}</bdi>
         </p>
       ))}

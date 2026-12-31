@@ -112,7 +112,7 @@ function RoomInner({ code }: { code: string }) {
         <Spinner label={conn === 'connected' ? 'عم ندخل الغرفة...' : 'عم نتصل بالخادم...'} />
         {(networkProblem || conn === 'offline' || conn === 'reconnecting') && (
           <div className="mt-2">
-            <p className="text-sm text-sun-400">{room.error?.message ?? 'الاتصال بطيء أو مقطوع. الغرفة ممكن تكون موجودة.'}</p>
+            <p className="text-sm text-sun-300">{room.error?.message ?? 'الاتصال بطيء أو مقطوع. الغرفة ممكن تكون موجودة.'}</p>
             <Button className="mt-3" variant="secondary" onClick={room.rejoin}>
               حاول مرة ثانية
             </Button>
@@ -162,7 +162,7 @@ function RoomInner({ code }: { code: string }) {
               {GAMES[view.selectedGame].emoji} {GAMES[view.selectedGame].name} · {view.visibility === 'public' ? 'عامة' : 'خاصة'}
             </p>
           </div>
-          <button onClick={() => void copyText(view.code)} className="flex items-center gap-2 press rounded-xl bg-[#ffc42e] px-3 py-2 font-mono text-lg font-bold tracking-[0.2em] text-[#1d1518] shadow-[0_4px_0_#b97c00] hover:brightness-105" dir="ltr" aria-label="انسخ رمز الغرفة" data-testid="room-code">
+          <button onClick={() => void copyText(view.code)} className="flex items-center gap-2 press rounded-xl bg-gold-400 px-3 py-2 font-mono text-lg font-bold tracking-[0.2em] text-onaccent shadow-[var(--shadow-raise)] hover:brightness-105" dir="ltr" aria-label="انسخ رمز الغرفة" data-testid="room-code">
             {view.code} <Copy className="size-4" />
           </button>
           <div className="ms-auto flex gap-1">
@@ -366,7 +366,7 @@ function InviteModal({ open, onClose, view, link }: { open: boolean; onClose: ()
             انسخ
           </Button>
         </div>
-        <a className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 font-bold text-[#1d1518]" href={`https://wa.me/?text=${encodeURIComponent(`تعال العب معنا على خبصة 🎮 ${link}`)}`} target="_blank" rel="noopener noreferrer">
+        <a className="flex items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 font-bold text-onaccent" href={`https://wa.me/?text=${encodeURIComponent(`تعال العب معنا على خبصة 🎮 ${link}`)}`} target="_blank" rel="noopener noreferrer">
           ابعت على واتساب
         </a>
         {PAGES ? (
@@ -389,7 +389,7 @@ function InviteModal({ open, onClose, view, link }: { open: boolean; onClose: ()
               <li key={f.id} className="flex items-center gap-3 rounded-xl bg-white/5 p-2" data-testid={`invite-row-${f.username}`}>
                 <Avatar avatar={f.avatar} url={f.avatarUrl} size={36} offline={!f.online} />
                 <span className="flex-1 truncate text-sm font-semibold">{f.displayName}</span>
-                <span className={cx('text-xs', f.online ? 'text-lime-400' : 'text-ink-500')}>{f.online ? 'أونلاين' : 'أوفلاين'}</span>
+                <span className={cx('text-xs', f.online ? 'text-lime-300' : 'text-ink-500')}>{f.online ? 'أونلاين' : 'أوفلاين'}</span>
                 <Button size="sm" disabled={sent[f.id]} onClick={() => void invite(f.id)}>
                   {sent[f.id] ? 'انبعتت' : 'اعزم'}
                 </Button>

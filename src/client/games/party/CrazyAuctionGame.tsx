@@ -23,10 +23,10 @@ interface V {
   setBonusPoints: number;
 }
 const EFFECT: Record<Effect, { label: string; cls: string }> = {
-  treasure: { label: 'كنز! 💎', cls: 'text-lime-400' },
+  treasure: { label: 'كنز! 💎', cls: 'text-lime-300' },
   plain: { label: 'عادي', cls: 'text-volt-200' },
-  dud: { label: 'خيّبة أمل 😬', cls: 'text-sun-400' },
-  cursed: { label: 'ملعون! 💀', cls: 'text-zing-400' },
+  dud: { label: 'خيّبة أمل 😬', cls: 'text-sun-300' },
+  cursed: { label: 'ملعون! 💀', cls: 'text-zing-300' },
   refund: { label: 'استرداد نص السعر 🔁', cls: 'text-sky-300' },
 };
 
@@ -50,11 +50,11 @@ export function CrazyAuctionGame({ view }: { view: RoomView }) {
         </div>
       ) : (
         it && (
-          <div className="mb-4 rounded-3xl bg-[#fff6e3] p-5 text-center text-[#1d1518] shadow-[0_6px_0_rgb(0_0_0/0.25)]" data-testid="auction-item">
-            <p className="text-sm font-bold text-[#6b5540]">{it.groupEmoji} {it.groupName} · الندرة <span className="tracking-widest text-[#d98f00]" aria-label={`ندرة ${it.rarity} من 3`}>{stars}</span></p>
+          <div className="mb-4 rounded-3xl bg-paper p-5 text-center text-onaccent shadow-[var(--shadow-raise)]" data-testid="auction-item">
+            <p className="text-sm font-bold text-paper-muted">{it.groupEmoji} {it.groupName} · الندرة <span className="tracking-widest text-[#d98f00]" aria-label={`ندرة ${it.rarity} من 3`}>{stars}</span></p>
             <p className="mt-1 font-display text-4xl leading-snug sm:text-5xl">{it.name}</p>
             <p className="mt-1 text-lg">{it.blurb}</p>
-            <p className="mt-2 text-xs text-[#6b5540]">قيمته الحقيقية سرية لحد ما ينباع!</p>
+            <p className="mt-2 text-xs text-paper-muted">قيمته الحقيقية سرية لحد ما ينباع!</p>
           </div>
         )
       )}
@@ -75,7 +75,7 @@ export function CrazyAuctionGame({ view }: { view: RoomView }) {
                 <input className="field" inputMode="numeric" dir="ltr" placeholder={`عرضك (على الأقل ${g.minBid})`} value={custom} onChange={(e) => setCustom(e.target.value.replace(/[^\d]/g, '').slice(0, 6))} aria-label="مبلغ العرض" data-testid="bid-input" />
                 <Button type="submit" icon={<Hammer className="size-4" />} disabled={!custom || !g.me.canBid} data-testid="bid-send">زايد</Button>
               </form>
-              {g.top?.by === view.you && <p className="mt-2 text-sm font-bold text-lime-400">إنت صاحب أعلى عرض 👑</p>}
+              {g.top?.by === view.you && <p className="mt-2 text-sm font-bold text-lime-300">إنت صاحب أعلى عرض 👑</p>}
               {g.top?.by !== view.you && g.me.coins < g.minBid && <p className="mt-2 text-sm text-ink-400">رصيدك ما بيكفي للمزايدة.</p>}
             </>
           ) : (
@@ -92,7 +92,7 @@ export function CrazyAuctionGame({ view }: { view: RoomView }) {
               <p className={cx('mt-2 font-display text-4xl', EFFECT[g.sale.effect].cls)}>{EFFECT[g.sale.effect].label}</p>
               <p className="text-xl">قيمته الحقيقية: <b dir="ltr">{g.sale.value}</b></p>
               {g.sale.refund > 0 && <p className="text-sm">رجعله {g.sale.refund} دينار</p>}
-              {g.sale.bonus > 0 && <p className="text-sm font-bold text-lime-400">بونص مجموعة كاملة +{g.sale.bonus}!</p>}
+              {g.sale.bonus > 0 && <p className="text-sm font-bold text-lime-300">بونص مجموعة كاملة +{g.sale.bonus}!</p>}
             </>
           ) : (
             <p className="font-display text-3xl">ولا حدا عرض عليه. راح!</p>
@@ -104,13 +104,13 @@ export function CrazyAuctionGame({ view }: { view: RoomView }) {
         <p className="mb-2 text-sm font-bold">اللاعبين (الرصيد · القيمة الإجمالية)</p>
         <ul className="space-y-1.5">
           {[...g.players].sort((a, b) => (g.worth[b] ?? 0) - (g.worth[a] ?? 0)).map((p) => (
-            <li key={p} className={cx('flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-white/5 px-3 py-2', p === view.you && 'ring-2 ring-[#ffc42e]')}>
+            <li key={p} className={cx('flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-white/5 px-3 py-2', p === view.you && 'ring-2 ring-volt-400')}>
               <PlayerTag m={byId.get(p)} size={26} />
               <span className="ms-auto text-sm tabular-nums">🪙 <bdi dir="ltr">{g.coins[p]}</bdi> · <b dir="ltr">{g.worth[p]}</b></span>
               {(g.inventory[p]?.length ?? 0) > 0 && (
                 <span className="flex basis-full flex-wrap gap-1 text-xs">
                   {g.inventory[p].map((o, i) => <span key={i} className={cx('chip', EFFECT[o.effect].cls)}>{o.name} ({o.value})</span>)}
-                  {g.bonuses[p] > 0 && <span className="chip text-lime-400">مجموعة +{g.bonuses[p]}</span>}
+                  {g.bonuses[p] > 0 && <span className="chip text-lime-300">مجموعة +{g.bonuses[p]}</span>}
                 </span>
               )}
             </li>
