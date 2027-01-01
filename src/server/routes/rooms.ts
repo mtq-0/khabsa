@@ -26,9 +26,24 @@ export function roomRoutes(app: FastifyInstance, ctx: AppContext) {
     return postersInUse;
   };
 
+  // how often each game was finished in the last 30 days (real matches, cached for 5 minutes): the "popular" shelf
+  let plays: Record<string, number> = {};
+  let playsChecked = 0;
+  const recentPlays = async () => {
+    if (Date.now() - playsChecked > 5 * 60_000) {
+      playsChecked = Date.now();
+      const r = await ctx.db.query<{ game_id: string; n: number }>(
+        `select game_id, count(*)::int as n from matches where ended_at is not null and started_at > now() - interval '30 days' group by game_id`,
+      );
+      plays = Object.fromEntries(r.rows.map((x) => [x.game_id, x.n]));
+    }
+    return plays;
+  };
+
   app.get('/api/platform', async () => {
     const s = await ctx.platform.settings();
     const games = await ctx.platform.games();
+    const played = await recentPlays();
     return {
       announcement: s.announcement,
       maintenance: s.maintenance,
@@ -36,7 +51,7 @@ export function roomRoutes(app: FastifyInstance, ctx: AppContext) {
       allowPublicRooms: s.allowPublicRooms,
       voice: ctx.voice.available,
       tmdb: await usesTmdb(),
-      games: GAME_IDS.map((id) => ({ id, enabled: games[id]?.enabled ?? true, featured: games[id]?.featured ?? false, sort: games[id]?.sort ?? 0 })),
+      games: GAME_IDS.map((id) => ({ id, enabled: games[id]?.enabled ?? true, featured: games[id]?.featured ?? false, sort: games[id]?.sort ?? 0, plays: played[id] ?? 0 })),
       online: ctx.rooms.stats(),
     };
   });

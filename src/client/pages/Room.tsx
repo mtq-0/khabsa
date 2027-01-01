@@ -1,4 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
+import { RoundBanner } from '../components/motion.tsx';
+import { WORLD } from '../art/index.tsx';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ChevronDown, Copy, LogOut, MessageCircle, Share2, SkipForward, Square, UserPlus, Users, Gamepad2 } from 'lucide-react';
 import { AudioToggles, ThemeToggle } from '../fx/audioUi.tsx';
@@ -243,6 +245,7 @@ function RoomInner({ code }: { code: string }) {
               </div>
             )}
             <ShakeArea>{stage}</ShakeArea>
+            {view.status === 'playing' && view.game && <RoundBanner round={view.game.round} total={view.game.totalRounds} accent={WORLD[view.game.gameId].bg} />}
             {isHost && view.status === 'playing' && <HostControls />}
           </section>
           <aside className={cx('card min-w-0 p-3 lg:sticky lg:top-20 lg:h-[calc(100dvh-7rem)]', tab === 'chat' ? 'block' : 'hidden lg:block')}>

@@ -113,7 +113,7 @@ export function FxLayer() {
       ))}
       <div className="pointer-events-none fixed inset-x-0 top-1/3 z-[71] flex flex-col items-center gap-2" aria-live="polite">
         {floaters.map((f) => (
-          <span key={f.id} className={`fx-float font-display text-5xl [paint-order:stroke] [-webkit-text-stroke:8px_#1d1518] ${f.tone === 'good' ? 'text-lime-300' : 'text-zing-300'}`} data-testid="fx-float" dir="auto">
+          <span key={f.id} className={`fx-float font-display text-5xl [paint-order:stroke] [-webkit-text-stroke:8px_#14112b] ${f.tone === 'good' ? 'text-lime-300' : 'text-zing-300'}`} data-testid="fx-float" dir="auto">
             {f.text}
           </span>
         ))}
