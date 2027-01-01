@@ -46,8 +46,21 @@ export default function GamesPage() {
     setParams(next, { replace: true });
   };
   const [games, setGames] = useState<Record<string, PlatformGame>>({});
-  const [tag, setTag] = useState<string | null>(null);
-  const [q, setQ] = useState('');
+  const tag = params.get('t');
+  const setTag = (v: string | null) => {
+    const next = new URLSearchParams(params);
+    if (v) next.set('t', v);
+    else next.delete('t');
+    setParams(next, { replace: true });
+  };
+  // the search lives in the URL like the other filters (?q=), so a link to /discover always starts clean
+  const q = params.get('q') ?? '';
+  const setQ = (v: string) => {
+    const next = new URLSearchParams(params);
+    if (v) next.set('q', v);
+    else next.delete('q');
+    setParams(next, { replace: true });
+  };
   useEffect(() => {
     api<{ games: PlatformGame[] }>('/api/platform')
       .then((d) => setGames(Object.fromEntries(d.games.map((g) => [g.id, g]))))
