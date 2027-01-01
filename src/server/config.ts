@@ -19,6 +19,8 @@ export interface Config {
   roomIdleMinutes: number;
   ipRateLimitScale: number;
   tmdb: { token: string | null; apiBase: string; imageBase: string };
+  /** KHABSA PLUS over MyFatoorah. apiKey null: not configured (nothing can be bought). Secrets come only from the environment. */
+  plus: { apiKey: string | null; apiBase: string; currency: string; paymentMethodId: number; salesEnabled: boolean; retryCount: number };
 }
 
 function list(v: string | undefined): string[] {
@@ -64,6 +66,15 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
       token: process.env.TMDB_TOKEN || process.env.TMDB_API_KEY || null,
       apiBase: process.env.TMDB_API_BASE ?? 'https://api.themoviedb.org/3',
       imageBase: process.env.TMDB_IMAGE_BASE ?? 'https://image.tmdb.org/t/p',
+    },
+    plus: {
+      apiKey: process.env.MYFATOORAH_API_KEY || null,
+      // test by default; live accounts set their country's base, e.g. https://api.myfatoorah.com for Jordan
+      apiBase: process.env.MYFATOORAH_API_BASE ?? 'https://apitest.myfatoorah.com',
+      currency: process.env.MYFATOORAH_CURRENCY ?? 'JOD',
+      paymentMethodId: Number(process.env.MYFATOORAH_PAYMENT_METHOD_ID ?? 2),
+      salesEnabled: process.env.PLUS_SALES_ENABLED === 'true',
+      retryCount: Math.min(5, Math.max(0, Number(process.env.MYFATOORAH_RETRY_COUNT ?? 3))),
     },
     ...overrides,
   };

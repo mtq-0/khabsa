@@ -13,6 +13,7 @@ import type { VoiceService } from './voice/voice.ts';
 import type { IceService } from './voice/ice.ts';
 import type { TmdbService } from './content/tmdb.ts';
 import type { Limits } from './security/rateLimit.ts';
+import type { PlusService } from './plus/plus.ts';
 import { AppError } from '../shared/errors.ts';
 import type { ClientToServerEvents, ServerToClientEvents } from '../shared/protocol.ts';
 
@@ -33,6 +34,8 @@ export interface AppContext {
   ice: IceService;
   tmdb: TmdbService;
   limits: Limits;
+  /** KHABSA PLUS subscriptions (MyFatoorah) */
+  plus: PlusService;
   io: Server<ClientToServerEvents, ServerToClientEvents>;
 }
 

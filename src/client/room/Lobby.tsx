@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Check, Play, Settings2 } from 'lucide-react';
-import { GAME_IDS, GAMES, categoryList, type GameId, type GameSettings, type SettingField } from '../../shared/games.ts';
+import { GAME_IDS, GAMES, categoryList, isPlusGame, type GameId, type GameSettings, type SettingField } from '../../shared/games.ts';
 import type { RoomView } from '../../shared/protocol.ts';
 import { api } from '../lib/api.ts';
 import { useRoomContext } from '../lib/room.ts';
@@ -170,11 +170,12 @@ export function Lobby({ view }: { view: RoomView }) {
                   if (!r.ok) toast.error(r.message);
                 }}
                 aria-pressed={view.selectedGame === id}
-                className={cx('press w-28 shrink-0 overflow-hidden rounded-2xl border border-white/[0.08] bg-ink-900 text-ink-100 shadow-[var(--shadow-raise)] transition-[transform,box-shadow]', view.selectedGame === id ? 'ring-3 ring-volt-400 ring-offset-2 ring-offset-ink-850' : 'hover:-translate-y-1 hover:border-white/20')}
+                className={cx('press relative w-28 shrink-0 overflow-hidden rounded-2xl border border-white/[0.08] bg-ink-900 text-ink-100 shadow-[var(--shadow-raise)] transition-[transform,box-shadow]', view.selectedGame === id ? 'ring-3 ring-volt-400 ring-offset-2 ring-offset-ink-850' : 'hover:-translate-y-1 hover:border-white/20')}
                 style={{ backgroundImage: `radial-gradient(90% 80% at 50% 30%, ${WORLD[id].bg}, transparent 75%)` }}
                 data-testid={`select-game-${id}`}
               >
                 <Mascot game={id} className="still mx-auto mt-1 size-18" />
+                {isPlusGame(id) && <span className="absolute end-1.5 top-1.5 rounded-full bg-grad-gold px-1.5 text-[10px] font-bold text-onaccent">PLUS</span>}
                 <span className="block truncate border-t border-white/10 bg-ink-900/85 px-1.5 py-1.5 text-center text-xs font-bold">{GAMES[id].name}</span>
               </button>
             ))}

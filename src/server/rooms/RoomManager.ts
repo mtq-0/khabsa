@@ -8,7 +8,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { Server, Socket } from 'socket.io';
 import { AppError } from '../../shared/errors.ts';
-import { GAMES, isGameId, sanitizeSettings, type GameId, type GameSettings } from '../../shared/games.ts';
+import { GAMES, isGameId, isPlusGame, sanitizeSettings, type GameId, type GameSettings } from '../../shared/games.ts';
 import {
   ROOM_CODE_ALPHABET,
   DRAW_PALETTE_MAX,
@@ -118,6 +118,8 @@ export interface RoomDeps {
   platform: Platform;
   engines: EngineRegistry;
   voiceAvailable: boolean;
+  /** KHABSA PLUS: does this player have it right now? (the host's PLUS unlocks PLUS games for the room) */
+  isPlus?: (userId: string) => boolean;
   idleMinutes: number;
   onKick?: (room: Room, userId: string) => void;
   rng?: () => number;
@@ -474,6 +476,7 @@ export class RoomManager {
         if (room.status === 'playing') throw new AppError('INVALID_ACTION', 'خلّصوا اللعبة الحالية أول.');
         if (!isGameId(obj.gameId)) throw new AppError('VALIDATION');
         if (!(await this.deps.platform.gameEnabled(obj.gameId))) throw new AppError('GAME_DISABLED');
+        if (isPlusGame(obj.gameId) && !this.hostHasPlus(room)) throw new AppError('PLUS_REQUIRED');
         room.selectedGame = obj.gameId;
         room.settingsByGame[obj.gameId] ??= sanitizeSettings(obj.gameId, {});
         room.status = 'lobby';
@@ -531,6 +534,8 @@ export class RoomManager {
       case 'rematch': {
         this.requireHost(room, user.id);
         if (room.status === 'playing') throw new AppError('INVALID_ACTION', 'في لعبة شغالة.');
+        // the host may have changed (or their PLUS ended) since the game was picked
+        if (isPlusGame(room.selectedGame) && !this.hostHasPlus(room)) throw new AppError('PLUS_REQUIRED');
         await this.startGame(room, type === 'start');
         return;
       }
@@ -914,7 +919,13 @@ export class RoomManager {
       awards: room.awards[viewerId] ?? null,
       voiceAvailable: this.deps.voiceAvailable,
       packId: room.packByGame[room.selectedGame] ?? null,
+      plus: this.hostHasPlus(room),
     };
+  }
+
+  /** the room's PLUS comes from its host only: nobody else needs a subscription */
+  hostHasPlus(room: Room): boolean {
+    return !!this.deps.isPlus?.(room.hostId);
   }
 
   /** Record activity, bump version, broadcast personalized views and persist. */

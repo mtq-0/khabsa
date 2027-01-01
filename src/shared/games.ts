@@ -43,6 +43,8 @@ export interface GameMeta {
   tagline: string;
   description: string;
   rules: string[];
+  /** a KHABSA PLUS game: playable in rooms whose host has PLUS (the other players need nothing) */
+  plus?: boolean;
   minPlayers: number;
   maxPlayers: number;
   durationMin: number;
@@ -344,3 +346,6 @@ export function sanitizeSettings(gameId: GameId, raw: unknown): GameSettings {
   }
   return out;
 }
+
+/** PLUS games need the room host's subscription; everybody else in that room plays for free */
+export const isPlusGame = (id: GameId): boolean => !!GAMES[id].plus;

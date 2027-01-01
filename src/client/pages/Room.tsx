@@ -162,6 +162,7 @@ function RoomInner({ code }: { code: string }) {
             <p className="truncate font-display text-2xl leading-tight">{view.name}</p>
             <p className="truncate text-xs text-ink-400">
               {GAMES[view.selectedGame].emoji} {GAMES[view.selectedGame].name} · {view.visibility === 'public' ? 'عامة' : 'خاصة'}
+              {view.plus && <span className="ms-1.5 rounded-full bg-grad-gold px-2 py-0.5 text-[10px] font-bold text-onaccent" data-testid="room-plus" title="المضيف مشترك بـ PLUS: ألعاب PLUS مفتوحة للكل بهالغرفة">PLUS</span>}
             </p>
           </div>
           <button onClick={() => void copyText(view.code)} className="flex items-center gap-2 press rounded-xl bg-gold-400 px-3 py-2 font-mono text-lg font-bold tracking-[0.2em] text-onaccent shadow-[var(--shadow-raise)] hover:brightness-105" dir="ltr" aria-label="انسخ رمز الغرفة" data-testid="room-code">
