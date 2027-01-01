@@ -28,6 +28,7 @@ const SettingsPage = lazy(() => import('./pages/Settings.tsx'));
 const AuthPage = lazy(() => import('./pages/Auth.tsx'));
 const PacksPage = lazy(() => import('./pages/Packs.tsx'));
 const AdminPage = lazy(() => import('./pages/admin/Admin.tsx'));
+const PlusPage = lazy(() => import('./pages/Plus.tsx'));
 const CharacterCheckPage = lazy(() => import('./pages/CharacterCheck.tsx'));
 const NotFoundPage = lazy(() => import('./pages/NotFound.tsx'));
 
@@ -82,6 +83,7 @@ const allRoutes: RouteObject[] = [
       { path: '/leaderboard', element: page(<LeaderboardPage />) },
       { path: '/achievements', element: page(<AchievementsPage />) },
       { path: '/settings', element: page(<SettingsPage />) },
+      { path: '/plus', element: page(<PlusPage />) },
       { path: '/characters-check', element: page(<CharacterCheckPage />) },
       { path: '/packs', element: page(<PacksPage />) },
       { path: '/login', element: page(<AuthPage mode="login" />) },
@@ -94,7 +96,7 @@ const allRoutes: RouteObject[] = [
 
 // GitHub Pages edition: no server, so account/social/admin pages are left out,
 // and a hash router is used because static hosting has no SPA fallback.
-const SERVER_ONLY = ['/play', '/u/:username', '/friends', '/leaderboard', '/achievements', '/packs', '/login', '/register', '/admin/*'];
+const SERVER_ONLY = ['/plus', '/play', '/u/:username', '/friends', '/leaderboard', '/achievements', '/packs', '/login', '/register', '/admin/*'];
 const routes: RouteObject[] = PAGES
   ? allRoutes.map((r) => ({ ...r, children: r.children?.filter((c) => !SERVER_ONLY.includes(c.path ?? '')) }) as RouteObject)
   : allRoutes;

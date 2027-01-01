@@ -24,6 +24,7 @@ export const ERROR_CODES = [
   'CONFLICT',
   'NOT_FOUND',
   'VOICE_NOT_CONFIGURED',
+  'PLUS_REQUIRED',
   'SERVER_ERROR',
   // client-side only
   'NETWORK',
@@ -54,6 +55,7 @@ export const ERROR_MESSAGES_AR: Record<ErrorCode, string> = {
   CONFLICT: 'ما زبطت العملية لأنها متعارضة مع الوضع الحالي. حدّث الصفحة وجرّب مرة ثانية.',
   NOT_FOUND: 'مش موجود.',
   VOICE_NOT_CONFIGURED: 'الدردشة الصوتية مش مفعّلة على هالخادم.',
+  PLUS_REQUIRED: 'هاللعبة من ألعاب KHABSA PLUS: المضيف لازم يكون مشترك، والباقي بيلعبوا ببلاش.',
   SERVER_ERROR: 'صار خطأ بالخادم. جرّب كمان شوي.',
   NETWORK: 'في مشكلة بالاتصال بالإنترنت. الغرفة ممكن تكون موجودة، جرّب مرة ثانية.',
   TIMEOUT: 'الخادم تأخر بالرد. جرّب مرة ثانية.',
@@ -87,6 +89,7 @@ function statusFor(code: ErrorCode): number {
     case 'SESSION_EXPIRED':
       return 401;
     case 'FORBIDDEN':
+    case 'PLUS_REQUIRED':
     case 'NOT_HOST':
     case 'NOT_MEMBER':
     case 'KICKED':

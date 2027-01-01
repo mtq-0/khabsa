@@ -23,6 +23,7 @@ function view(over: Omit<Partial<RoomView>, 'game'> & { game?: Record<string, un
     awards: null,
     voiceAvailable: false,
     packId: null,
+    plus: false,
     ...over,
     game: (over.game === undefined ? null : over.game) as RoomView['game'],
   };

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Camera, LogOut } from 'lucide-react';
+import { Camera, Crown, LogOut } from 'lucide-react';
 import { GAME_IDS, GAMES, type GameId } from '../../shared/games.ts';
 import type { SessionUser, UserSettings } from '../../shared/protocol.ts';
 import { api, errorText } from '../lib/api.ts';
@@ -118,6 +118,16 @@ function Settings() {
           احفظ
         </Button>
       </form>
+
+      {!PAGES && (
+        <Link to="/plus" className="card card-hover flex items-center gap-3 p-5" data-testid="settings-plus">
+          <Crown className="size-6 shrink-0 text-gold-300" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold">خبصة PLUS</span>
+            <span className="text-sm text-ink-300">اشتراكك، التجديد، وسجل الدفعات</span>
+          </span>
+        </Link>
+      )}
 
       <div className="card p-5">
         <h2 className="mb-2 font-bold">التفضيلات</h2>

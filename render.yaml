@@ -43,3 +43,12 @@ services:
         sync: false
       - key: CLOUDFLARE_TURN_KEY_API_TOKEN
         sync: false
+      # KHABSA PLUS (MyFatoorah). Secrets only here, never in the code. Sales stay off until PLUS_SALES_ENABLED=true.
+      - key: MYFATOORAH_API_KEY
+        sync: false
+      - key: MYFATOORAH_API_BASE
+        sync: false
+      - key: MYFATOORAH_CURRENCY
+        value: JOD
+      - key: PLUS_SALES_ENABLED
+        value: "false"

@@ -3,6 +3,7 @@
  * makes without any server. Unsupported features reply with a clear error.
  */
 import { AppError } from '../../shared/errors.ts';
+import { PLUS_PLANS } from '../../shared/plus.ts';
 import { GAME_IDS, isGameId } from '../../shared/games.ts';
 import { isValidAvatar, randomAvatar } from '../../shared/avatars.ts';
 import { ROOM_CODE_ALPHABET } from '../../shared/protocol.ts';
@@ -58,6 +59,10 @@ async function handle(path: string, method: string, body: Record<string, unknown
       favoriteGames: Array.isArray(body.favoriteGames) ? body.favoriteGames.filter(isGameId) : undefined,
     });
     return { user: toSessionUser(me) };
+  }
+  // KHABSA PLUS needs the server (payments are verified there): not sold in the GitHub edition
+  if (p === '/api/plus' && method === 'GET') {
+    return { available: false, currency: 'JOD', plans: Object.values(PLUS_PLANS), autoRenewSupported: null, active: false, subscription: null, payments: [] };
   }
   if (p === '/api/platform') {
     return {

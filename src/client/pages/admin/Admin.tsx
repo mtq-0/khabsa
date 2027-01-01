@@ -30,6 +30,7 @@ export default function AdminPage() {
     ['categories', 'التصنيفات'],
     ['reports', 'البلاغات'],
     ['users', 'المستخدمين'],
+    ['plus', 'PLUS'],
     ['settings', 'الإعدادات'],
     ['audit', 'السجل'],
   ];
@@ -52,6 +53,7 @@ export default function AdminPage() {
         <Route path="categories" element={<Categories />} />
         <Route path="reports" element={<Reports />} />
         <Route path="users" element={<Users />} />
+        <Route path="plus" element={<PlusAdmin />} />
         <Route path="settings" element={<PlatformSettings />} />
         <Route path="audit" element={<Audit />} />
       </Routes>
@@ -679,6 +681,46 @@ function PlatformSettings() {
         <textarea className="field mt-1" maxLength={300} value={ann ?? s.announcement} onChange={(e) => setAnn(e.target.value)} />
       </label>
       <Button onClick={() => save({ announcement: ann ?? s.announcement })}>احفظ الإعلان</Button>
+    </div>
+  );
+}
+
+interface PlusDiag {
+  configured: boolean;
+  salesEnabled: boolean;
+  keyWorks: boolean;
+  methods: { id: number; name: string; currency: string }[];
+  recurring: boolean | null;
+  error?: string;
+}
+/** MyFatoorah status: is the key set and working, which methods, and does the account have Recurring (automatic renewal)? */
+function PlusAdmin() {
+  const [d, load] = useLoad<PlusDiag>('/api/admin/plus');
+  const [checking, setChecking] = useState(false);
+  if (!d) return <Skeleton className="h-40" />;
+  const yes = (v: boolean | null, y: string, n: string, u = 'ما انفحص بعد') => (v === null ? u : v ? `✅ ${y}` : `❌ ${n}`);
+  return (
+    <div className="card max-w-2xl space-y-3 p-5" data-testid="admin-plus">
+      <p>MyFatoorah: {d.configured ? '✅ المفتاح موجود (MYFATOORAH_API_KEY)' : '❌ مش مربوط: ضيف MYFATOORAH_API_KEY بإعدادات Render'}</p>
+      {d.configured && <p>المفتاح: {yes(d.keyWorks, 'شغّال', `ما اشتغل${d.error ? `: ${d.error}` : ''}`)}</p>}
+      <p>البيع: {d.salesEnabled ? '✅ مفتوح (PLUS_SALES_ENABLED=true)' : '⏸ مسكّر. افتحه بـ PLUS_SALES_ENABLED=true لما تكون جاهز'}</p>
+      <p>التجديد التلقائي (Recurring): {yes(d.recurring, 'مفعّل على حسابك', 'مش مفعّل على حسابك: الاشتراك بيكون لمدة وحدة وبيتجدد يدوي. اطلب تفعيله من مدير حسابك بـ MyFatoorah')}</p>
+      {!!d.methods.length && <p className="text-sm text-ink-300">طرق الدفع: {d.methods.map((m) => `${m.name} (#${m.id}, ${m.currency})`).join('، ')}</p>}
+      {d.configured && d.keyWorks && (
+        <Button
+          variant="secondary"
+          loading={checking}
+          onClick={async () => {
+            setChecking(true);
+            await run(() => api('/api/admin/plus/check-recurring', { body: {} }), load);
+            setChecking(false);
+          }}
+          data-testid="check-recurring"
+        >
+          افحص التجديد التلقائي مع MyFatoorah
+        </Button>
+      )}
+      <p className="text-xs text-ink-400">الفحص بيعمل فاتورة تجريبية وحدة غير مدفوعة (ما بينسحب ولا فلس) عشان يعرف إذا الحساب بيسمح بالتجديد.</p>
     </div>
   );
 }

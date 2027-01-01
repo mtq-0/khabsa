@@ -28,6 +28,9 @@ import { authRoutes } from './routes/auth.ts';
 import { socialRoutes } from './routes/social.ts';
 import { roomRoutes } from './routes/rooms.ts';
 import { adminRoutes } from './routes/admin.ts';
+import { plusRoutes } from './routes/plus.ts';
+import { MyFatoorahClient } from './plus/myfatoorah.ts';
+import { PlusService } from './plus/plus.ts';
 
 export interface BuiltApp {
   app: FastifyInstance;
@@ -68,6 +71,16 @@ export async function buildApp(config: Config, opts: { db?: Db; log?: boolean } 
   const content = new ContentRepo(db);
   const stats = new StatsService(db);
   const presence = new PresenceTracker();
+  // KHABSA PLUS: the room host's subscription unlocks PLUS games for everybody in the room
+  const plus = new PlusService(db, {
+    client: config.plus.apiKey ? new MyFatoorahClient({ apiKey: config.plus.apiKey, apiBase: config.plus.apiBase }) : null,
+    salesEnabled: config.plus.salesEnabled,
+    currency: config.plus.currency,
+    paymentMethodId: config.plus.paymentMethodId,
+    publicUrl: config.publicUrl,
+    retryCount: config.plus.retryCount,
+  });
+  await plus.init();
   const rooms = new RoomManager({
     db,
     io,
@@ -76,10 +89,11 @@ export async function buildApp(config: Config, opts: { db?: Db; log?: boolean } 
     platform,
     engines: createEngines({ sign: (id, viewer) => signer.sign(id, viewer) }),
     voiceAvailable: voice.available,
+    isPlus: (userId) => plus.isPlus(userId),
     idleMinutes: config.roomIdleMinutes,
     onKick: (room, userId) => void voice.removeParticipant(room.id, userId),
   });
-  const ctx: AppContext = { config, db, sessions: new SessionStore(db, config.sessionDays), content, stats, platform, rooms, storage, signer, voice, tmdb: new TmdbService(config.tmdb), ice: new IceService(iceConfigFromEnv()), limits: limits(config.ipRateLimitScale), io };
+  const ctx: AppContext = { config, db, sessions: new SessionStore(db, config.sessionDays), content, stats, platform, rooms, storage, signer, voice, tmdb: new TmdbService(config.tmdb), ice: new IceService(iceConfigFromEnv()), limits: limits(config.ipRateLimitScale), io, plus };
 
   // ------------------------------------------------------------ security
   app.decorateRequest('user', null);
@@ -90,7 +104,8 @@ export async function buildApp(config: Config, opts: { db?: Db; log?: boolean } 
       // CSRF: cookies are SameSite=Lax and every mutating call must carry a
       // custom header (cannot be sent cross-site without a CORS preflight) and
       // a same-origin Origin header when the browser provides one.
-      if (req.headers['x-khabsa'] !== '1') throw new AppError('FORBIDDEN', 'طلب غير موثوق.');
+      // (MyFatoorah's server-to-server webhook cannot send our header; it is verified by re-checking with MyFatoorah instead)
+      if (req.url !== '/api/plus/webhook' && req.headers['x-khabsa'] !== '1') throw new AppError('FORBIDDEN', 'طلب غير موثوق.');
       const origin = req.headers.origin;
       if (origin && config.env === 'production' && !config.allowedOrigins.includes(origin)) throw new AppError('FORBIDDEN', 'مصدر غير موثوق.');
     }
@@ -133,6 +148,7 @@ export async function buildApp(config: Config, opts: { db?: Db; log?: boolean } 
   socialRoutes(app, ctx, presence);
   roomRoutes(app, ctx);
   adminRoutes(app, ctx);
+  plusRoutes(app, ctx);
 
   // ------------------------------------------------------------- static
   // public media (avatars) are stored in the database; file names are random uuids so they can be cached forever
@@ -168,12 +184,16 @@ export async function buildApp(config: Config, opts: { db?: Db; log?: boolean } 
   if (restored) console.log(`[rooms] restored ${restored} rooms`);
   const purge = setInterval(() => void ctx.sessions.purgeExpired().catch(() => {}), 3600_000);
   purge.unref();
+  // PLUS: expire ended periods and catch up with renewals that a missed webhook did not report
+  const plusTick = setInterval(() => void plus.reconcile().catch((e: unknown) => console.error('[plus] reconcile', e instanceof Error ? e.message : e)), 3 * 3600_000);
+  plusTick.unref();
 
   return {
     app,
     ctx,
     async close() {
       clearInterval(purge);
+      clearInterval(plusTick);
       await rooms.shutdown();
       io.close();
       await app.close();

@@ -92,6 +92,8 @@ export interface RoomView {
   voiceAvailable: boolean;
   /** custom content pack chosen for the selected game (null = official) */
   packId: string | null;
+  /** the host has KHABSA PLUS: PLUS games and features are on for everybody in this room */
+  plus: boolean;
 }
 
 export interface FinalRanking {
