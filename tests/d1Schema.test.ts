@@ -32,13 +32,21 @@ afterAll(async () => {
 
 /** columns that intentionally live elsewhere on Cloudflare: the file bytes are R2 objects under the same key */
 const MOVED: Record<string, string[]> = { files: ['data'] };
+/**
+ * Cloudflare-only additions (migrations-d1/0002_live_rooms.sql): the room summary that each room's Durable Object writes,
+ * and who is online (Node keeps both in memory). Nothing from Postgres maps onto them, so a data copy ignores them.
+ */
+const CF_ONLY = { tables: ['presence'], columns: { rooms: ['summary'] } as Record<string, string[]>, fks: ['presence.user_id->users'] };
 
 const pgTables = async () =>
   (await pg.query<{ table_name: string }>(`select table_name from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE' and table_name <> 'schema_migrations'`)).rows
     .map((r) => r.table_name)
     .sort();
 const liteTables = () =>
-  (lite.prepare(`select name from sqlite_master where type = 'table' and name not like 'sqlite_%'`).all() as { name: string }[]).map((r) => r.name).sort();
+  (lite.prepare(`select name from sqlite_master where type = 'table' and name not like 'sqlite_%'`).all() as { name: string }[])
+    .map((r) => r.name)
+    .filter((n) => !CF_ONLY.tables.includes(n))
+    .sort();
 
 describe('D1 schema = Postgres schema', () => {
   it('has the same tables', async () => {
@@ -52,7 +60,7 @@ describe('D1 schema = Postgres schema', () => {
       ).rows;
       const lc = lite.prepare(`pragma table_info(${t})`).all() as { name: string; notnull: number; pk: number }[];
       const expected = pc.filter((c) => !MOVED[t]?.includes(c.column_name));
-      expect(lc.map((c) => c.name).sort(), t).toEqual(expected.map((c) => c.column_name).sort());
+      expect(lc.map((c) => c.name).filter((n) => !CF_ONLY.columns[t]?.includes(n)).sort(), t).toEqual(expected.map((c) => c.column_name).sort());
       for (const c of expected) {
         const l = lc.find((x) => x.name === c.column_name)!;
         // SQLite reports primary-key columns as nullable unless declared not null; Postgres forces them not null
@@ -94,7 +102,7 @@ describe('D1 schema = Postgres schema', () => {
       )
     ).rows.map((r) => `${r.t}.${r.c}->${r.ft}`);
     const liteFk = liteTables().flatMap((t) => (lite.prepare(`pragma foreign_key_list(${t})`).all() as { table: string; from: string }[]).map((f) => `${t}.${f.from}->${f.table}`));
-    expect([...new Set(liteFk)].sort()).toEqual([...new Set(pgFk)].sort());
+    expect([...new Set(liteFk)].filter((f) => !CF_ONLY.fks.includes(f)).sort()).toEqual([...new Set(pgFk)].sort());
   });
 });
 

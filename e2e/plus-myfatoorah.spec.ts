@@ -35,14 +35,14 @@ test('KHABSA PLUS: real sandbox checkout, server-side verification, status, hist
   expect(cvvDone).toBe(true);
   await page.getByRole('button', { name: /Pay Now|ادفع/ }).click();
   // 3-D Secure test page (if shown), then back to /api/plus/callback -> /plus
-  for (let i = 0; i < 40 && !/localhost:3334\/plus/.test(page.url()); i++) {
+  for (let i = 0; i < 40 && !/\/plus(\?|$)/.test(page.url()); i++) {
     for (const f of page.frames()) {
       const b = f.locator('input[type=submit], button:has-text("Submit")').first();
       if (await b.isVisible().catch(() => false)) await b.click().catch(() => {});
     }
     await page.waitForTimeout(1500);
   }
-  await expect(page).toHaveURL(/localhost:3334\/plus/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/plus(\?|$)/, { timeout: 30_000 });
   await expect(page.getByTestId('plus-status')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId('plus-history')).toContainText('مدفوع');
   const st = await (await page.request.get('/api/plus')).json();

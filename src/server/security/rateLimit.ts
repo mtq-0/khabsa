@@ -12,17 +12,17 @@ export class RateLimiter {
   private buckets = new Map<string, Bucket>();
   private readonly capacity: number;
   private readonly refillPerMs: number;
-  private timer: NodeJS.Timeout;
+  private lastPrune = Date.now();
 
   constructor(capacity: number, perSeconds: number) {
     this.capacity = capacity;
     this.refillPerMs = capacity / (perSeconds * 1000);
-    this.timer = setInterval(() => this.prune(), 60_000);
-    this.timer.unref?.();
   }
 
   /** Returns true when the action is allowed. */
   take(key: string, cost = 1, now = Date.now()): boolean {
+    // pruned lazily (no background timer: also runs inside Cloudflare Workers and Durable Objects)
+    if (now - this.lastPrune > 60_000) this.prune(now);
     let b = this.buckets.get(key);
     if (!b) {
       b = { tokens: this.capacity, updated: now };
@@ -35,15 +35,14 @@ export class RateLimiter {
     return true;
   }
 
-  private prune() {
-    const now = Date.now();
+  private prune(now = Date.now()) {
+    this.lastPrune = now;
     for (const [k, b] of this.buckets) {
       if (b.tokens + (now - b.updated) * this.refillPerMs >= this.capacity) this.buckets.delete(k);
     }
   }
 
   dispose() {
-    clearInterval(this.timer);
     this.buckets.clear();
   }
 }

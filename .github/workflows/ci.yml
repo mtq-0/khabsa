@@ -27,6 +27,8 @@ jobs:
         run: npm run typecheck
       - name: Production build
         run: npm run build
+      - name: Cloudflare client build (the Worker's static assets)
+        run: npm run build:cf
       - name: Local D1 schema for the Worker tests (workerd, no Cloudflare account needed)
         run: npm run cf:migrate:local
       - name: Unit, integration, database, security and Worker tests

@@ -20,8 +20,9 @@
     "build:pages": "vite build --mode pages && node scripts/build-pages-content.ts dist-pages && node -e \"require('fs').writeFileSync('dist-pages/.nojekyll','')\"",
     "preview:pages": "node scripts/serve-pages.mjs",
     "test:pages": "playwright test -c playwright.pages.config.ts",
-    "cf:dev": "vite build && wrangler dev",
-    "cf:migrate:local": "wrangler d1 migrations apply khabsa-web --local"
+    "cf:dev": "npm run build:cf && wrangler dev",
+    "cf:migrate:local": "wrangler d1 migrations apply khabsa-web --local",
+    "build:cf": "vite build --mode cloudflare"
   },
   "license": "UNLICENSED",
   "type": "module",

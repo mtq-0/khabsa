@@ -28,17 +28,33 @@ function pagesEdition(): Plugin {
   };
 }
 
+/**
+ * `vite build --mode cloudflare` produces the client the Cloudflare Worker serves (dist/cloudflare): the same app as
+ * the server edition, with the realtime transport over the Worker's WebSockets instead of Socket.IO.
+ */
+function cloudflareEdition(): Plugin {
+  return {
+    name: 'khabsa-cloudflare-edition',
+    enforce: 'pre',
+    resolveId(source, importer) {
+      if (source === './socketTransport.ts' && importer?.endsWith('/src/client/lib/socket.ts')) return resolve('src/client/cf/transport.ts');
+      return null;
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const pages = mode === 'pages';
+  const cloudflare = mode === 'cloudflare';
   return {
-    plugins: [react(), tailwindcss(), ...(pages ? [pagesEdition()] : [])],
+    plugins: [react(), tailwindcss(), ...(pages ? [pagesEdition()] : []), ...(cloudflare ? [cloudflareEdition()] : [])],
     root: '.',
     publicDir: 'public',
     // GitHub Pages serves the site under /<repo>/
     base: pages ? (process.env.PAGES_BASE ?? '/khabsa/') : '/',
     define: pages ? { 'import.meta.env.VITE_KHABSA_PAGES': JSON.stringify('1') } : {},
     build: {
-      outDir: pages ? 'dist-pages' : 'dist/client',
+      outDir: pages ? 'dist-pages' : cloudflare ? 'dist/cloudflare' : 'dist/client',
       emptyOutDir: true,
       sourcemap: false,
       chunkSizeWarningLimit: 900,

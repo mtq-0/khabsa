@@ -1,3 +1,6 @@
+// the request/reply fields the routes use (cookies, file uploads); type-only, nothing is loaded at runtime
+import type {} from '@fastify/cookie';
+import type {} from '@fastify/multipart';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { ZodType } from 'zod';
 import type { Config } from './config.ts';
