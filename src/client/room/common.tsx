@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { CountUp } from '../components/motion.tsx';
 import { Crown } from 'lucide-react';
 import type { GameViewBase, MemberView, RoomView } from '../../shared/protocol.ts';
 import type { GameId } from '../../shared/games.ts';
@@ -35,7 +36,7 @@ export function PhaseHeader({ game, title, subtitle, total }: { game: GameViewBa
   const { clockOffset } = useRoomContext();
   const mood: Mood = game.phase === 'vote' ? 'sly' : /verdict|reveal|results|roundEnd|turnEnd/.test(game.phase) ? 'shock' : /discuss|guess|answer|choose/.test(game.phase) ? 'think' : 'happy';
   return (
-    <div className="stage relative mb-5 flex min-h-24 items-center gap-3 overflow-hidden rounded-[var(--radius-tile)] py-3 ps-24 pe-4 sm:min-h-28 sm:ps-32" style={gameVars(game.gameId)}>
+    <div key={game.phaseKey} className="stage stage-sweep relative mb-5 flex min-h-24 animate-rise items-center gap-3 overflow-hidden rounded-[var(--radius-tile)] py-3 ps-24 pe-4 sm:min-h-28 sm:ps-32" style={gameVars(game.gameId)}>
       <span className="absolute -bottom-3 start-1 sm:start-3" key={game.phaseKey}>
         <Mascot game={game.gameId} mood={mood} className="size-24 animate-pop sm:size-28" />
       </span>
@@ -111,7 +112,7 @@ export function Scoreboard({ view, scores, teams }: { view: RoomView; scores: Re
           <span className="w-6 text-center font-display text-xl text-ink-300">{i + 1}</span>
           <PlayerTag m={byId.get(id)} size={26} />
           {teams && <span className={cx('size-2.5 rounded-full', teams[id] === 0 ? 'bg-brand-400' : 'bg-volt-400')} />}
-          <span className="ms-auto font-bold tabular-nums text-volt-300">{s}</span>
+          <CountUp value={s} className="ms-auto font-bold tabular-nums text-volt-300" />
         </li>
       ))}
     </ol>

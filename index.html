@@ -15,7 +15,19 @@
     <title>خبصة | KHABSA — اللعب بلّش... والخبصة علينا!</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- splash: shown until React renders into #root (no script needed, removed on the first render) -->
+    <div id="root">
+      <style>
+        .ks { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(40rem 28rem at 50% 40%, rgb(124 58 237 / .35), transparent 70%), #090817; }
+        html[data-theme='light'] .ks { background: radial-gradient(40rem 28rem at 50% 40%, rgb(124 58 237 / .18), transparent 70%), #f3f1fb; }
+        .ks img { width: 96px; height: 96px; border-radius: 28px; box-shadow: 0 20px 60px -16px rgb(124 58 237 / .9); animation: ksb 1.6s ease-in-out infinite; }
+        .ks i { position: absolute; bottom: calc(50% - 86px); width: 120px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, transparent, #22d3ee, #a879ff, transparent); background-size: 200% 100%; animation: ksl 1.2s linear infinite; }
+        @keyframes ksb { 50% { transform: translateY(-6px) scale(1.03); } }
+        @keyframes ksl { to { background-position: -200% 0; } }
+        @media (prefers-reduced-motion: reduce) { .ks img, .ks i { animation: none; } }
+      </style>
+      <div class="ks" role="status" aria-label="عم نحمّل خبصة"><img src="/icon.svg" alt="" /><i></i></div>
+    </div>
     <noscript>خبصة بدها جافاسكربت لتشتغل.</noscript>
     <script type="module" src="/src/client/main.tsx"></script>
   </body>

@@ -96,16 +96,17 @@ export function Layout() {
         </div>
       </header>
       <ConnectionBanner />
-      <main className={cx('mx-auto w-full max-w-7xl flex-1 px-4', inRoom ? 'py-2 md:py-4' : 'py-6 pb-28 md:pb-10')}>
+      <main className={cx('mx-auto w-full max-w-7xl flex-1 px-4', inRoom ? 'py-2 md:py-4' : 'py-6 pb-32 md:pb-10')}>
         {/* one short entrance per page (keyed by the path, so a room never replays it mid-game) */}
         <div key={loc.pathname.startsWith('/admin') ? '/admin' : loc.pathname} className="page-in">
           <Outlet />
         </div>
       </main>
       {!inRoom && (
-        <nav className="glass-bar safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-x-0 border-b-0 md:hidden" aria-label="التنقل السفلي">
+        // phones: a floating glass bar above the home indicator, not a flat strip glued to the edge
+        <nav className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-5 rounded-[1.6rem] border border-white/10 bg-ink-900/80 px-1 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.75),inset_0_1px_0_rgb(255_255_255/0.08)] backdrop-blur-xl md:hidden" aria-label="التنقل السفلي">
           {[...NAV, { to: '/settings', label: 'حسابي', icon: Settings }].map((n) => (
-            <NavLink key={n.to} to={n.to} end={'end' in n ? n.end : false} className={({ isActive }) => cx('group flex flex-col items-center gap-0.5 pt-2 pb-1 text-[11px] font-bold transition-colors', isActive ? 'nav-on text-ink-100' : 'text-ink-400')}>
+            <NavLink key={n.to} to={n.to} end={'end' in n ? n.end : false} className={({ isActive }) => cx('group flex min-h-14 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-bold transition-colors', isActive ? 'nav-on text-ink-100' : 'text-ink-400')}>
               <span className="grid h-8 w-12 place-items-center rounded-xl transition duration-200 group-[.nav-on]:-translate-y-0.5 group-[.nav-on]:bg-grad-brand group-[.nav-on]:text-[#fff] group-[.nav-on]:shadow-[0_6px_16px_-6px_rgb(124_58_237/0.9)]">
                 <n.icon className="size-5" />
               </span>

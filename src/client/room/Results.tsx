@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { CountUp } from '../components/motion.tsx';
 import { RotateCcw, LayoutGrid } from 'lucide-react';
 import { GAMES } from '../../shared/games.ts';
 import type { RoomView } from '../../shared/protocol.ts';
@@ -63,7 +64,7 @@ export function Results({ view }: { view: RoomView }) {
                     <p className="w-full truncate text-center text-sm font-bold sm:text-base">{name(r.playerId)}</p>
                     <span className="font-display text-4xl leading-none" aria-label={`المركز ${r.place}`}>{r.place}</span>
                     <p className="text-sm font-bold">
-                      <bdi dir="ltr">{r.score}</bdi> نقطة
+                      <bdi dir="ltr"><CountUp value={r.score} duration={1100} /></bdi> نقطة
                     </p>
                   </div>
                 </div>

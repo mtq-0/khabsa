@@ -225,12 +225,12 @@ export function Countdown({ deadline, offset, total, size = 'md' }: { deadline: 
   const color = urgent ? PALETTE.coral : PALETTE.cyan;
   return (
     <div
-      className={cx('grid shrink-0 place-items-center rounded-full tabular-nums', urgent && 'animate-wiggle', size === 'sm' ? 'size-10 text-base' : 'size-16 text-3xl')}
+      className={cx('countdown grid shrink-0 place-items-center rounded-full tabular-nums transition-[box-shadow] duration-300', urgent && 'countdown-urgent', size === 'sm' ? 'size-10 text-base' : 'size-16 text-3xl')}
       style={{ background: `conic-gradient(${color} ${pct * 360}deg, rgb(255 255 255 / 0.1) 0)`, boxShadow: `0 0 22px -6px ${color}` }}
       aria-label={`باقي ${s} ثانية`}
       role="timer"
     >
-      <span className={cx('grid place-items-center rounded-full bg-[#0d0c20] font-display text-[#fff]', size === 'sm' ? 'size-8' : 'size-12')} key={urgent ? s : 'calm'}>
+      <span className={cx('grid place-items-center rounded-full bg-[#0d0c20] font-display text-[#fff]', urgent && 'countdown-tick', size === 'sm' ? 'size-8' : 'size-12')} key={urgent ? s : 'calm'}>
         {s}
       </span>
     </div>
