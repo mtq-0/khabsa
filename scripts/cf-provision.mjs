@@ -48,12 +48,19 @@ if (!kv) {
   kv = await api('POST', '/storage/kv/namespaces', { title: NAMES.kv });
   done.push(`created KV ${NAMES.kv}`);
 } else done.push(`found KV ${NAMES.kv}`);
-// R2
-const buckets = (await api('GET', `/r2/buckets?name_contains=${encodeURIComponent(NAMES.r2)}`)).buckets ?? [];
-if (!buckets.some((b) => b.name === NAMES.r2)) {
-  await api('POST', '/r2/buckets', { name: NAMES.r2 });
-  done.push(`created R2 ${NAMES.r2}`);
-} else done.push(`found R2 ${NAMES.r2}`);
+// R2 (it has to be switched on once in the Cloudflare dashboard; until then staging runs without the MEDIA binding)
+let r2 = true;
+try {
+  const buckets = (await api('GET', `/r2/buckets?name_contains=${encodeURIComponent(NAMES.r2)}`)).buckets ?? [];
+  if (!buckets.some((b) => b.name === NAMES.r2)) {
+    await api('POST', '/r2/buckets', { name: NAMES.r2 });
+    done.push(`created R2 ${NAMES.r2}`);
+  } else done.push(`found R2 ${NAMES.r2}`);
+} catch (e) {
+  if (!/10042|enable R2/i.test(String(e))) throw e;
+  r2 = false;
+  done.push('R2 is not enabled on this account: staging is deployed WITHOUT the MEDIA binding (enable R2 in the dashboard, then run this again)');
+}
 
 // write the ids into the staging block only
 const file = 'wrangler.jsonc';
@@ -64,7 +71,8 @@ const head = src.slice(0, at);
 const block = src
   .slice(at)
   .replace(/("database_name": "khabsa-staging", "database_id": ")[^"]+"/, `$1${db.uuid}"`)
-  .replace(/("binding": "CACHE", "id": ")[^"]+"/, `$1${kv.id}"`);
+  .replace(/("binding": "CACHE", "id": ")[^"]+"/, `$1${kv.id}"`)
+  .replace(/\n\s*"r2_buckets": \[\{ "binding": "MEDIA", "bucket_name": "khabsa-media-staging" \}\],/, r2 ? (m) => m : '');
 writeFileSync(file, head + block);
 console.log(done.join('\n'));
-console.log(`D1 ${db.uuid} · KV ${kv.id} · R2 ${NAMES.r2} written to ${file} (${envName})`);
+console.log(`D1 ${db.uuid} · KV ${kv.id} · R2 ${r2 ? NAMES.r2 : 'not enabled'} written to ${file} (${envName})`);

@@ -21,7 +21,7 @@
     "preview:pages": "node scripts/serve-pages.mjs",
     "test:pages": "playwright test -c playwright.pages.config.ts",
     "cf:dev": "vite build && wrangler dev",
-    "cf:migrate:local": "wrangler d1 migrations apply khabsa --local"
+    "cf:migrate:local": "wrangler d1 migrations apply khabsa-web --local"
   },
   "license": "UNLICENSED",
   "type": "module",

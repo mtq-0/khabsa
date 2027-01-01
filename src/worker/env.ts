@@ -4,8 +4,8 @@ export interface Env {
   ASSETS: Fetcher;
   /** D1: accounts, sessions, content, matches, PLUS... (schema: migrations-d1/) */
   DB: D1Database;
-  /** R2: uploaded files and game photos (the bytes of the `files` table, same keys) */
-  MEDIA: R2Bucket;
+  /** R2 (optional until R2 is enabled on the account): uploaded files and game photos (the bytes of the `files` table, same keys) */
+  MEDIA?: R2Bucket;
   /** KV: small cached values (platform settings, popular games) */
   CACHE: KVNamespace;
   /** one Durable Object per multiplayer room */

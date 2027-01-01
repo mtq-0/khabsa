@@ -17,7 +17,9 @@ const SECURITY_HEADERS: Record<string, string> = {
 };
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: SECURITY_HEADERS });
 
-async function check(name: string, fn: () => Promise<unknown>): Promise<[string, { ok: boolean; ms: number; error?: string }]> {
+type Check = { ok: boolean; ms: number; error?: string; skipped?: string };
+async function check(name: string, fn: (() => Promise<unknown>) | null, skipped?: string): Promise<[string, Check]> {
+  if (!fn) return [name, { ok: false, ms: 0, skipped }];
   const t0 = Date.now();
   try {
     await fn();
@@ -34,9 +36,7 @@ export async function health(env: Env) {
         const r = await env.DB.prepare(`select count(*) as n from sqlite_master where type = 'table' and name in ('users', 'content_items', 'plus_subscriptions')`).first<{ n: number }>();
         if (r?.n !== 3) throw new Error('schema missing: run the D1 migrations');
       }),
-      check('r2', async () => {
-        await env.MEDIA.head('health/does-not-exist');
-      }),
+      check('r2', env.MEDIA ? async () => void (await env.MEDIA!.head('health/does-not-exist')) : null, 'R2 is not bound (enable R2 on the Cloudflare account)'),
       check('kv', async () => {
         await env.CACHE.get('health');
       }),
@@ -47,7 +47,8 @@ export async function health(env: Env) {
       }),
     ]),
   );
-  const ok = Object.values(checks).every((c) => c.ok);
+  // a binding that is not configured yet is reported (skipped), not counted as healthy
+  const ok = Object.values(checks).every((c) => c.ok || !!c.skipped);
   return { ok, env: env.KHABSA_ENV, version: env.KHABSA_VERSION ?? 'dev', checks };
 }
 

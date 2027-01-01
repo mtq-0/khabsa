@@ -3,6 +3,12 @@
 Production stays on Render. This stage adds the Cloudflare side next to it, deploys only a **staging** Worker, and
 touches no production data.
 
+## Live staging (deployed 2027-01-01 from this branch)
+- URL: https://khabsa-staging.mtq974410.workers.dev. `/api/health`: D1 ok, KV ok, Durable Objects ok, **R2 skipped** (R2 is not enabled on the account yet). The client, deep links and the quick-chat mp3 are served; `/api/*` answers NOT_MIGRATED.
+- Resources on the account: D1 `khabsa-staging` (schema applied), KV `khabsa-staging-cache`, Worker `khabsa-staging`.
+- **Name clash avoided:** the account already has a Worker and a D1 called `khabsa` (the khabsa-party deployment). This project's production names are therefore `khabsa-web` / `khabsa-web-media`, so a future production deploy can never overwrite khabsa-party.
+- **R2:** Cloudflare answers "Please enable R2 through the Cloudflare Dashboard". It has to be switched on once (R2 → Enable; the free tier is 10 GB, and Cloudflare asks for a payment method). Until then the provisioning deploys staging without the MEDIA binding and the health check reports it as skipped. R2 is needed from stage 3 (uploaded files and photos).
+
 ## What is here
 | Piece | File | Status |
 | --- | --- | --- |
@@ -23,7 +29,7 @@ touches no production data.
 ## Passwords: existing accounts keep working
 - Render stores `scrypt$16384$<salt>$<key>` (N=16384, r=8, p=1, 64-byte key, `node:crypto`).
 - With `nodejs_compat`, workerd has `node:crypto` scrypt. The test runs **the same `src/server/auth/auth.ts`** inside workerd. A hash made on Render verifies in the Worker, a wrong password fails, and a hash made in the Worker verifies on Render. So **nobody has to reset a password**, and Render stays a working fallback even after someone changes their password on Cloudflare.
-- Cost: about 30 ms per hash on this machine (wall time). The Workers Free plan allows 10 ms CPU per request, so login and register would fail there. The **Workers Paid plan ($5/month, 30 s CPU)** is needed. I will confirm it with the real CPU time that staging reports (Workers Observability) before asking you to switch. The alternative, lowering the scrypt cost, would weaken every account and is not recommended.
+- Cost, **measured on Cloudflare**: a temporary probe Worker ran the same verify code on the account (it was deleted after the test). Workers Analytics reported **CPU time p50 = 45 ms, p99 = 67 ms** per password check (29 requests, 0 errors). The account is on the **Free plan** (no subscriptions), whose limit is 10 ms CPU per request. Cloudflare tolerated the overrun in this short test, but it is not guaranteed and fails under steady use. So the **Workers Paid plan ($5/month, 30 s CPU) is needed** before accounts log in on Cloudflare (stage 3). Lowering the scrypt cost would weaken every account and is not recommended.
 
 ## Costs (only what is used)
 - Staging uses Workers, Static Assets, D1, R2, KV and SQLite Durable Objects. All of them have free quotas, and staging traffic stays well inside them.
