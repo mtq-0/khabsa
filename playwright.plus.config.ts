@@ -17,7 +17,7 @@ export default defineConfig({
     command: 'node src/server/index.ts',
     url: `http://localhost:${PORT}/api/health`,
     env: {
-      ...((base.webServer as { env: Record<string, string> }).env),
+      ...((base.webServer as { env?: Record<string, string> } | undefined)?.env ?? {}),
       PORT: String(PORT),
       PUBLIC_URL: `http://localhost:${PORT}`,
       STORAGE_DIR: '.tools/e2e-plus-storage',
