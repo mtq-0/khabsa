@@ -1,5 +1,4 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import type { Server } from 'socket.io';
 import type { ZodType } from 'zod';
 import type { Config } from './config.ts';
 import type { Db } from './db/db.ts';
@@ -7,7 +6,6 @@ import type { SessionStore, UserRow } from './auth/auth.ts';
 import type { ContentRepo } from './content/content.ts';
 import type { StatsService } from './stats/stats.ts';
 import type { Platform } from './platform.ts';
-import type { RoomManager } from './rooms/RoomManager.ts';
 import type { Storage, ImageSigner } from './storage/storage.ts';
 import type { VoiceService } from './voice/voice.ts';
 import type { IceService } from './voice/ice.ts';
@@ -15,9 +13,55 @@ import type { TmdbService } from './content/tmdb.ts';
 import type { Limits } from './security/rateLimit.ts';
 import type { PlusService } from './plus/plus.ts';
 import { AppError } from '../shared/errors.ts';
-import type { ClientToServerEvents, ServerToClientEvents } from '../shared/protocol.ts';
+import type { PublicRoomSummary, ServerToClientEvents } from '../shared/protocol.ts';
+import type { GameId } from '../shared/games.ts';
 
 export const SESSION_COOKIE = 'khabsa_sid';
+
+/** what the HTTP routes may know about a live room */
+export interface RoomInfo {
+  id: string;
+  code: string;
+  name: string;
+  hostId: string;
+  selectedGame: GameId;
+  status: 'lobby' | 'playing' | 'results';
+  capacity: number;
+  members: string[];
+  kicked: string[];
+}
+
+export interface LiveStats {
+  rooms: number;
+  players: number;
+  online: number;
+  playing: number;
+}
+
+export type RoomCreateOptions = { visibility?: 'public' | 'private'; capacity?: number; gameId?: GameId; name?: string; requestId?: string };
+
+/**
+ * The live rooms as seen from the HTTP routes. Node: one in-process RoomManager (rooms/directory.ts).
+ * Cloudflare: one Durable Object per room, with a summary row per room in D1 (worker/rooms.ts).
+ */
+export interface RoomDirectory {
+  create(user: UserRow, opts: RoomCreateOptions): Promise<{ code: string }>;
+  quickPlay(user: UserRow, gameId?: GameId): Promise<{ code: string }>;
+  listPublic(): Promise<PublicRoomSummary[]>;
+  stats(): Promise<LiveStats>;
+  info(code: string): Promise<RoomInfo | null>;
+  /** admin: every open room */
+  list(): Promise<(RoomInfo & { visibility: 'public' | 'private'; online: number; lastActivity: number })[]>;
+  /** admin: close a room for everybody */
+  close(code: string, reason: string): Promise<boolean>;
+}
+
+type UserEvent = 'friends:update' | 'invite:new';
+/** pushes to a player's open tabs, and who is online */
+export interface Realtime {
+  notify<E extends UserEvent>(userId: string, ev: E, ...payload: Parameters<ServerToClientEvents[E]>): void;
+  online(userIds: string[]): Promise<Set<string>>;
+}
 
 export interface AppContext {
   config: Config;
@@ -26,7 +70,8 @@ export interface AppContext {
   content: ContentRepo;
   stats: StatsService;
   platform: Platform;
-  rooms: RoomManager;
+  rooms: RoomDirectory;
+  realtime: Realtime;
   storage: Storage;
   signer: ImageSigner;
   voice: VoiceService;
@@ -36,7 +81,6 @@ export interface AppContext {
   limits: Limits;
   /** KHABSA PLUS subscriptions (MyFatoorah) */
   plus: PlusService;
-  io: Server<ClientToServerEvents, ServerToClientEvents>;
 }
 
 declare module 'fastify' {

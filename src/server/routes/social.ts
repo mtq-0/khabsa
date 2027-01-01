@@ -9,19 +9,18 @@ import { cleanMultiline } from '../security/text.ts';
 
 const uuid = z.uuid();
 
-export interface Presence {
-  isOnline(userId: string): boolean;
-}
-
-export function socialRoutes(app: FastifyInstance, ctx: AppContext, presence: Presence) {
+export function socialRoutes(app: FastifyInstance, ctx: AppContext) {
   const userCols = USER_COLUMNS.split(', ').map((c) => 'u.' + c).join(', ');
-  const pub = (u: UserRow) => {
+  /** who of these is online right now (one lookup per request) */
+  const onlineOf = (users: UserRow[]) => ctx.realtime.online(users.map((u) => u.id));
+  const pubWith = (online: Set<string>) => (u: UserRow) => {
     const showOnline = (u.settings?.showOnline ?? DEFAULT_USER_SETTINGS.showOnline) !== false;
-    return { ...toPublicUser(u), online: showOnline && presence.isOnline(u.id) };
+    return { ...toPublicUser(u), online: showOnline && online.has(u.id) };
   };
+  const pubOne = async (u: UserRow) => pubWith(await onlineOf([u]))(u);
   const isBlocked = async (a: string, b: string) =>
     (await ctx.db.query('select 1 from blocks where (blocker_id = $1 and blocked_id = $2) or (blocker_id = $2 and blocked_id = $1)', [a, b])).rowCount > 0;
-  const notify = (userId: string) => ctx.io.to(`user:${userId}`).emit('friends:update');
+  const notify = (userId: string) => ctx.realtime.notify(userId, 'friends:update');
 
   app.get('/api/friends', async (req) => {
     const me = requireUser(req);
@@ -37,6 +36,7 @@ export function socialRoutes(app: FastifyInstance, ctx: AppContext, presence: Pr
       [me.id],
     );
     const blocked = await ctx.db.query<UserRow>(`select ${userCols} from blocks b join users u on u.id = b.blocked_id where b.blocker_id = $1`, [me.id]);
+    const pub = pubWith(await onlineOf([...rows.rows, ...recent.rows]));
     return {
       friends: rows.rows.filter((r) => r.status === 'accepted').map(pub),
       incoming: rows.rows.filter((r) => r.status === 'pending' && r.requester_id !== me.id).map(pub),
@@ -52,10 +52,10 @@ export function socialRoutes(app: FastifyInstance, ctx: AppContext, presence: Pr
     if (q.length < 2) return { users: [] };
     const like = q.replace(/[%_\\]/g, '\\$&') + '%';
     const r = await ctx.db.query<UserRow>(
-      `select ${USER_COLUMNS} from users where not is_guest and not banned and (lower(username) like lower($1) or lower(display_name) like lower($1)) order by xp desc limit 15`,
+      `select ${USER_COLUMNS} from users where not is_guest and not banned and (lower(username) like lower($1) escape '\\' or lower(display_name) like lower($1) escape '\\') order by xp desc limit 15`,
       [like],
     );
-    return { users: r.rows.map(pub) };
+    return { users: r.rows.map(pubWith(await onlineOf(r.rows))) };
   });
 
   app.post('/api/friends/request', async (req) => {
@@ -78,18 +78,18 @@ export function socialRoutes(app: FastifyInstance, ctx: AppContext, presence: Pr
         [me.id, target.id],
       )
     ).rows[0];
-    if (existing?.status === 'accepted') return { status: 'friends', user: pub(target) };
+    if (existing?.status === 'accepted') return { status: 'friends', user: await pubOne(target) };
     if (existing && existing.requester_id === target.id) {
       // they already asked me: accept
       await ctx.db.query(`update friendships set status = 'accepted', responded_at = now() where requester_id = $1 and addressee_id = $2`, [target.id, me.id]);
       await ctx.stats.checkAchievements(ctx.db, me.id);
       await ctx.stats.checkAchievements(ctx.db, target.id);
       notify(target.id);
-      return { status: 'friends', user: pub(target) };
+      return { status: 'friends', user: await pubOne(target) };
     }
     if (!existing) await ctx.db.query('insert into friendships (requester_id, addressee_id) values ($1, $2) on conflict do nothing', [me.id, target.id]);
     notify(target.id);
-    return { status: 'outgoing', user: pub(target) };
+    return { status: 'outgoing', user: await pubOne(target) };
   });
 
   app.post('/api/friends/respond', async (req) => {
@@ -140,7 +140,8 @@ export function socialRoutes(app: FastifyInstance, ctx: AppContext, presence: Pr
     rateLimit(ctx, 'social', me.id);
     const body = parse(z.object({ code: z.string().max(12), userId: uuid }), req.body);
     const code = normalizeRoomCode(body.code);
-    if (!ctx.rooms.isMember(code, me.id)) throw new AppError('NOT_MEMBER');
+    const room = await ctx.rooms.info(code);
+    if (!room || !room.members.includes(me.id)) throw new AppError('NOT_MEMBER');
     const target = (await ctx.db.query<UserRow>(`select ${USER_COLUMNS} from users where id = $1 and not banned`, [body.userId])).rows[0];
     if (!target || target.id === me.id) throw new AppError('NOT_FOUND');
     if (await isBlocked(me.id, target.id)) throw new AppError('FORBIDDEN');
@@ -153,9 +154,8 @@ export function socialRoutes(app: FastifyInstance, ctx: AppContext, presence: Pr
        on conflict (room_code, from_user, to_user) where status = 'pending' do update set created_at = now() returning id, created_at`,
       [code, me.id, target.id],
     );
-    const room = ctx.rooms.roomByCode(code)!;
     const invite: InviteView = { id: r.rows[0].id, roomCode: code, roomName: room.name, gameId: room.selectedGame, from: toPublicUser(me), createdAt: r.rows[0].created_at };
-    ctx.io.to(`user:${target.id}`).emit('invite:new', invite);
+    ctx.realtime.notify(target.id, 'invite:new', invite);
     return { ok: true };
   });
 
@@ -171,7 +171,7 @@ export function socialRoutes(app: FastifyInstance, ctx: AppContext, presence: Pr
     );
     const invites: InviteView[] = [];
     for (const row of r.rows) {
-      const room = ctx.rooms.roomByCode(row.room_code);
+      const room = await ctx.rooms.info(row.room_code);
       if (!room) {
         await ctx.db.query(`update room_invites set status = 'expired' where id = $1`, [row.invite_id]);
         continue;

@@ -3,6 +3,7 @@ import { AppError, ERROR_MESSAGES_AR } from '../../shared/errors.ts';
 import type { Ack, ClientToServerEvents, ServerToClientEvents } from '../../shared/protocol.ts';
 import type { UserRow } from '../auth/auth.ts';
 import type { AppContext } from '../context.ts';
+import type { RoomManager } from './RoomManager.ts';
 import { SESSION_COOKIE } from '../context.ts';
 
 type Sock = Socket<ClientToServerEvents, ServerToClientEvents>;
@@ -52,7 +53,7 @@ export class PresenceTracker {
   }
 }
 
-export function attachSockets(io: Server<ClientToServerEvents, ServerToClientEvents>, ctx: AppContext, presence: PresenceTracker) {
+export function attachSockets(io: Server<ClientToServerEvents, ServerToClientEvents>, ctx: AppContext, presence: PresenceTracker, rooms: RoomManager) {
   io.use(async (socket, next) => {
     try {
       const origin = socket.handshake.headers.origin;
@@ -93,29 +94,29 @@ export function attachSockets(io: Server<ClientToServerEvents, ServerToClientEve
       handle(async (p: { code: string }) => {
         limit('roomJoin');
         const u = await user();
-        const view = await ctx.rooms.join(u, socket, p?.code);
-        const room = ctx.rooms.roomByCode(view.code);
-        if (room) for (const m of ctx.rooms.chatHistory(room)) socket.emit('room:chat', m);
+        const view = await rooms.join(u, socket, p?.code);
+        const room = rooms.roomByCode(view.code);
+        if (room) for (const m of rooms.chatHistory(room)) socket.emit('room:chat', m);
         return view;
       }),
     );
     socket.on(
       'room:leave',
       handle(async (p: { code: string }) => {
-        await ctx.rooms.leave(userId, p?.code);
+        await rooms.leave(userId, p?.code);
         return null;
       }),
     );
     socket.on(
       'room:sync',
-      handle(async (p: { code: string }) => ctx.rooms.getView(userId, p?.code)),
+      handle(async (p: { code: string }) => rooms.getView(userId, p?.code)),
     );
     socket.on(
       'room:action',
       handle(async (p) => {
         limit('action');
         const u = await user();
-        return ctx.rooms.action(u, p ?? {});
+        return rooms.action(u, p ?? {});
       }),
     );
     socket.on(
@@ -123,7 +124,7 @@ export function attachSockets(io: Server<ClientToServerEvents, ServerToClientEve
       handle(async (p) => {
         limit('chat');
         const u = await user();
-        await ctx.rooms.chat(u, p ?? {});
+        await rooms.chat(u, p ?? {});
         return null;
       }),
     );
@@ -132,7 +133,7 @@ export function attachSockets(io: Server<ClientToServerEvents, ServerToClientEve
       handle(async (p) => {
         limit('draw');
         const u = await user();
-        ctx.rooms.draw(u, socket, p ?? {});
+        rooms.draw(u, socket, p ?? {});
         return null;
       }),
     );
@@ -141,7 +142,7 @@ export function attachSockets(io: Server<ClientToServerEvents, ServerToClientEve
       handle(async (p: { code: string; on: boolean }) => {
         limit('action');
         const u = await user();
-        ctx.rooms.voicePresence(u, socket, p ?? ({} as never));
+        rooms.voicePresence(u, socket, p ?? ({} as never));
         return null;
       }),
     );
@@ -150,7 +151,7 @@ export function attachSockets(io: Server<ClientToServerEvents, ServerToClientEve
       handle(async (p) => {
         limit('voiceSignal');
         const u = await user();
-        ctx.rooms.voiceSignal(u, p ?? {});
+        rooms.voiceSignal(u, p ?? {});
         return null;
       }),
     );
@@ -159,13 +160,13 @@ export function attachSockets(io: Server<ClientToServerEvents, ServerToClientEve
       handle(async (p) => {
         // audio frames are frequent: no session re-check per frame (the socket was authenticated, bans disconnect it)
         if (!ctx.limits.voiceAudio.take(userId)) return null;
-        ctx.rooms.voiceAudio({ id: userId } as UserRow, p ?? {});
+        rooms.voiceAudio({ id: userId } as UserRow, p ?? {});
         return null;
       }),
     );
     socket.on(
       'draw:sync',
-      handle(async (p: { code: string }) => ctx.rooms.drawSync(userId, p?.code)),
+      handle(async (p: { code: string }) => rooms.drawSync(userId, p?.code)),
     );
     socket.on('presence:ping', (ack) => {
       if (typeof ack === 'function') ack({ ok: true, data: { now: Date.now() } });
@@ -173,7 +174,7 @@ export function attachSockets(io: Server<ClientToServerEvents, ServerToClientEve
 
     socket.on('disconnect', () => {
       presence.remove(userId);
-      ctx.rooms.onDisconnect(socket);
+      rooms.onDisconnect(socket);
     });
   });
 }

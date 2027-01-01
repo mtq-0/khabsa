@@ -17,6 +17,7 @@ import { StatsService } from './stats/stats.ts';
 import { Platform } from './platform.ts';
 import { RoomManager } from './rooms/RoomManager.ts';
 import { attachSockets, PresenceTracker } from './rooms/sockets.ts';
+import { localRealtime, localRoomDirectory } from './rooms/directory.ts';
 import { ImageSigner, Storage } from './storage/storage.ts';
 import { VoiceService } from './voice/voice.ts';
 import { IceService, iceConfigFromEnv } from './voice/ice.ts';
@@ -35,6 +36,8 @@ import { PlusService } from './plus/plus.ts';
 export interface BuiltApp {
   app: FastifyInstance;
   ctx: AppContext;
+  /** the in-process rooms (Node edition) */
+  rooms: RoomManager;
   close(): Promise<void>;
 }
 
@@ -93,7 +96,7 @@ export async function buildApp(config: Config, opts: { db?: Db; log?: boolean } 
     idleMinutes: config.roomIdleMinutes,
     onKick: (room, userId) => void voice.removeParticipant(room.id, userId),
   });
-  const ctx: AppContext = { config, db, sessions: new SessionStore(db, config.sessionDays), content, stats, platform, rooms, storage, signer, voice, tmdb: new TmdbService(config.tmdb), ice: new IceService(iceConfigFromEnv()), limits: limits(config.ipRateLimitScale), io, plus };
+  const ctx: AppContext = { config, db, sessions: new SessionStore(db, config.sessionDays), content, stats, platform, rooms: localRoomDirectory(rooms), realtime: localRealtime(io, presence), storage, signer, voice, tmdb: new TmdbService(config.tmdb), ice: new IceService(iceConfigFromEnv()), limits: limits(config.ipRateLimitScale), plus };
 
   // ------------------------------------------------------------ security
   app.decorateRequest('user', null);
@@ -145,7 +148,7 @@ export async function buildApp(config: Config, opts: { db?: Db; log?: boolean } 
   });
 
   authRoutes(app, ctx);
-  socialRoutes(app, ctx, presence);
+  socialRoutes(app, ctx);
   roomRoutes(app, ctx);
   adminRoutes(app, ctx);
   plusRoutes(app, ctx);
@@ -179,7 +182,7 @@ export async function buildApp(config: Config, opts: { db?: Db; log?: boolean } 
     return reply.status(404).send('Not found');
   });
 
-  attachSockets(io, ctx, presence);
+  attachSockets(io, ctx, presence, rooms);
   const restored = await rooms.restore();
   if (restored) console.log(`[rooms] restored ${restored} rooms`);
   const purge = setInterval(() => void ctx.sessions.purgeExpired().catch(() => {}), 3600_000);
@@ -191,6 +194,7 @@ export async function buildApp(config: Config, opts: { db?: Db; log?: boolean } 
   return {
     app,
     ctx,
+    rooms,
     async close() {
       clearInterval(purge);
       clearInterval(plusTick);

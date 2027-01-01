@@ -52,7 +52,7 @@ export function roomRoutes(app: FastifyInstance, ctx: AppContext) {
       voice: ctx.voice.available,
       tmdb: await usesTmdb(),
       games: GAME_IDS.map((id) => ({ id, enabled: games[id]?.enabled ?? true, featured: games[id]?.featured ?? false, sort: games[id]?.sort ?? 0, plays: played[id] ?? 0 })),
-      online: ctx.rooms.stats(),
+      online: await ctx.rooms.stats(),
     };
   });
 
@@ -95,7 +95,7 @@ export function roomRoutes(app: FastifyInstance, ctx: AppContext) {
     return ctx.rooms.quickPlay(u, body.gameId);
   });
 
-  app.get('/api/rooms/public', async () => ({ rooms: ctx.rooms.listPublic() }));
+  app.get('/api/rooms/public', async () => ({ rooms: await ctx.rooms.listPublic() }));
 
   /** Lets the join form distinguish "invalid code" / "not found" / "full" before connecting. */
   app.get('/api/rooms/:code', async (req) => {
@@ -103,11 +103,11 @@ export function roomRoutes(app: FastifyInstance, ctx: AppContext) {
     rateLimit(ctx, 'roomJoin', u.id);
     const code = normalizeRoomCode(String((req.params as { code: string }).code));
     if (!ROOM_CODE_RE.test(code)) throw new AppError('INVALID_CODE');
-    const room = ctx.rooms.roomByCode(code);
+    const room = await ctx.rooms.info(code);
     if (!room) throw new AppError('ROOM_NOT_FOUND');
-    const member = room.members.has(u.id);
-    if (room.kicked.has(u.id)) throw new AppError('KICKED');
-    return { code, name: room.name, gameId: room.selectedGame, players: room.members.size, capacity: room.capacity, status: room.status, member, full: !member && room.members.size >= room.capacity };
+    const member = room.members.includes(u.id);
+    if (room.kicked.includes(u.id)) throw new AppError('KICKED');
+    return { code, name: room.name, gameId: room.selectedGame, players: room.members.length, capacity: room.capacity, status: room.status, member, full: !member && room.members.length >= room.capacity };
   });
 
   // ------------------------------------------------------------------ voice
@@ -124,9 +124,9 @@ export function roomRoutes(app: FastifyInstance, ctx: AppContext) {
     if (!ctx.voice.available) throw new AppError('VOICE_NOT_CONFIGURED');
     const body = parse(z.object({ code: z.string().max(12) }), req.body);
     const code = normalizeRoomCode(body.code);
-    const room = ctx.rooms.roomByCode(code);
+    const room = await ctx.rooms.info(code);
     if (!room) throw new AppError('ROOM_NOT_FOUND');
-    if (!room.members.has(u.id)) throw new AppError('NOT_MEMBER');
+    if (!room.members.includes(u.id)) throw new AppError('NOT_MEMBER');
     return ctx.voice.token(room.id, { id: u.id, name: u.display_name, avatar: u.avatar });
   });
 

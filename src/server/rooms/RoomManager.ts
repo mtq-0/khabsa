@@ -124,6 +124,18 @@ export interface RoomDeps {
   onKick?: (room: Room, userId: string) => void;
   rng?: () => number;
   now?: () => number;
+  /** how often idle rooms are swept; null: the owner calls sweep() itself (Cloudflare: from the Durable Object alarm) */
+  sweepEveryMs?: number | null;
+  /** where room snapshots live (default: rooms.snapshot in the database; Cloudflare: Durable Object storage) */
+  snapshots?: SnapshotStore;
+  /** told when the room next needs to wake up for a game deadline (null: no deadline), so an alarm can back the timer up */
+  onWake?: (room: Room, at: number | null) => void;
+}
+
+export interface SnapshotStore {
+  save(room: Room, snapshot: SerializedRoom): Promise<void>;
+  closed(room: Room, reason: string): Promise<void>;
+  load(): Promise<{ snapshot: SerializedRoom; updatedAt: number }[]>;
 }
 
 const HOST_GRACE_MS = 45_000;
@@ -137,7 +149,7 @@ export class RoomManager {
   private byId = new Map<string, Room>();
   private createRequests = new Map<string, { requestId: string; code: string; at: number }>();
   private persistTimers = new Map<string, NodeJS.Timeout>();
-  private sweeper: NodeJS.Timeout;
+  private sweeper: NodeJS.Timeout | null;
   private deps: RoomDeps;
   private rng: () => number;
   private now: () => number;
@@ -146,8 +158,9 @@ export class RoomManager {
     this.deps = deps;
     this.rng = deps.rng ?? Math.random;
     this.now = deps.now ?? Date.now;
-    this.sweeper = setInterval(() => void this.sweep(), 15_000);
-    this.sweeper.unref?.(); // optional: also runs in browsers (GitHub Pages edition)
+    const every = deps.sweepEveryMs === undefined ? 15_000 : deps.sweepEveryMs;
+    this.sweeper = every ? setInterval(() => void this.sweep(), every) : null;
+    this.sweeper?.unref?.(); // optional: also runs in browsers (GitHub Pages edition)
   }
 
   // -------------------------------------------------------------------------
@@ -215,8 +228,12 @@ export class RoomManager {
     try {
       await this.deps.db.query('insert into rooms (id, code, host_id, visibility, status) values ($1, $2, $3, $4, $5)', [id, code, user.id, visibility, 'open']);
     } catch (e) {
-      // unique violation on open code (another instance) → retry once with a new code
-      if (String((e as Error).message).includes('rooms_open_code_key')) return this.create(user, opts);
+      // unique violation on open code (another instance) → retry with a new code (a fixed code is the caller's to change)
+      const msg = String((e as Error).message);
+      if (msg.includes('rooms_open_code_key') || msg.includes('UNIQUE constraint failed: rooms.code')) {
+        if (fixedCode !== undefined) throw new AppError('CONFLICT');
+        return this.create(user, opts);
+      }
       throw e;
     }
     const room: Room = {
@@ -730,9 +747,10 @@ export class RoomManager {
   private schedule(room: Room) {
     this.clearTimer(room);
     const g = room.game;
-    if (!g || g.state.finished || room.closed) return;
+    if (!g || g.state.finished || room.closed) return this.deps.onWake?.(room, null);
     const engine = this.deps.engines[g.gameId];
     const wake = engine.nextWake?.(g.state, this.now()) ?? g.state.deadline;
+    this.deps.onWake?.(room, wake ?? null);
     if (wake == null) return;
     const delay = Math.max(0, Math.min(2 ** 31 - 1, wake - this.now()));
     const phaseKey = g.state.phaseKey;
@@ -1014,7 +1032,15 @@ export class RoomManager {
     const t = this.persistTimers.get(room.id);
     if (t) clearTimeout(t);
     this.persistTimers.delete(room.id);
-    await this.deps.db.query(`update rooms set status = 'closed', closed_at = now(), snapshot = '{}'::jsonb where id = $1`, [room.id]).catch(() => {});
+    if (this.deps.snapshots) await this.deps.snapshots.closed(room, reason).catch((e) => console.error('[rooms] close failed', (e as Error).message));
+    else await this.deps.db.query(`update rooms set status = 'closed', closed_at = now(), snapshot = '{}'::jsonb where id = $1`, [room.id]).catch(() => {});
+  }
+
+  private save(room: Room) {
+    if (this.deps.snapshots) return this.deps.snapshots.save(room, serialize(room));
+    return this.deps.db
+      .query('update rooms set snapshot = $2::jsonb, version = $3, host_id = $4, visibility = $5, updated_at = now() where id = $1', [room.id, JSON.stringify(serialize(room)), room.version, room.hostId, room.visibility])
+      .then(() => {});
   }
 
   private persist(room: Room) {
@@ -1022,9 +1048,7 @@ export class RoomManager {
     const t = setTimeout(() => {
       this.persistTimers.delete(room.id);
       if (room.closed) return;
-      void this.deps.db
-        .query('update rooms set snapshot = $2::jsonb, version = $3, host_id = $4, visibility = $5, updated_at = now() where id = $1', [room.id, JSON.stringify(serialize(room)), room.version, room.hostId, room.visibility])
-        .catch((e) => console.error('[rooms] persist failed', (e as Error).message));
+      void this.save(room).catch((e) => console.error('[rooms] persist failed', (e as Error).message));
     }, 300);
     t.unref?.();
     this.persistTimers.set(room.id, t);
@@ -1036,22 +1060,24 @@ export class RoomManager {
       clearTimeout(this.persistTimers.get(id)!);
       this.persistTimers.delete(id);
       const room = this.byId.get(id);
-      if (room && !room.closed)
-        await this.deps.db.query('update rooms set snapshot = $2::jsonb, version = $3, host_id = $4, visibility = $5, updated_at = now() where id = $1', [room.id, JSON.stringify(serialize(room)), room.version, room.hostId, room.visibility]);
+      if (room && !room.closed) await this.save(room);
     }
   }
 
   /** Restore open rooms after a restart; members reconnect via room:join. */
   async restore(): Promise<number> {
-    const r = await this.deps.db.query<{ id: string; code: string; snapshot: SerializedRoom; updated_at: string }>(
-      `select id, code, snapshot, updated_at from rooms where status = 'open'`,
-      [],
-    );
+    const rows = this.deps.snapshots
+      ? (await this.deps.snapshots.load()).map((x) => ({ id: x.snapshot.id, snapshot: x.snapshot, updated: x.updatedAt }))
+      : (await this.deps.db.query<{ id: string; snapshot: SerializedRoom; updated_at: string }>(`select id, snapshot, updated_at from rooms where status = 'open'`, [])).rows.map((x) => ({
+          id: x.id,
+          snapshot: x.snapshot,
+          updated: new Date(x.updated_at).getTime(),
+        }));
     let restored = 0;
     const cutoff = this.now() - this.deps.idleMinutes * 60_000;
-    for (const row of r.rows) {
+    for (const row of rows) {
       const snap = row.snapshot;
-      if (!snap || !snap.code || new Date(row.updated_at).getTime() < cutoff || !snap.members?.length) {
+      if (!snap || !snap.code || row.updated < cutoff || !snap.members?.length) {
         await this.deps.db.query(`update rooms set status = 'closed', closed_at = now() where id = $1`, [row.id]);
         continue;
       }
@@ -1064,7 +1090,19 @@ export class RoomManager {
     return restored;
   }
 
-  private async sweep() {
+  /** a socket of a member that was connected before this process restarted (Cloudflare: after the Durable Object hibernated) */
+  reattach(userId: string, socket: Sock, rawCode: unknown): boolean {
+    const room = this.rooms.get(typeof rawCode === 'string' ? rawCode : '');
+    const m = room?.members.get(userId);
+    if (!room || !m || room.closed) return false;
+    m.sockets.add(socket.id);
+    m.disconnectedAt = null;
+    void socket.join(this.channel(room));
+    (socket.data.rooms as Set<string>).add(room.code);
+    return true;
+  }
+
+  async sweep() {
     const now = this.now();
     for (const room of [...this.rooms.values()]) {
       await this.withLock(room, async () => {
@@ -1090,7 +1128,7 @@ export class RoomManager {
   }
 
   async shutdown() {
-    clearInterval(this.sweeper);
+    if (this.sweeper) clearInterval(this.sweeper);
     for (const room of this.rooms.values()) this.clearTimer(room);
     await this.flush();
   }
@@ -1154,7 +1192,7 @@ function validateSegment(raw: unknown): DrawSegment {
   };
 }
 
-interface SerializedRoom {
+export interface SerializedRoom {
   id: string;
   code: string;
   name: string;

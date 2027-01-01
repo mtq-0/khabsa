@@ -507,12 +507,12 @@ describe('content does not repeat for the same players', () => {
     const seenBy = async (ids: string[]) =>
       (await db.query<{ content_id: string }>(`select distinct content_id from content_seen where user_id = any($1::uuid[])`, [ids])).rows.map((r) => r.content_id);
     const { ps, code, host } = await roomWith(3, 'most-likely');
-    const userIds = [...srv.built.ctx.rooms.rooms.get(code)!.members.keys()];
+    const userIds = [...srv.built.rooms.rooms.get(code)!.members.keys()];
     await host.act(code, 'settings', { settings: { rounds: 10, category: 'football' } });
     await readyAll(ps, code);
     expect((await host.act(code, 'start')).ok).toBe(true);
     await waitFor(() => host.last.game?.gameId === 'most-likely', 2000);
-    const first = srv.built.ctx.rooms.rooms.get(code)!.game!.content!.map(([id]) => id);
+    const first = srv.built.rooms.rooms.get(code)!.game!.content!.map(([id]) => id);
     expect(first.length).toBe(10);
     await skipToEnd(host, code);
     await waitFor(() => host.last.status === 'results', 3000);
@@ -528,7 +528,7 @@ describe('content does not repeat for the same players', () => {
     await readyAll(ps, code2);
     expect((await host.act(code2, 'start')).ok).toBe(true);
     await waitFor(() => host.last.game?.gameId === 'most-likely' && host.last.code === code2, 2000);
-    const second = srv.built.ctx.rooms.rooms.get(code2)!.game!.content!.map(([id]) => id);
+    const second = srv.built.rooms.rooms.get(code2)!.game!.content!.map(([id]) => id);
     for (const id of second) expect(seen).not.toContain(id);
     // stopping a game half-way still remembers what was shown so far
     expect((await host.act(code2, 'end-game')).ok).toBe(true);
@@ -540,7 +540,7 @@ describe('content does not repeat for the same players', () => {
 describe('the outsider role is shared out fairly across games', () => {
   it('the room keeps who was the outsider and the next game continues from it', async () => {
     const { ps, code, host } = await roomWith(3, 'odd-question');
-    const room = () => srv.built.ctx.rooms.rooms.get(code)!;
+    const room = () => srv.built.rooms.rooms.get(code)!;
     await host.act(code, 'settings', { settings: { rounds: 3 } });
     await readyAll(ps, code);
     expect((await host.act(code, 'start')).ok).toBe(true);

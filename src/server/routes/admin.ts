@@ -40,7 +40,7 @@ export function adminRoutes(app: FastifyInstance, ctx: AppContext) {
       )
     ).rows;
     const contentByKind = (await ctx.db.query(`select kind, status, count(*)::int as n from content_items group by kind, status order by kind`, [])).rows;
-    return { users, registered, guests, matches, matchesToday, reportsOpen, content, newUsersWeek, perGame, daily, contentByKind, live: ctx.rooms.stats() };
+    return { users, registered, guests, matches, matchesToday, reportsOpen, content, newUsersWeek, perGame, daily, contentByKind, live: await ctx.rooms.stats() };
   });
 
   // ------------------------------------------------------------------ games
