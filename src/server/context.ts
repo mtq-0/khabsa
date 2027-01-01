@@ -59,7 +59,7 @@ export interface RoomDirectory {
 type UserEvent = 'friends:update' | 'invite:new';
 /** pushes to a player's open tabs, and who is online */
 export interface Realtime {
-  notify<E extends UserEvent>(userId: string, ev: E, ...payload: Parameters<ServerToClientEvents[E]>): void;
+  notify<E extends UserEvent>(userId: string, ev: E, ...payload: Parameters<ServerToClientEvents[E]>): Promise<void>;
   online(userIds: string[]): Promise<Set<string>>;
 }
 

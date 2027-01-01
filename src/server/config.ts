@@ -30,51 +30,52 @@ function list(v: string | undefined): string[] {
     .filter(Boolean);
 }
 
-export function loadConfig(overrides: Partial<Config> = {}): Config {
-  const env = (process.env.NODE_ENV as Config['env']) ?? 'development';
-  const port = Number(process.env.PORT ?? 3000);
+/** `src`: the environment (Node: process.env; Cloudflare: the Worker's vars and secrets) */
+export function loadConfig(overrides: Partial<Config> = {}, src: Record<string, string | undefined> = process.env): Config {
+  const env = (src.NODE_ENV as Config['env']) ?? 'development';
+  const port = Number(src.PORT ?? 3000);
   // Render sets RENDER_EXTERNAL_URL automatically, so PUBLIC_URL is optional there
-  const publicUrl = (process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || `http://localhost:${port}`).replace(/\/$/, '');
-  let sessionSecret = process.env.SESSION_SECRET ?? '';
+  const publicUrl = (src.PUBLIC_URL || src.RENDER_EXTERNAL_URL || `http://localhost:${port}`).replace(/\/$/, '');
+  let sessionSecret = src.SESSION_SECRET ?? '';
   if (!sessionSecret) {
     if (env === 'production') throw new Error('SESSION_SECRET is required in production (32+ random bytes).');
     sessionSecret = randomBytes(32).toString('hex');
   }
   if (env === 'production' && sessionSecret.length < 32) throw new Error('SESSION_SECRET must be at least 32 characters.');
-  const lkUrl = process.env.LIVEKIT_URL;
-  const lkKey = process.env.LIVEKIT_API_KEY;
-  const lkSecret = process.env.LIVEKIT_API_SECRET;
+  const lkUrl = src.LIVEKIT_URL;
+  const lkKey = src.LIVEKIT_API_KEY;
+  const lkSecret = src.LIVEKIT_API_SECRET;
   const cfg: Config = {
     env,
     port,
-    host: process.env.HOST ?? '0.0.0.0',
+    host: src.HOST ?? '0.0.0.0',
     publicUrl,
-    allowedOrigins: [publicUrl, ...list(process.env.ALLOWED_ORIGINS)],
-    databaseUrl: process.env.DATABASE_URL ?? 'pglite:./data/pglite',
+    allowedOrigins: [publicUrl, ...list(src.ALLOWED_ORIGINS)],
+    databaseUrl: src.DATABASE_URL ?? 'pglite:./data/pglite',
     sessionSecret,
-    sessionDays: Number(process.env.SESSION_DAYS ?? 30),
+    sessionDays: Number(src.SESSION_DAYS ?? 30),
     secureCookies: publicUrl.startsWith('https://'),
-    storageDir: process.env.STORAGE_DIR ?? './storage',
-    clientDir: process.env.CLIENT_DIR ?? './dist/client',
-    adminEmails: list(process.env.ADMIN_EMAILS).map((e) => e.toLowerCase()),
+    storageDir: src.STORAGE_DIR ?? './storage',
+    clientDir: src.CLIENT_DIR ?? './dist/client',
+    adminEmails: list(src.ADMIN_EMAILS).map((e) => e.toLowerCase()),
     livekit: lkUrl && lkKey && lkSecret ? { url: lkUrl, apiKey: lkKey, apiSecret: lkSecret } : null,
-    trustProxy: process.env.TRUST_PROXY === 'true',
-    seedOnBoot: process.env.SEED_ON_BOOT !== 'false',
-    roomIdleMinutes: Number(process.env.ROOM_IDLE_MINUTES ?? 30),
-    ipRateLimitScale: Math.max(1, Number(process.env.IP_RATE_LIMIT_SCALE ?? 1)),
+    trustProxy: src.TRUST_PROXY === 'true',
+    seedOnBoot: src.SEED_ON_BOOT !== 'false',
+    roomIdleMinutes: Number(src.ROOM_IDLE_MINUTES ?? 30),
+    ipRateLimitScale: Math.max(1, Number(src.IP_RATE_LIMIT_SCALE ?? 1)),
     tmdb: {
-      token: process.env.TMDB_TOKEN || process.env.TMDB_API_KEY || null,
-      apiBase: process.env.TMDB_API_BASE ?? 'https://api.themoviedb.org/3',
-      imageBase: process.env.TMDB_IMAGE_BASE ?? 'https://image.tmdb.org/t/p',
+      token: src.TMDB_TOKEN || src.TMDB_API_KEY || null,
+      apiBase: src.TMDB_API_BASE ?? 'https://api.themoviedb.org/3',
+      imageBase: src.TMDB_IMAGE_BASE ?? 'https://image.tmdb.org/t/p',
     },
     plus: {
-      apiKey: process.env.MYFATOORAH_API_KEY || null,
+      apiKey: src.MYFATOORAH_API_KEY || null,
       // test by default; live accounts set their country's base, e.g. https://api.myfatoorah.com for Jordan
-      apiBase: process.env.MYFATOORAH_API_BASE ?? 'https://apitest.myfatoorah.com',
-      currency: process.env.MYFATOORAH_CURRENCY ?? 'JOD',
-      paymentMethodId: Number(process.env.MYFATOORAH_PAYMENT_METHOD_ID ?? 2),
-      salesEnabled: process.env.PLUS_SALES_ENABLED === 'true',
-      retryCount: Math.min(5, Math.max(0, Number(process.env.MYFATOORAH_RETRY_COUNT ?? 3))),
+      apiBase: src.MYFATOORAH_API_BASE ?? 'https://apitest.myfatoorah.com',
+      currency: src.MYFATOORAH_CURRENCY ?? 'JOD',
+      paymentMethodId: Number(src.MYFATOORAH_PAYMENT_METHOD_ID ?? 2),
+      salesEnabled: src.PLUS_SALES_ENABLED === 'true',
+      retryCount: Math.min(5, Math.max(0, Number(src.MYFATOORAH_RETRY_COUNT ?? 3))),
     },
     ...overrides,
   };

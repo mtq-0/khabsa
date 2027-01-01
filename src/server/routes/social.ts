@@ -84,11 +84,11 @@ export function socialRoutes(app: FastifyInstance, ctx: AppContext) {
       await ctx.db.query(`update friendships set status = 'accepted', responded_at = now() where requester_id = $1 and addressee_id = $2`, [target.id, me.id]);
       await ctx.stats.checkAchievements(ctx.db, me.id);
       await ctx.stats.checkAchievements(ctx.db, target.id);
-      notify(target.id);
+      await notify(target.id);
       return { status: 'friends', user: await pubOne(target) };
     }
     if (!existing) await ctx.db.query('insert into friendships (requester_id, addressee_id) values ($1, $2) on conflict do nothing', [me.id, target.id]);
-    notify(target.id);
+    await notify(target.id);
     return { status: 'outgoing', user: await pubOne(target) };
   });
 
@@ -103,7 +103,7 @@ export function socialRoutes(app: FastifyInstance, ctx: AppContext) {
     } else {
       await ctx.db.query(`delete from friendships where requester_id = $1 and addressee_id = $2 and status = 'pending'`, [body.userId, me.id]);
     }
-    notify(body.userId);
+    await notify(body.userId);
     return { ok: true };
   });
 
@@ -111,7 +111,7 @@ export function socialRoutes(app: FastifyInstance, ctx: AppContext) {
     const me = requireUser(req);
     const id = parse(uuid, (req.params as { userId: string }).userId);
     await ctx.db.query('delete from friendships where (requester_id = $1 and addressee_id = $2) or (requester_id = $2 and addressee_id = $1)', [me.id, id]);
-    notify(id);
+    await notify(id);
     return { ok: true };
   });
 
@@ -155,7 +155,7 @@ export function socialRoutes(app: FastifyInstance, ctx: AppContext) {
       [code, me.id, target.id],
     );
     const invite: InviteView = { id: r.rows[0].id, roomCode: code, roomName: room.name, gameId: room.selectedGame, from: toPublicUser(me), createdAt: r.rows[0].created_at };
-    ctx.realtime.notify(target.id, 'invite:new', invite);
+    await ctx.realtime.notify(target.id, 'invite:new', invite);
     return { ok: true };
   });
 

@@ -34,7 +34,7 @@ export function localRoomDirectory(rooms: RoomManager): RoomDirectory {
 /** Node edition: Socket.IO rooms named `user:<id>` and an in-memory presence count. */
 export function localRealtime(io: Server<ClientToServerEvents, ServerToClientEvents>, presence: PresenceTracker): Realtime {
   return {
-    notify: (userId, ev, ...payload) => void (io.to(`user:${userId}`).emit as (e: string, ...a: unknown[]) => boolean)(ev, ...payload),
+    notify: async (userId, ev, ...payload) => void (io.to(`user:${userId}`).emit as (e: string, ...a: unknown[]) => boolean)(ev, ...payload),
     online: async (ids) => new Set(ids.filter((id) => presence.isOnline(id))),
   };
 }

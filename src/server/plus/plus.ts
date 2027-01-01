@@ -100,6 +100,14 @@ export class PlusService {
     );
   }
 
+  /**
+   * Re-read one player's access from the database. Each Cloudflare isolate / room Durable Object keeps its own copy
+   * of the access map, so a payment confirmed elsewhere is picked up here before it matters.
+   */
+  refresh(userId: string): Promise<void> {
+    return this.refreshAccess(userId);
+  }
+
   private async refreshAccess(userId: string, q: Queryable = this.db) {
     const r = await q.query<{ period_end: Date | null }>(
       `select max(period_end) as period_end from plus_subscriptions where user_id = $1 and status in ('active', 'canceled', 'payment_failed')`,
@@ -112,6 +120,7 @@ export class PlusService {
 
   // -------------------------------------------------------------------------------------------- state for the player
   async state(userId: string | null): Promise<PlusState> {
+    if (userId) await this.refreshAccess(userId);
     const base = {
       available: this.available,
       currency: this.cfg.currency,

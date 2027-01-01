@@ -1,9 +1,10 @@
 import type { Server, Socket } from 'socket.io';
-import { AppError, ERROR_MESSAGES_AR } from '../../shared/errors.ts';
-import type { Ack, ClientToServerEvents, ServerToClientEvents } from '../../shared/protocol.ts';
+import { AppError } from '../../shared/errors.ts';
+import type { ClientToServerEvents, ServerToClientEvents } from '../../shared/protocol.ts';
 import type { UserRow } from '../auth/auth.ts';
 import type { AppContext } from '../context.ts';
 import type { RoomManager } from './RoomManager.ts';
+import { handleRoomRequest, ROOM_EVENTS } from './events.ts';
 import { SESSION_COOKIE } from '../context.ts';
 
 type Sock = Socket<ClientToServerEvents, ServerToClientEvents>;
@@ -15,24 +16,6 @@ function readCookie(header: string | undefined, name: string): string | null {
     if (k === name) return decodeURIComponent(v.join('='));
   }
   return null;
-}
-
-/** Wraps a handler so every failure becomes a typed ack instead of a crash. */
-function handle<P>(fn: (p: P) => Promise<unknown> | unknown) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return async (p: P, ack?: Ack<any>) => {
-    const reply = typeof ack === 'function' ? ack : () => {};
-    try {
-      const data = await fn(p);
-      reply({ ok: true, data: data ?? null });
-    } catch (e) {
-      if (e instanceof AppError) reply({ ok: false, code: e.code, message: e.message });
-      else {
-        console.error('[socket] handler error', e);
-        reply({ ok: false, code: 'SERVER_ERROR', message: ERROR_MESSAGES_AR.SERVER_ERROR });
-      }
-    }
-  };
 }
 
 export class PresenceTracker {
@@ -85,89 +68,13 @@ export function attachSockets(io: Server<ClientToServerEvents, ServerToClientEve
       }
       return u;
     };
-    const limit = (bucket: keyof AppContext['limits'], cost = 1) => {
-      if (!ctx.limits[bucket].take(`${userId}`, cost)) throw new AppError('RATE_LIMITED');
-    };
-
-    socket.on(
-      'room:join',
-      handle(async (p: { code: string }) => {
-        limit('roomJoin');
-        const u = await user();
-        const view = await rooms.join(u, socket, p?.code);
-        const room = rooms.roomByCode(view.code);
-        if (room) for (const m of rooms.chatHistory(room)) socket.emit('room:chat', m);
-        return view;
-      }),
-    );
-    socket.on(
-      'room:leave',
-      handle(async (p: { code: string }) => {
-        await rooms.leave(userId, p?.code);
-        return null;
-      }),
-    );
-    socket.on(
-      'room:sync',
-      handle(async (p: { code: string }) => rooms.getView(userId, p?.code)),
-    );
-    socket.on(
-      'room:action',
-      handle(async (p) => {
-        limit('action');
-        const u = await user();
-        return rooms.action(u, p ?? {});
-      }),
-    );
-    socket.on(
-      'room:chat',
-      handle(async (p) => {
-        limit('chat');
-        const u = await user();
-        await rooms.chat(u, p ?? {});
-        return null;
-      }),
-    );
-    socket.on(
-      'draw:event',
-      handle(async (p) => {
-        limit('draw');
-        const u = await user();
-        rooms.draw(u, socket, p ?? {});
-        return null;
-      }),
-    );
-    socket.on(
-      'voice:presence',
-      handle(async (p: { code: string; on: boolean }) => {
-        limit('action');
-        const u = await user();
-        rooms.voicePresence(u, socket, p ?? ({} as never));
-        return null;
-      }),
-    );
-    socket.on(
-      'voice:signal',
-      handle(async (p) => {
-        limit('voiceSignal');
-        const u = await user();
-        rooms.voiceSignal(u, p ?? {});
-        return null;
-      }),
-    );
-    socket.on(
-      'voice:audio',
-      handle(async (p) => {
-        // audio frames are frequent: no session re-check per frame (the socket was authenticated, bans disconnect it)
-        if (!ctx.limits.voiceAudio.take(userId)) return null;
-        rooms.voiceAudio({ id: userId } as UserRow, p ?? {});
-        return null;
-      }),
-    );
-    socket.on(
-      'draw:sync',
-      handle(async (p: { code: string }) => rooms.drawSync(userId, p?.code)),
-    );
+    const ec = { rooms, limits: ctx.limits, userId, socket, user };
+    for (const ev of ROOM_EVENTS) {
+      socket.on(ev, (async (p: unknown, ack?: (r: unknown) => void) => {
+        const r = await handleRoomRequest(ec, ev, p);
+        if (typeof ack === 'function') ack(r);
+      }) as never);
+    }
     socket.on('presence:ping', (ack) => {
       if (typeof ack === 'function') ack({ ok: true, data: { now: Date.now() } });
     });
