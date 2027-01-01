@@ -31,6 +31,10 @@ jobs:
         run: npm run cf:migrate:local
       - name: Unit, integration, database, security and Worker tests
         run: npm test
+      - name: Server tests on SQLite (the Cloudflare D1 dialect)
+        run: npx vitest run tests/sqliteParity.test.ts tests/security.test.ts tests/multiplayer.test.ts tests/plus.test.ts tests/plusRooms.test.ts tests/partyGames.test.ts
+        env:
+          KHABSA_TEST_DB: sqlite:memory
       - name: Install Chromium
         # GitHub's ubuntu runners already ship Chromium's system libraries; skipping
         # apt (--with-deps) avoids failures when Ubuntu package mirrors are unreachable.

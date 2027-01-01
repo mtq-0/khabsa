@@ -14,13 +14,15 @@ export interface Queryable {
 export interface Db extends Queryable {
   transaction<T>(fn: (tx: Queryable) => Promise<T>): Promise<T>;
   close(): Promise<void>;
-  readonly kind: 'pg' | 'pglite';
+  /** 'sqlite': Cloudflare D1 or node:sqlite, with the Postgres-dialect SQL translated (sqliteDialect.ts) */
+  readonly kind: 'pg' | 'pglite' | 'sqlite';
 }
 
 export async function createDb(url: string): Promise<Db> {
   if (url.startsWith('postgres://') || url.startsWith('postgresql://')) return createPgDb(url);
   if (url.startsWith('pglite:')) return createPgliteDb(url.slice('pglite:'.length));
-  throw new Error('DATABASE_URL must start with postgres://, postgresql:// or pglite:');
+  if (url.startsWith('sqlite:')) return (await import('./sqliteDb.ts')).createSqliteDb(url.slice('sqlite:'.length));
+  throw new Error('DATABASE_URL must start with postgres://, postgresql://, pglite: or sqlite:');
 }
 
 async function createPgDb(url: string): Promise<Db> {
@@ -105,15 +107,18 @@ function pgliteRowCount(r: { rows: unknown[]; affectedRows?: number }): number {
 }
 
 const MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), 'migrations');
+/** the SQLite / D1 schema (one converted schema, the same one `wrangler d1 migrations apply` uses) */
+const SQLITE_MIGRATIONS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'migrations-d1');
 
 export async function migrate(db: Db, log: (m: string) => void = () => {}): Promise<string[]> {
+  const dir = db.kind === 'sqlite' ? SQLITE_MIGRATIONS_DIR : MIGRATIONS_DIR;
   await db.query('create table if not exists schema_migrations (name text primary key, applied_at timestamptz not null default now())', []);
   const done = new Set((await db.query<{ name: string }>('select name from schema_migrations', [])).rows.map((r) => r.name));
-  const files = readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort();
+  const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort();
   const applied: string[] = [];
   for (const f of files) {
     if (done.has(f)) continue;
-    const sql = readFileSync(join(MIGRATIONS_DIR, f), 'utf8');
+    const sql = readFileSync(join(dir, f), 'utf8');
     await db.transaction(async (tx) => {
       // multi-statement scripts: run without params
       await tx.query(sql);

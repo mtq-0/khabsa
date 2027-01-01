@@ -21,14 +21,39 @@ export function mimeForKey(key: string): string {
 
 const CACHE_MAX_BYTES = 32 * 1024 * 1024;
 
+/** where the bytes live when the database does not hold them (Cloudflare: R2, or KV until R2 is enabled) */
+export interface BlobStore {
+  put(key: string, data: Uint8Array, mime: string): Promise<void>;
+  get(key: string): Promise<Uint8Array | null>;
+}
+
+/** node:sqlite / tests: a side table in the same SQLite database (D1 itself keeps only the metadata row) */
+function sqliteSideTable(db: Db): BlobStore {
+  let ready: Promise<unknown> | null = null;
+  const init = () => (ready ??= db.query('create table if not exists file_data (key text primary key, data blob not null)', []));
+  return {
+    async put(key, data) {
+      await init();
+      await db.query('insert into file_data (key, data) values ($1, $2) on conflict (key) do update set data = excluded.data', [key, data]);
+    },
+    async get(key) {
+      await init();
+      const r = await db.query<{ data: Uint8Array }>('select data from file_data where key = $1', [key]);
+      return r.rows[0]?.data ?? null;
+    },
+  };
+}
+
 export class Storage {
   private db: Db;
+  private blobs: BlobStore | null;
   private legacyDir: string | null;
   /** small LRU so hot game images do not hit the database on every request */
   private cache = new Map<string, Buffer>();
   private cacheBytes = 0;
-  constructor(db: Db, legacyDir?: string | null) {
+  constructor(db: Db, legacyDir?: string | null, blobs?: BlobStore | null) {
     this.db = db;
+    this.blobs = blobs ?? (db.kind === 'sqlite' ? sqliteSideTable(db) : null);
     this.legacyDir = legacyDir ? resolve(legacyDir) : null;
   }
   private remember(key: string, buf: Buffer) {
@@ -54,10 +79,15 @@ export class Storage {
   async put(key: string, data: Buffer | string) {
     this.check(key);
     const buf = typeof data === 'string' ? Buffer.from(data) : data;
-    await this.db.query(
-      'insert into files (key, mime, data, bytes) values ($1, $2, $3, $4) on conflict (key) do update set data = excluded.data, bytes = excluded.bytes, mime = excluded.mime',
-      [key, mimeForKey(key), buf, buf.length],
-    );
+    if (this.blobs) {
+      await this.blobs.put(key, buf, mimeForKey(key));
+      await this.db.query('insert into files (key, mime, bytes) values ($1, $2, $3) on conflict (key) do update set bytes = excluded.bytes, mime = excluded.mime', [key, mimeForKey(key), buf.length]);
+    } else {
+      await this.db.query(
+        'insert into files (key, mime, data, bytes) values ($1, $2, $3, $4) on conflict (key) do update set data = excluded.data, bytes = excluded.bytes, mime = excluded.mime',
+        [key, mimeForKey(key), buf, buf.length],
+      );
+    }
     this.remember(key, buf);
   }
   async get(key: string): Promise<Buffer | null> {
@@ -69,9 +99,9 @@ export class Storage {
       this.cache.set(key, hit);
       return hit;
     }
-    const r = await this.db.query<{ data: Uint8Array }>('select data from files where key = $1', [key]);
-    if (r.rows[0]) {
-      const buf = Buffer.from(r.rows[0].data);
+    const bytes = this.blobs ? await this.blobs.get(key) : (await this.db.query<{ data: Uint8Array }>('select data from files where key = $1', [key])).rows[0]?.data;
+    if (bytes) {
+      const buf = Buffer.from(bytes);
       this.remember(key, buf);
       return buf;
     }

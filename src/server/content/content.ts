@@ -148,6 +148,17 @@ export class ContentRepo {
     const ids = [...new Set(contentIds)].filter((id) => UUID_RE.test(id));
     const users = [...new Set(players)].filter((id) => UUID_RE.test(id));
     if (!ids.length || !users.length) return;
+    if (this.db.kind === 'sqlite') {
+      await this.db.query(
+        `insert into content_seen (user_id, content_id)
+           select u.value, c.value from json_each($1) u cross join json_each($2) c
+             where exists (select 1 from content_items i where i.id = c.value)
+         on conflict (user_id, content_id) do update set seen_at = now()`,
+        [users, ids],
+      );
+      await this.db.query(`delete from content_seen where user_id = any($1) and seen_at < now() - interval '365 days'`, [users]);
+      return;
+    }
     await this.db.query(
       `insert into content_seen (user_id, content_id)
          select u, c from unnest($1::uuid[]) u cross join unnest($2::uuid[]) c

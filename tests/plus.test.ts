@@ -98,7 +98,7 @@ const make = (opts: { sales?: boolean; client?: boolean } = {}) =>
 const paymentIdOf = (invoiceId: number) => mf.invoices.get(invoiceId)!.paymentId;
 
 beforeAll(async () => {
-  db = await createDb('pglite:memory');
+  db = await createDb(process.env.KHABSA_TEST_DB ?? 'pglite:memory');
   await migrate(db);
 });
 afterAll(async () => db.close());

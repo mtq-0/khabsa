@@ -19,7 +19,7 @@ export async function startServer(overrides: Record<string, unknown> = {}, db?: 
   const config = loadConfig({
     env: 'test',
     port: 0,
-    databaseUrl: 'pglite:memory',
+    databaseUrl: process.env.KHABSA_TEST_DB ?? 'pglite:memory',
     storageDir: join(dir, 'storage'),
     clientDir: join(dir, 'no-client'),
     sessionSecret: 'test-secret-'.padEnd(40, 'x'),

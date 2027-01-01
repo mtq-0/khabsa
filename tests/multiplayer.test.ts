@@ -332,7 +332,7 @@ describe('reconnection and game switching', () => {
   });
 
   it('restores rooms and in-progress games after a server restart', async () => {
-    const db: Db = await createDb('pglite:memory');
+    const db: Db = await createDb(process.env.KHABSA_TEST_DB ?? 'pglite:memory');
     const s1 = await startServer({}, db);
     const a = new Player(s1.url);
     const b = new Player(s1.url);

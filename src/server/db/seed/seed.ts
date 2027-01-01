@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Db } from '../db.ts';
+import type { Db, Queryable } from '../db.ts';
 import type { Storage } from '../../storage/storage.ts';
 import { ContentRepo } from '../../content/content.ts';
 import type { ContentKind } from '../../games/types.ts';
@@ -102,12 +102,20 @@ export async function seed(db: Db, storage: Storage, log: (m: string) => void = 
   );
   if (retired.rowCount) log(`switched off ${retired.rowCount} retired outsider words`);
   const moves = REVISED_OUTSIDER_WORDS.filter((w) => currentCat.has(w)).map((w) => [w, currentCat.get(w)!] as const);
-  const moved = await db.query(
-    `update content_items c set category = n.cat, difficulty = n.difficulty, updated_at = now()
-      from unnest($1::text[], $2::text[], $3::text[]) as n(word, cat, difficulty)
-      where c.kind = 'word' and c.pack_id is null and c.created_by is null and c.data->>'word' = n.word and c.category <> n.cat`,
-    [moves.map(([w]) => w), moves.map(([, c]) => c.cat), moves.map(([, c]) => c.difficulty)],
-  );
+  const moved =
+    db.kind === 'sqlite'
+      ? await db.query(
+          `update content_items as c set category = n.cat, difficulty = n.difficulty, updated_at = now()
+            from (select json_extract(value, '$[0]') as word, json_extract(value, '$[1]') as cat, json_extract(value, '$[2]') as difficulty from json_each($1)) as n
+            where c.kind = 'word' and c.pack_id is null and c.created_by is null and c.data->>'word' = n.word and c.category <> n.cat`,
+          [JSON.stringify(moves.map(([w, c]) => [w, c.cat, c.difficulty]))],
+        )
+      : await db.query(
+          `update content_items c set category = n.cat, difficulty = n.difficulty, updated_at = now()
+            from unnest($1::text[], $2::text[], $3::text[]) as n(word, cat, difficulty)
+            where c.kind = 'word' and c.pack_id is null and c.created_by is null and c.data->>'word' = n.word and c.category <> n.cat`,
+          [moves.map(([w]) => w), moves.map(([, c]) => c.cat), moves.map(([, c]) => c.difficulty)],
+        );
   if (moved.rowCount) log(`moved ${moved.rowCount} outsider words to their new category`);
 
   // one taboo card per word: switch off older built-in duplicates (same word, different forbidden list)
@@ -158,6 +166,7 @@ export function loadContentRevisions(file = REVISIONS_FILE): ContentRevision[][]
 export async function applyContentRevisions(db: Db, steps: ContentRevision[][], log: (m: string) => void = () => {}) {
   const done = (await db.query<{ value: number }>(`select value from seed_state where key = 'content_revisions'`, [])).rows[0]?.value ?? 0;
   if (done >= steps.length) return;
+  if (db.kind === 'sqlite') return applyContentRevisionsSqlite(db, steps, done, log);
   const match = `c.kind = r.kind and c.pack_id is null and c.created_by is null
       and (case when r.kind = 'picture-pair' then c.data->>'pairId' = r.key else c.dedupe_key = r.key end) and c.data @> r.old`;
   for (const step of steps.slice(done)) {
@@ -183,6 +192,51 @@ export async function applyContentRevisions(db: Db, steps: ContentRevision[][], 
     `insert into seed_state (key, value) values ('content_revisions', $1) on conflict (key) do update set value = excluded.value, updated_at = now()`,
     [steps.length],
   );
+}
+
+/** Postgres jsonb containment (a @> b): objects by key, arrays as "every element of b is contained in some element of a" */
+function jsonContains(a: unknown, b: unknown): boolean {
+  if (Array.isArray(b)) return Array.isArray(a) && b.every((x) => a.some((y) => jsonContains(y, x)));
+  if (b !== null && typeof b === 'object') {
+    if (a === null || typeof a !== 'object' || Array.isArray(a)) return false;
+    return Object.entries(b as Record<string, unknown>).every(([k, v]) => k in (a as Record<string, unknown>) && jsonContains((a as Record<string, unknown>)[k], v));
+  }
+  return a === b;
+}
+const containsAll = (data: Record<string, unknown>, old: Record<string, unknown>) => jsonContains(data, old);
+
+/** The same revision steps on SQLite / D1: the matching is done here (no jsonb operators), the writes are plain updates. */
+async function applyContentRevisionsSqlite(db: Db, steps: ContentRevision[][], done: number, log: (m: string) => void) {
+  type Row = { id: string; status: string; data: Record<string, unknown> };
+  const find = async (q: Queryable, r: ContentRevision) =>
+    (
+      await q.query<Row>(
+        r.kind === 'picture-pair'
+          ? `select id, status, data from content_items where kind = $1 and pack_id is null and created_by is null and data->>'pairId' = $2`
+          : `select id, status, data from content_items where kind = $1 and pack_id is null and created_by is null and dedupe_key = $2`,
+        [r.kind, r.key],
+      )
+    ).rows.filter((row) => containsAll(row.data, r.old));
+  const cats = new Set((await db.query<{ slug: string }>('select slug from categories', [])).rows.map((r) => r.slug));
+  for (const step of steps.slice(done)) {
+    let off = 0;
+    let up = 0;
+    await db.transaction(async (tx) => {
+      for (const r of step) {
+        for (const row of await find(tx, r)) {
+          if (r.op === 'remove') {
+            if (row.status !== 'active') continue;
+            off += (await tx.query(`update content_items set status = 'disabled', updated_at = now() where id = $1`, [row.id])).rowCount;
+          } else if (cats.has(r.category)) {
+            const data = { ...Object.fromEntries(Object.entries(row.data).filter(([k]) => !(k in r.old))), ...r.data };
+            up += (await tx.query(`update content_items set category = $2, difficulty = $3, data = $4, updated_at = now() where id = $1`, [row.id, r.category, r.difficulty, JSON.stringify(data)])).rowCount;
+          }
+        }
+      }
+    });
+    log(`content revision: switched off ${off}, updated ${up} built-in items`);
+  }
+  await db.query(`insert into seed_state (key, value) values ('content_revisions', $1) on conflict (key) do update set value = excluded.value, updated_at = now()`, [steps.length]);
 }
 
 /**

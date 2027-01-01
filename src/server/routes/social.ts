@@ -188,7 +188,7 @@ export function socialRoutes(app: FastifyInstance, ctx: AppContext, presence: Pr
     const r = await ctx.db.query<{ room_code: string }>(
       `update room_invites i set status = $3 where i.id = $1 and i.to_user = $2 and i.status = 'pending'
          and exists (select 1 from friendships f where f.status = 'accepted' and ((f.requester_id = i.from_user and f.addressee_id = i.to_user) or (f.requester_id = i.to_user and f.addressee_id = i.from_user)))
-       returning i.room_code`,
+       returning room_code`,
       [id, me.id, body.accept ? 'accepted' : 'declined'],
     );
     if (!r.rowCount) throw new AppError('NOT_FOUND', 'الدعوة انتهت.');
