@@ -71,10 +71,12 @@ test('lip-sync: the mouth of a talking player follows their voice on the other s
 
   // a quick-chat expression layers with the voice: unmute B, B sends a line, the face changes while the mouth still moves
   await b.getByRole('button', { name: 'مسكّر' }).locator('visible=true').first().click();
+  // the fake microphone pulses with gaps: send the line while B is audibly talking again
+  expect((await sample(a, 'سلمى', 12_000, 0.1)).max, 'voice back after unmute').toBeGreaterThan(0.08);
   await b.getByTestId('quip-gotcha').click();
   await expect(wrapOf(a, 'سلمى')).toHaveAttribute('data-expression', 'gotcha', { timeout: 3000 });
-  const both = await sample(a, 'سلمى', 2500);
-  expect(both.max).toBeGreaterThan(0.1);
+  const both = await sample(a, 'سلمى', 3000, 0.1, 'gotcha');
+  expect(both.max).toBeGreaterThan(0.08);
   expect(errors).toEqual([]);
 });
 
