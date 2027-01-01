@@ -23,12 +23,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Typecheck
+      - name: Typecheck (server/client + Cloudflare Worker)
         run: npm run typecheck
-      - name: Unit, integration, database and security tests
-        run: npm test
       - name: Production build
         run: npm run build
+      - name: Local D1 schema for the Worker tests (workerd, no Cloudflare account needed)
+        run: npm run cf:migrate:local
+      - name: Unit, integration, database, security and Worker tests
+        run: npm test
       - name: Install Chromium
         # GitHub's ubuntu runners already ship Chromium's system libraries; skipping
         # apt (--with-deps) avoids failures when Ubuntu package mirrors are unreachable.
