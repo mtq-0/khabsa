@@ -4,6 +4,7 @@ import { Camera, Crown, LogOut } from 'lucide-react';
 import { GAME_IDS, GAMES, type GameId } from '../../shared/games.ts';
 import type { SessionUser, UserSettings } from '../../shared/protocol.ts';
 import { api, errorText } from '../lib/api.ts';
+import { imageForm, prepareAvatar } from '../lib/imageUpload.ts';
 import { useSession } from '../lib/session.ts';
 import { closeSocket } from '../lib/socket.ts';
 import { PAGES } from '../lib/mode.ts';
@@ -76,10 +77,8 @@ function Settings() {
               onChange={async (e) => {
                 const f = e.target.files?.[0];
                 if (!f) return;
-                if (f.size > 5 * 1024 * 1024) return toast.error('الصورة أكبر من 5 ميغا.');
-                const form = new FormData();
-                form.append('file', f);
                 try {
+                  const form = imageForm(await prepareAvatar(f));
                   const r = await api<{ user: SessionUser }>('/api/me/avatar', { form, timeoutMs: 30_000 });
                   set(r.user);
                   toast.success('تغيّرت الصورة');

@@ -3,6 +3,7 @@ import { NavLink, Route, Routes } from 'react-router';
 import { Download, Upload } from 'lucide-react';
 import { GAMES, isGameId } from '../../../shared/games.ts';
 import { api, errorText } from '../../lib/api.ts';
+import { imageForm, prepareGameImage } from '../../lib/imageUpload.ts';
 import { useSession } from '../../lib/session.ts';
 import { Button, EmptyState, Modal, PageTitle, Skeleton, Toggle, cx, toast } from '../../components/ui.tsx';
 import { linesToItems } from '../Packs.tsx';
@@ -381,9 +382,8 @@ function Images() {
   const [b, setB] = useState<string | null>(null);
   const [form, setForm] = useState({ labelA: '', labelB: '', mode: 'normal', category: 'objects' });
   const upload = async (file: File, set: (id: string) => void) => {
-    const fd = new FormData();
-    fd.append('file', file);
     try {
+      const fd = imageForm(await prepareGameImage(file));
       const r = await api<{ id: string }>('/api/admin/images', { form: fd, timeoutMs: 60_000 });
       set(r.id);
       toast.success('انرفعت الصورة (مخزنة بشكل خاص)');

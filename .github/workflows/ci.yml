@@ -82,6 +82,10 @@ jobs:
           pactl load-module module-null-sink sink_name=virtual || true
       - name: Cross-browser voice tests
         run: CROSS_BROWSER=1 npx playwright test voice-browsers --repeat-each=3
+      - name: Picture uploads from Firefox's and Safari's canvas (WebP / JPEG) pass the server check
+        run: |
+          npx playwright test uploads --browser=firefox
+          npx playwright test uploads --browser=webkit
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

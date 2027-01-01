@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
-import sharp from 'sharp';
+import { AVATAR_LIMITS, inspectUpload } from '../security/imageCheck.ts';
 import { AppError } from '../../shared/errors.ts';
 import { isValidAvatar, randomAvatar } from '../../shared/avatars.ts';
 import { GAME_IDS } from '../../shared/games.ts';
@@ -158,20 +158,20 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext) {
     rateLimit(ctx, 'upload', u.id);
     const file = await req.file();
     if (!file) throw new AppError('VALIDATION', 'ما في ملف.');
-    const buf = await file.toBuffer();
-    let out: Buffer;
+    const out = await file.toBuffer();
+    let ext: string;
     try {
-      // decoding + re-encoding strips metadata and rejects non-images/polyglots
-      out = await sharp(buf, { limitInputPixels: 40_000_000 }).rotate().resize(256, 256, { fit: 'cover' }).webp({ quality: 82 }).toBuffer();
+      // the browser re-encoded it (src/client/lib/imageUpload.ts): only that exact, metadata-free output is accepted
+      ext = inspectUpload(out, AVATAR_LIMITS).ext;
     } catch {
       throw new AppError('VALIDATION', 'الملف مش صورة صالحة.');
     }
     const id = randomUUID();
-    const key = `public/avatars/${id}.webp`;
+    const key = `public/avatars/${id}.${ext}`;
     await ctx.storage.put(key, out);
-    const old = u.avatar_url?.match(/\/media\/avatars\/([a-f0-9-]{36})\.webp$/)?.[1];
-    if (old) await ctx.storage.delete(`public/avatars/${old}.webp`);
-    await ctx.db.query('update users set avatar_url = $2 where id = $1', [u.id, `/media/avatars/${id}.webp`]);
+    const old = u.avatar_url?.match(/\/media\/avatars\/([a-f0-9-]{36}\.(?:webp|jpg))$/)?.[1];
+    if (old) await ctx.storage.delete(`public/avatars/${old}`);
+    await ctx.db.query('update users set avatar_url = $2 where id = $1', [u.id, `/media/avatars/${id}.${ext}`]);
     ctx.sessions.invalidateUser(u.id);
     return { user: toSessionUser(await loadUser(u.id)) };
   });

@@ -18,7 +18,7 @@ import { Platform } from './platform.ts';
 import { RoomManager } from './rooms/RoomManager.ts';
 import { attachSockets, PresenceTracker } from './rooms/sockets.ts';
 import { localRealtime, localRoomDirectory } from './rooms/directory.ts';
-import { ImageSigner, Storage } from './storage/storage.ts';
+import { ImageSigner, Storage, mimeForKey } from './storage/storage.ts';
 import { VoiceService } from './voice/voice.ts';
 import { IceService, iceConfigFromEnv } from './voice/ice.ts';
 import { TmdbService } from './content/tmdb.ts';
@@ -157,10 +157,10 @@ export async function buildApp(config: Config, opts: { db?: Db; log?: boolean } 
   // public media (avatars) are stored in the database; file names are random uuids so they can be cached forever
   app.get('/media/avatars/:file', async (req, reply) => {
     const file = String((req.params as { file: string }).file);
-    if (!/^[a-f0-9-]{36}\.webp$/.test(file)) throw new AppError('NOT_FOUND');
+    if (!/^[a-f0-9-]{36}\.(webp|jpg)$/.test(file)) throw new AppError('NOT_FOUND');
     const data = await storage.get(`public/avatars/${file}`);
     if (!data) throw new AppError('NOT_FOUND');
-    return reply.header('Content-Type', 'image/webp').header('Cache-Control', 'public, max-age=31536000, immutable').header('X-Content-Type-Options', 'nosniff').send(data);
+    return reply.header('Content-Type', mimeForKey(file)).header('Cache-Control', 'public, max-age=31536000, immutable').header('X-Content-Type-Options', 'nosniff').send(data);
   });
   const clientDir = resolve(config.clientDir);
   const hasClient = existsSync(join(clientDir, 'index.html'));

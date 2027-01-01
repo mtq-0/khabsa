@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { randomUUID } from 'node:crypto';
-import sharp from 'sharp';
+import { GAME_IMAGE_LIMITS, inspectUpload, type CheckedImage } from '../security/imageCheck.ts';
 import { z } from 'zod';
 import { AppError } from '../../shared/errors.ts';
 import { GAME_IDS } from '../../shared/games.ts';
@@ -229,21 +229,18 @@ export function adminRoutes(app: FastifyInstance, ctx: AppContext) {
     rateLimit(ctx, 'upload', admin.id);
     const file = await req.file();
     if (!file) throw new AppError('VALIDATION', 'ما في ملف.');
-    if (!/^image\/(png|jpeg|webp|gif|avif)$/.test(file.mimetype)) throw new AppError('VALIDATION', 'نوع الملف لازم يكون صورة PNG/JPEG/WebP.');
-    const buf = await file.toBuffer();
-    let out: Buffer;
-    let meta: { width?: number; height?: number };
+    const out = await file.toBuffer();
+    let meta: CheckedImage;
     try {
-      const img = sharp(buf, { limitInputPixels: 50_000_000 }).rotate().resize({ width: 1024, height: 1024, fit: 'inside', withoutEnlargement: true });
-      out = await img.webp({ quality: 80 }).toBuffer();
-      meta = await sharp(out).metadata();
+      // re-encoded by the browser (src/client/lib/imageUpload.ts); the server accepts only that metadata-free WebP/JPEG
+      meta = inspectUpload(out, GAME_IMAGE_LIMITS);
     } catch {
       throw new AppError('VALIDATION', 'الملف مش صورة صالحة.');
     }
     const id = randomUUID();
-    const key = `private/images/${id}.webp`;
+    const key = `private/images/${id}.${meta.ext}`;
     await ctx.storage.put(key, out);
-    await ctx.db.query('insert into images (id, storage_key, mime, bytes, width, height, uploaded_by) values ($1, $2, $3, $4, $5, $6, $7)', [id, key, 'image/webp', out.length, meta.width ?? null, meta.height ?? null, admin.id]);
+    await ctx.db.query('insert into images (id, storage_key, mime, bytes, width, height, uploaded_by) values ($1, $2, $3, $4, $5, $6, $7)', [id, key, meta.mime, out.length, meta.width, meta.height, admin.id]);
     await audit(ctx, admin.id, 'image.upload', id, { bytes: out.length });
     return { id, width: meta.width, height: meta.height, bytes: out.length };
   });

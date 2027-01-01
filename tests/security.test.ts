@@ -211,17 +211,26 @@ describe('social', () => {
 });
 
 describe('uploads', () => {
-  it('rejects non-image avatar uploads and accepts real images (re-encoded)', async () => {
+  it('rejects non-image avatar uploads and accepts the browser-re-encoded WebP/JPEG only', async () => {
     const p = await registered('img@example.com', 'img_user');
     const form = new FormData();
     form.append('file', new Blob(['<script>alert(1)</script>'], { type: 'image/png' }), 'evil.png');
     const bad = await fetch(srv.url + '/api/me/avatar', { method: 'POST', headers: { cookie: p.cookie, 'x-khabsa': '1' }, body: form });
     expect(bad.status).toBe(400);
     const sharp = (await import('sharp')).default;
-    const png = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#7c3aed' } }).png().toBuffer();
-    const good = new FormData();
-    good.append('file', new Blob([new Uint8Array(png)], { type: 'image/png' }), 'a.png');
-    const ok = await fetch(srv.url + '/api/me/avatar', { method: 'POST', headers: { cookie: p.cookie, 'x-khabsa': '1' }, body: good });
+    const upload = async (buf: Buffer, type: string) => {
+      const f = new FormData();
+      f.append('file', new Blob([new Uint8Array(buf)], { type }), 'a');
+      return fetch(srv.url + '/api/me/avatar', { method: 'POST', headers: { cookie: p.cookie, 'x-khabsa': '1' }, body: f });
+    };
+    const pic = () => sharp({ create: { width: 64, height: 64, channels: 3, background: '#7c3aed' } });
+    // a raw PNG (not from the upload helper) and a JPEG carrying EXIF are refused
+    expect((await upload(await pic().png().toBuffer(), 'image/png')).status).toBe(400);
+    expect((await upload(await pic().jpeg().withExif({ IFD0: { Artist: 'x' } }).toBuffer(), 'image/jpeg')).status).toBe(400);
+    const safari = await upload(await pic().jpeg().toBuffer(), 'image/jpeg');
+    expect(safari.status).toBe(200);
+    expect((await safari.json()).user.avatarUrl).toMatch(/^\/media\/avatars\/[a-f0-9-]+\.jpg$/);
+    const ok = await upload(await pic().webp({ quality: 82 }).toBuffer(), 'image/webp');
     expect(ok.status).toBe(200);
     const url = (await ok.json()).user.avatarUrl as string;
     expect(url).toMatch(/^\/media\/avatars\/[a-f0-9-]+\.webp$/);
