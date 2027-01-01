@@ -12,14 +12,16 @@
     "migrate": "node src/server/db/cli.ts migrate",
     "seed": "node src/server/db/cli.ts seed",
     "make-admin": "node src/server/db/cli.ts make-admin",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.worker.json",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:voice": "playwright test -c playwright.voice.config.ts",
     "check": "npm run typecheck && npm test && npm run build && npm run test:e2e",
     "build:pages": "vite build --mode pages && node scripts/build-pages-content.ts dist-pages && node -e \"require('fs').writeFileSync('dist-pages/.nojekyll','')\"",
     "preview:pages": "node scripts/serve-pages.mjs",
-    "test:pages": "playwright test -c playwright.pages.config.ts"
+    "test:pages": "playwright test -c playwright.pages.config.ts",
+    "cf:dev": "vite build && wrangler dev",
+    "cf:migrate:local": "wrangler d1 migrations apply khabsa --local"
   },
   "license": "UNLICENSED",
   "type": "module",
@@ -47,6 +49,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261229.1",
     "@playwright/test": "^1.65.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
@@ -58,13 +61,15 @@
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "wrangler": "^4.177.0"
   },
   "private": true,
   "engines": {
     "node": ">=22.18"
   },
   "overrides": {
-    "glob": "15.0.20"
+    "glob": "15.0.20",
+    "ws": "8.23.4"
   }
 }

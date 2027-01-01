@@ -10,3 +10,6 @@ playwright-report/
 .tools/
 coverage/
 /dist-pages/
+
+# Cloudflare local state (wrangler dev / tests)
+.wrangler/
