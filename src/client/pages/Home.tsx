@@ -1,162 +1,309 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { ArrowLeft, DoorOpen, Mic, MessageCircle, Plus, ShieldCheck, Smartphone, Zap } from 'lucide-react';
-import { GAME_IDS, type GameId } from '../../shared/games.ts';
+import { ArrowLeft, DoorOpen, Gamepad2, Mic, Plus, Radio, ShieldCheck, Smartphone, Sparkles, Ticket, Users, Zap } from 'lucide-react';
+import { GAME_IDS, GAMES, type GameId } from '../../shared/games.ts';
 import { PARTY_GAME_IDS } from '../../shared/partyGames.ts';
-import { characterUrl } from '../../shared/characters.ts';
-import { Mascot, PotScene, Wordmark } from '../art/index.tsx';
-import { GameTile, WALL } from '../components/GameTile.tsx';
-import { Button, cx } from '../components/ui.tsx';
-import { PALETTE, rgba } from '../design/tokens.ts';
-import { useSession } from '../lib/session.ts';
+import type { PublicUser } from '../../shared/protocol.ts';
+import { Mascot } from '../art/index.tsx';
+import { FAMILIES, FAMILY_ORDER, gamesCount, gamesOf } from '../components/GameShelf.tsx';
+import { Avatar, GameArt, cx } from '../components/ui.tsx';
+import { GAME_THEME, gameVars, type GameFamily } from '../design/tokens.ts';
 import { api } from '../lib/api.ts';
 import { PAGES } from '../lib/mode.ts';
+import { useSession } from '../lib/session.ts';
+import { Atmosphere, Wordmark2 } from '../ui2/brand.tsx';
+import { GameCard2 } from '../ui2/GameCard2.tsx';
+import { Key, Rail, Scroller } from '../ui2/kit.tsx';
 
 interface PlatformInfo {
   announcement: string;
   online: { online: number; rooms: number; playing: number };
-  games: { id: GameId; enabled: boolean; featured: boolean }[];
+  games: { id: GameId; enabled: boolean; featured: boolean; plays?: number }[];
 }
+interface PublicRoom {
+  code: string;
+  name: string;
+  gameId: GameId;
+  players: number;
+  capacity: number;
+  status: 'lobby' | 'playing' | 'results';
+  host: { name: string; avatar: string };
+}
+interface HistoryRow {
+  game_id: GameId;
+  place: number;
+  won: boolean;
+  ended_at: string | null;
+}
+type Friend = PublicUser & { online?: boolean };
 
-/** how to play: each step has its own accent from the palette (purple, blue, cyan, pink) */
-const STEPS = [
-  { t: 'اختار اسم وشكل', d: 'بدون تسجيل. ادخل كضيف بثواني، أو سجّل لتحفظ نقاطك وأصحابك.', c: 6, color: PALETTE.purple, text: 'text-brand-300' },
-  { t: 'اعمل غرفة', d: 'خاصة أو عامة، واختار اللعبة والإعدادات.', c: 14, color: PALETTE.blue, text: 'text-azure-300' },
-  { t: 'ابعت الرابط', d: 'شارك الرمز أو الرابط على واتساب، والشلة بتدخل من أي جهاز وأي بلد.', c: 23, color: PALETTE.cyan, text: 'text-volt-300' },
-  { t: 'احكوا والعبوا', d: 'صوت وشات مباشر، والخادم هو اللي بيوزع الأسرار ويحسب النقاط.', c: 5, color: PALETTE.pink, text: 'text-zing-300' },
-];
+const isNew = (id: GameId) => (PARTY_GAME_IDS as readonly string[]).includes(id);
+/** the first time something loads fails quietly: every section below only shows real data */
+const load = <T,>(path: string, set: (v: T) => void) => api<T>(path).then(set).catch(() => {});
 
+/**
+ * KHABSA 2.0 home: a game launcher, not a website. Everything on it is live data:
+ * the spotlight fan (the admin's featured game + the most played), live public rooms, your last games,
+ * friends online, the four game worlds and the trending rail.
+ */
 export default function HomePage() {
   const nav = useNavigate();
   const user = useSession((s) => s.user);
   const [info, setInfo] = useState<PlatformInfo | null>(null);
+  const [rooms, setRooms] = useState<PublicRoom[] | null>(null);
+  const [history, setHistory] = useState<HistoryRow[]>([]);
+  const [friends, setFriends] = useState<Friend[]>([]);
   const [code, setCode] = useState('');
+
   useEffect(() => {
-    api<PlatformInfo>('/api/platform')
-      .then(setInfo)
-      .catch(() => {});
+    void load<PlatformInfo>('/api/platform', setInfo);
+    if (PAGES) return;
+    void load<{ rooms: PublicRoom[] }>('/api/rooms/public', (d) => setRooms(d.rooms));
+    const t = setInterval(() => void load<{ rooms: PublicRoom[] }>('/api/rooms/public', (d) => setRooms(d.rooms)), 20_000);
+    return () => clearInterval(t);
   }, []);
+  useEffect(() => {
+    if (PAGES || !user) return;
+    void load<{ history: HistoryRow[] }>('/api/me/stats', (d) => setHistory(d.history ?? []));
+    if (!user.isGuest) void load<{ friends: Friend[] }>('/api/friends', (d) => setFriends((d.friends ?? []).filter((f) => f.online)));
+  }, [user]);
+
   const state = Object.fromEntries((info?.games ?? []).map((g) => [g.id, g]));
-  // featured games open the wall
-  const wall = [...GAME_IDS].sort((a, b) => Number(!!state[b]?.featured) - Number(!!state[a]?.featured));
+  const on = (id: GameId) => state[id]?.enabled !== false;
+  const byPlays = [...GAME_IDS].filter(on).sort((a, b) => (state[b]?.plays ?? 0) - (state[a]?.plays ?? 0));
+  const featured = GAME_IDS.find((id) => state[id]?.featured && on(id)) ?? byPlays[0] ?? 'outsider-word';
+  const fan = [featured, ...byPlays.filter((id) => id !== featured)].slice(0, 3);
+  const trending = byPlays.filter((id) => (state[id]?.plays ?? 0) > 0).slice(0, 10);
+  const recent = [...new Map(history.map((h) => [h.game_id, h])).values()].filter((h) => (GAME_IDS as readonly string[]).includes(h.game_id)).slice(0, 8);
+  const online = info?.online.online;
 
   return (
     <div className="-mt-6">
-      {/* ------------------------------------------------ hero: the boiling pot on the night stage */}
-      <section className="relative mx-[calc(50%-50vw)] overflow-hidden border-b border-white/[0.06]">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(42rem_26rem_at_22%_38%,rgb(124_58_237/0.34),transparent_70%),radial-gradient(30rem_22rem_at_88%_86%,rgb(34_211_238/0.14),transparent_70%),radial-gradient(26rem_18rem_at_4%_96%,rgb(255_95_168/0.16),transparent_70%)]" aria-hidden />
-        {info?.announcement && <p className="relative border-b border-white/[0.07] bg-white/[0.04] px-4 py-2 text-center text-sm font-semibold text-gold-300 backdrop-blur">{info.announcement}</p>}
-        <div className="relative mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] items-center gap-x-8 px-4 pt-6 pb-10 lg:grid-cols-[1fr_1.05fr] lg:pt-12 lg:pb-16">
-          <div className="contents lg:block">
-            <div className="order-1">
-              <span className="chip mb-4 border-brand-400/30 bg-brand-500/15 px-3 py-1.5 text-brand-300">
-                <span className="size-1.5 rounded-full bg-lime-400 shadow-[0_0_8px_rgb(62_224_143/0.9)]" aria-hidden />
-                ١٨ لعبة · صوت وشات · من أي جهاز
+      {/* ------------------------------------------------------------ spotlight */}
+      <section className="relative mx-[calc(50%-50vw)] overflow-hidden" data-testid="home-hero">
+        <Atmosphere />
+        {info?.announcement && (
+          <p className="relative mx-auto mt-3 w-fit max-w-[92vw] rounded-full border border-gold-400/30 bg-gold-400/10 px-4 py-1.5 text-center text-sm font-semibold text-gold-300 backdrop-blur">{info.announcement}</p>
+        )}
+        <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 pt-8 pb-40 sm:pb-48 lg:grid-cols-[1.05fr_1fr] lg:pt-14">
+          <div className="min-w-0 animate-rise text-center lg:text-start">
+            {!PAGES && (
+              <span className="chip mx-auto mb-5 gap-2 border-volt-400/25 bg-volt-400/10 px-3.5 py-1.5 text-sm text-volt-300 lg:mx-0">
+                <span className="k-live" aria-hidden /> {online == null ? 'الخبصة شغّالة' : `${online} لاعب أونلاين هلأ`}
               </span>
-              <Wordmark gradient className="h-24 w-auto sm:h-32 lg:h-40" />
-              <h1 className="mt-2 font-display text-[2.7rem] leading-[1.05] text-ink-100 sm:text-7xl">
-                وين الشلّة؟ <span className="text-gradient">يلا نخبّص!</span>
-              </h1>
-              <p className="mt-4 max-w-lg text-lg text-ink-300 sm:text-xl">ثماني عشرة لعبة ضحك وخداع بطنجرة وحدة. اعمل غرفة، ابعت الرابط للشلة، واحكوا بالصوت وانتو بتلعبوا.</p>
+            )}
+            <div className="flex justify-center lg:justify-start">
+              <Wordmark2 size={4.2} />
             </div>
-            <div className="order-3 lg:mt-8">
-              <div className="grid max-w-lg grid-cols-2 gap-3">
-                <Button size="lg" className="h-16 px-2 text-xl whitespace-nowrap sm:text-2xl" icon={<Zap className="size-6" />} onClick={() => nav(PAGES ? '/create' : '/play')} data-testid="play-now">
-                  العب هلأ
-                </Button>
-                <Button size="lg" variant="secondary" className="h-16 px-2 text-xl whitespace-nowrap sm:text-2xl" icon={<Plus className="size-6" />} onClick={() => nav('/create')} data-testid="create-room">
-                  اعمل غرفة
-                </Button>
-              </div>
-              <form
-                className="mt-4 flex max-w-lg overflow-hidden rounded-2xl border border-white/10 bg-ink-900/70 shadow-[var(--shadow-raise)] backdrop-blur transition focus-within:border-volt-400/70 focus-within:ring-3 focus-within:ring-volt-400/20"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  nav(`/join?code=${encodeURIComponent(code)}`);
-                }}
-              >
-                <input className="h-14 min-w-0 flex-1 bg-transparent px-4 text-center font-mono text-xl font-bold tracking-[0.3em] text-ink-100 uppercase outline-none placeholder:font-sans placeholder:text-base placeholder:font-medium placeholder:tracking-normal placeholder:text-ink-400 placeholder:normal-case" placeholder="معك رمز؟ اكتبه هون" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={6} aria-label="رمز الغرفة" dir="ltr" />
-                <button type="submit" className="flex items-center gap-2 border-s border-white/10 px-5 font-display text-xl text-volt-300 transition hover:bg-volt-400/10">
-                  <DoorOpen className="size-5" aria-hidden /> ادخل
-                </button>
-              </form>
-              {PAGES ? (
-                <p className="mt-4 max-w-lg text-sm text-ink-300">نسخة GitHub: اللي بيعمل الغرفة بيصير هو السيرفر. خلّي صفحته مفتوحة طول ما إنتو بتلعبوا، والباقي بيدخلوا بالرابط من أي مكان.</p>
-              ) : (
-                <p className="mt-4 flex flex-wrap gap-x-5 text-sm text-ink-300">
-                  <span><b className="text-lime-300">{info?.online.online ?? '—'}</b> لاعب أونلاين</span>
-                  <span><b className="text-volt-300">{info?.online.playing ?? '—'}</b> لعبة شغالة هلأ</span>
-                </p>
-              )}
+            <h1 className="mt-6 font-display text-[2.35rem] leading-[1.15] font-extrabold text-balance text-ink-100 sm:text-6xl">
+              الشلّة جاهزة؟ <span className="text-gradient">الخبصة بلّشت.</span>
+            </h1>
+            <p className="mx-auto mt-4 max-w-xl text-lg text-ink-300 lg:mx-0">{GAME_IDS.length} لعبة ضحك وخداع ورسم وسرعة. غرفة وحدة، رابط واحد، وصوت مع الشلة من أي جهاز.</p>
+
+            <div className="mt-8 flex flex-wrap justify-center gap-4 lg:justify-start">
+              <Key size="xl" icon={<Zap className="size-6" aria-hidden />} onClick={() => nav(PAGES ? '/create' : '/play')} data-testid="play-now">
+                العب هلأ
+              </Key>
+              <Key size="xl" tone="glass" icon={<Plus className="size-6" aria-hidden />} onClick={() => nav('/create')} data-testid="create-room">
+                اعمل غرفة
+              </Key>
             </div>
+
+            {/* the join ticket */}
+            <form
+              className="relative mx-auto mt-6 flex max-w-md items-stretch overflow-hidden rounded-2xl border border-white/10 bg-ink-900/70 shadow-[inset_0_1px_0_rgb(255_255_255/0.08),var(--shadow-raise)] backdrop-blur-xl transition focus-within:border-volt-400/60 lg:mx-0"
+              onSubmit={(e) => {
+                e.preventDefault();
+                nav(`/join?code=${encodeURIComponent(code)}`);
+              }}
+            >
+              <span className="grid w-14 place-items-center border-e border-dashed border-white/15 text-volt-300" aria-hidden>
+                <Ticket className="size-6" />
+              </span>
+              <input
+                className="h-14 min-w-0 flex-1 bg-transparent px-4 text-center font-display text-2xl font-bold tracking-[0.35em] text-ink-100 uppercase outline-none placeholder:font-sans placeholder:text-base placeholder:font-medium placeholder:tracking-normal placeholder:text-ink-500 placeholder:normal-case"
+                placeholder="معك رمز غرفة؟"
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase())}
+                maxLength={6}
+                aria-label="رمز الغرفة"
+                dir="ltr"
+              />
+              <button type="submit" className="flex items-center gap-2 bg-volt-400/10 px-5 font-display font-bold text-volt-300 transition hover:bg-volt-400/20">
+                <DoorOpen className="size-5" aria-hidden /> ادخل
+              </button>
+            </form>
           </div>
-          <div className="relative order-2 mx-auto -mt-2 mb-4 w-full max-w-[21rem] sm:max-w-md lg:m-0 lg:max-w-none">
-            {/* the stage light under the pot */}
-            <div className="absolute inset-x-[8%] bottom-[2%] h-[38%] rounded-[50%] bg-[radial-gradient(closest-side,rgb(124_58_237/0.55),rgb(61_123_255/0.18)_60%,transparent)] blur-md" aria-hidden />
-            <PotScene className="relative w-full" />
+
+          {/* the fan: three collectible cards */}
+          <div className="relative mx-auto h-[24rem] w-full max-w-md sm:h-[28rem]" aria-label="ألعاب مميزة">
+            {fan.map((id, i) => {
+              const pos = [
+                { transform: 'translate(-50%, 0) rotate(0deg)', zIndex: 3, left: '50%', top: 0 },
+                { transform: 'translate(-92%, 38px) rotate(-11deg) scale(0.88)', zIndex: 2, left: '50%', top: 0 },
+                { transform: 'translate(-8%, 38px) rotate(11deg) scale(0.88)', zIndex: 1, left: '50%', top: 0 },
+              ][i];
+              return (
+                // the position lives on the outer box, the entrance and the float on inner boxes (so the animations never reset the fan)
+                <div key={id} className="absolute" style={pos}>
+                  <div className="animate-rise" style={{ animationDelay: `${150 + i * 120}ms` }}>
+                    <div className={cx(i === 0 && 'animate-float')}>
+                      <GameCard2 id={id} size="lg" badge={i === 0 ? (state[id]?.featured ? 'مميزة' : 'الأكثر لعباً') : isNew(id) ? 'جديدة' : undefined} off={!on(id)} />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>
 
-      {/* ------------------------------------------------------- the game wall */}
-      <section className="mt-12">
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <h2 className="font-display text-5xl leading-none sm:text-6xl">شو بدكم تلعبوا؟</h2>
-          <Link to="/games" className="inline-flex min-h-10 shrink-0 items-center rounded-xl px-2 font-display text-xl text-volt-300 transition hover:bg-volt-400/10">
-            كل الألعاب <ArrowLeft className="ms-1 size-5" aria-hidden />
-          </Link>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
-          {wall.map((id, i) => (
-            <GameTile key={id} id={id} className={WALL[i]} off={state[id]?.enabled === false} badge={state[id]?.featured ? 'مميزة' : (PARTY_GAME_IDS as readonly string[]).includes(id) ? 'جديدة' : undefined} />
-          ))}
-        </div>
-      </section>
-
-      {/* -------------------------------------------------------- side doors */}
-      {!PAGES && (
-        <section className="mt-16 grid gap-4 md:grid-cols-2">
-          <Link to="/play" className="card-hover relative flex min-h-40 items-center overflow-hidden rounded-[var(--radius-tile)] border border-white/10 bg-[linear-gradient(135deg,#2459e0,#0e7490)] p-6 ps-40 text-[#fff] shadow-[0_20px_44px_-24px_rgb(61_123_255/0.9)]">
-            <Mascot game="speed-quiz" className="absolute -bottom-3 start-2 size-36" />
-            <span>
-              <span className="block font-display text-4xl leading-tight">لعب سريع</span>
-              <span className="font-medium text-[#fff]/85">انضم لغرفة عامة مع ناس جداد</span>
-            </span>
-          </Link>
-          <Link to="/friends" className="card-hover relative flex min-h-40 items-center overflow-hidden rounded-[var(--radius-tile)] border border-white/10 bg-[linear-gradient(135deg,#c81d5e,#6d28d9)] p-6 ps-48 text-[#fff] shadow-[0_20px_44px_-24px_rgb(255_95_168/0.9)]">
-            {[7, 0, 15].map((c, i) => (
-              <img key={c} src={characterUrl(c)} alt="" className="absolute -bottom-1 size-28" style={{ insetInlineStart: 4 + i * 46, zIndex: i === 1 ? 2 : 1, bottom: i === 1 ? -4 : 6 }} />
-            ))}
-            <span className="relative z-10">
-              <span className="block font-display text-4xl leading-tight">الأصحاب والدعوات</span>
-              <span className="font-medium text-[#fff]/85">{user ? 'شوف مين أونلاين واعزمهم' : 'سجّل لتضيف أصحابك'}</span>
-            </span>
-          </Link>
-        </section>
+      {/* ------------------------------------------------------------ live rooms */}
+      {!PAGES && rooms && (
+        <Rail eyebrow="مباشر" title="غرف عامة شغّالة" testId="home-live" className="mt-2" action={<Link to="/play" className="text-sm font-bold text-volt-300 hover:underline">كل الغرف</Link>}>
+          {rooms.length ? (
+            <Scroller>
+              {rooms.slice(0, 12).map((r) => (
+                <Link key={r.code} to={`/r/${r.code}`} className="card card-hover relative flex w-64 shrink-0 snap-start items-center gap-3 overflow-hidden p-3" style={gameVars(r.gameId)}>
+                  <span className="absolute inset-y-0 start-0 w-1.5" style={{ background: GAME_THEME[r.gameId].bg }} aria-hidden />
+                  <span className="size-14 shrink-0 overflow-hidden rounded-xl">
+                    <GameArt gameId={r.gameId} className="size-full" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-bold text-ink-100">{GAMES[r.gameId].name}</span>
+                    <span className="flex items-center gap-1.5 truncate text-xs text-ink-400">
+                      <Avatar avatar={r.host.avatar} size={16} /> {r.host.name}
+                    </span>
+                    <span className="mt-1 flex items-center gap-2 text-xs font-semibold">
+                      <span className={cx('flex items-center gap-1', r.status === 'lobby' ? 'text-volt-300' : 'text-sun-300')}>
+                        <Radio className="size-3.5" aria-hidden /> {r.status === 'lobby' ? 'بيستنّوا' : 'عم يلعبوا'}
+                      </span>
+                      <span className="text-ink-300">
+                        <bdi dir="ltr">{r.players}/{r.capacity}</bdi>
+                      </span>
+                    </span>
+                  </span>
+                </Link>
+              ))}
+            </Scroller>
+          ) : (
+            <div className="card flex flex-wrap items-center justify-between gap-4 p-5">
+              <p className="text-ink-300">ما في غرف عامة هلأ. افتح وحدة وخلّي الناس ينضمّوا إلك.</p>
+              <Key size="sm" tone="signal" onClick={() => nav('/create')}>افتح غرفة</Key>
+            </div>
+          )}
+        </Rail>
       )}
 
-      {/* ------------------------------------------------------- how to play */}
-      <section className="mt-16">
-        <h2 className="font-display text-5xl leading-none sm:text-6xl">كيف بنلعب؟</h2>
-        <ol className="mt-8 grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map((s, i) => (
-            <li key={s.t} className={cx(i % 2 === 1 && 'lg:mt-10')}>
-              <div className="relative h-32 overflow-hidden rounded-[var(--radius-tile)] border border-white/[0.08] bg-ink-850" style={{ backgroundImage: `radial-gradient(90% 120% at 85% 100%, ${rgba(s.color, 0.45)}, transparent 70%)`, boxShadow: `0 18px 40px -26px ${s.color}` }}>
-                <img src={characterUrl(s.c)} alt="" className="absolute bottom-0 end-5 size-36" loading="lazy" />
-                <span className={cx('absolute start-5 bottom-0 font-display text-8xl leading-[0.95]', s.text)}>{['١', '٢', '٣', '٤'][i]}</span>
-              </div>
-              <h3 className="mt-3 font-display text-3xl">{s.t}</h3>
-              <p className="mt-0.5 text-ink-200">{s.d}</p>
-            </li>
+      {/* ------------------------------------------------------------ continue */}
+      {!!recent.length && (
+        <Rail eyebrow="كمّل من وين وقفت" title="آخر ألعابك" testId="home-recent">
+          <Scroller>
+            {recent.map((h) => (
+              <GameCard2 key={h.game_id} id={h.game_id} badge={h.won ? 'فزت 👑' : `المركز ${h.place}`} off={!on(h.game_id)} />
+            ))}
+          </Scroller>
+        </Rail>
+      )}
+
+      {/* ------------------------------------------------------------ friends online */}
+      {!!friends.length && (
+        <Rail eyebrow="الشلة" title="أصحابك أونلاين" testId="home-friends" action={<Link to="/friends" className="text-sm font-bold text-volt-300 hover:underline">الأصحاب</Link>}>
+          <div className="flex flex-wrap gap-3">
+            {friends.slice(0, 12).map((f) => (
+              <Link key={f.id} to={`/u/${f.username}`} className="card card-hover flex items-center gap-3 py-2 ps-2 pe-4">
+                <span className="relative">
+                  <Avatar avatar={f.avatar} url={f.avatarUrl} size={40} />
+                  <span className="absolute -end-0.5 -bottom-0.5 size-3 rounded-full border-2 border-ink-850 bg-volt-400" aria-label="أونلاين" />
+                </span>
+                <span className="font-semibold text-ink-100">{f.displayName}</span>
+              </Link>
+            ))}
+          </div>
+        </Rail>
+      )}
+
+      {/* ------------------------------------------------------------ worlds */}
+      <Rail eyebrow="أربع عوالم" title="شو جوّكم الليلة؟" testId="home-worlds">
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {FAMILY_ORDER.map((f) => (
+            <WorldPortal key={f} family={f} />
           ))}
-        </ol>
-        <p className="mt-12 flex flex-wrap gap-3 font-semibold text-ink-200">
-          <span className="chip gap-2 px-4 py-2 text-sm"><Mic className="size-4 text-volt-300" /> دردشة صوتية جماعية</span>
-          <span className="chip gap-2 px-4 py-2 text-sm"><MessageCircle className="size-4 text-volt-300" /> شات مع إيموجي</span>
-          <span className="chip gap-2 px-4 py-2 text-sm"><ShieldCheck className="size-4 text-volt-300" /> أسرار محمية ضد الغش</span>
-          <span className="chip gap-2 px-4 py-2 text-sm"><Smartphone className="size-4 text-volt-300" /> موبايل، تابلت وكمبيوتر</span>
-        </p>
+        </div>
+      </Rail>
+
+      {/* ------------------------------------------------------------ trending / all */}
+      {!!trending.length && (
+        <Rail eyebrow="آخر ٣٠ يوم" title="الأكثر لعباً" testId="home-trending">
+          <Scroller>
+            {trending.map((id, i) => (
+              <div key={id} className="relative shrink-0 snap-start">
+                <span className="absolute -start-2 -top-3 z-10 font-display text-6xl font-black text-ink-100/90 [text-shadow:0_4px_0_rgb(0_0_0/0.5)]" aria-hidden>
+                  {i + 1}
+                </span>
+                <GameCard2 id={id} badge={`${state[id]?.plays} لعبة`} />
+              </div>
+            ))}
+          </Scroller>
+        </Rail>
+      )}
+      <Rail eyebrow="المكتبة" title="كل الألعاب" testId="home-all" action={<Link to="/games" className="inline-flex items-center gap-1 text-sm font-bold text-volt-300 hover:underline">افتح المكتبة <ArrowLeft className="size-4" aria-hidden /></Link>}>
+        <Scroller>
+          {GAME_IDS.map((id) => (
+            <GameCard2 key={id} id={id} badge={isNew(id) ? 'جديدة' : undefined} off={!on(id)} />
+          ))}
+        </Scroller>
+      </Rail>
+
+      {/* ------------------------------------------------------------ why */}
+      <section className="mt-16 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          { icon: Mic, t: 'صوت مع الشلة', d: 'دردشة صوتية جوّا الغرفة، والشخصية بتحرّك تمها معك.' },
+          { icon: Users, t: 'من ٢ لـ ١٢ لاعب', d: 'رابط واحد، وكل واحد من جهازه.' },
+          { icon: ShieldCheck, t: 'ضد الغش', d: 'الأسرار بتوصل لصاحبها بس، والسيرفر هو الحكم.' },
+          { icon: Smartphone, t: 'موبايل وكمبيوتر', d: 'بدون تحميل، بتفتح بالمتصفح.' },
+        ].map((x) => (
+          <div key={x.t} className="card flex gap-3 p-5">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-500/15 text-brand-300">
+              <x.icon className="size-5" aria-hidden />
+            </span>
+            <span>
+              <span className="block font-display font-bold text-ink-100">{x.t}</span>
+              <span className="text-sm text-ink-300">{x.d}</span>
+            </span>
+          </div>
+        ))}
       </section>
+      {PAGES && (
+        <p className="mt-8 flex items-center justify-center gap-2 text-center text-sm text-ink-400">
+          <Sparkles className="size-4" aria-hidden /> نسخة GitHub: اللي بيعمل الغرفة بيصير هو السيرفر، خلّي صفحته مفتوحة.
+        </p>
+      )}
     </div>
+  );
+}
+
+/** a world portal: its colour, three of its mascots rising out of it, the count */
+function WorldPortal({ family }: { family: GameFamily }) {
+  const f = FAMILIES[family];
+  const ids = gamesOf(family);
+  return (
+    <Link
+      to={`/games?family=${family}`}
+      data-testid={`world-${family}`}
+      className="card card-hover group relative flex min-h-44 flex-col justify-end overflow-hidden p-4 sm:min-h-52"
+      style={{ backgroundImage: `radial-gradient(90% 90% at 50% 0%, color-mix(in srgb, ${f.color} 55%, transparent), transparent 72%)`, borderColor: `color-mix(in srgb, ${f.color} 35%, transparent)` }}
+    >
+      <span className="absolute inset-x-0 top-2 flex justify-center -space-x-5 rtl:space-x-reverse" aria-hidden>
+        {ids.slice(0, 3).map((id, i) => (
+          <Mascot key={id} game={id} className={cx('size-20 transition-transform duration-300 group-hover:-translate-y-2 sm:size-24', i === 1 && 'z-10 -mt-2 scale-110')} />
+        ))}
+      </span>
+      <span className="relative font-display text-xl font-extrabold text-ink-100 sm:text-2xl">{f.name}</span>
+      <span className="relative text-sm text-ink-300">{f.blurb}</span>
+      <span className="relative mt-1 flex items-center gap-1 text-xs font-bold text-ink-400">
+        <Gamepad2 className="size-3.5" aria-hidden /> {gamesCount(ids.length)}
+      </span>
+    </Link>
   );
 }

@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { Gamepad2, Home, Trophy, Users, Settings, Shield, LogIn, WifiOff, RefreshCw, PlusCircle } from 'lucide-react';
+import { Award, Crown, Gamepad2, Home, Trophy, Users, Settings, Shield, LogIn, WifiOff, RefreshCw, PlusCircle, Zap, type LucideIcon } from 'lucide-react';
 import { GAMES } from '../../shared/games.ts';
 import type { InviteView } from '../../shared/protocol.ts';
 import { useSession } from '../lib/session.ts';
 import { api } from '../lib/api.ts';
 import { PAGES } from '../lib/mode.ts';
 import { getSocket, reconnectSocket, useConnection } from '../lib/socket.ts';
-import { Mascot } from '../art/index.tsx';
-import { Avatar, Button, cx, Logo, toast, Toaster } from './ui.tsx';
+import { Avatar, Button, cx, toast, Toaster } from './ui.tsx';
+import { AppMark, Skyline, Wordmark2 } from '../ui2/brand.tsx';
 import { TmdbNotice } from './TmdbNotice.tsx';
 import { FxLayer, setReducedMotion } from '../fx/visual.tsx';
 import { AudioToggles, ThemeToggle, useAudioRuntime } from '../fx/audioUi.tsx';
 
-const NAV = PAGES
+const NAV: { to: string; label: string; icon: LucideIcon; end?: boolean }[] = PAGES
   ? [
       { to: '/', label: 'الرئيسية', icon: Home, end: true },
       { to: '/games', label: 'الألعاب', icon: Gamepad2 },
@@ -26,6 +26,14 @@ const NAV = PAGES
       { to: '/friends', label: 'الأصحاب', icon: Users },
       { to: '/leaderboard', label: 'المتصدرين', icon: Trophy },
     ];
+/** the phone dock: two sections, the play key, two sections */
+const DOCK: { to: string; label: string; icon: LucideIcon; end?: boolean; play?: boolean }[] = [
+  { to: '/', label: 'الرئيسية', icon: Home, end: true },
+  { to: '/games', label: 'الألعاب', icon: Gamepad2 },
+  { to: PAGES ? '/create' : '/play', label: 'العب', icon: Zap, play: true },
+  PAGES ? { to: '/join', label: 'ادخل', icon: LogIn } : { to: '/friends', label: 'الأصحاب', icon: Users },
+  { to: '/settings', label: 'حسابي', icon: Settings },
+];
 
 export function Layout() {
   const user = useSession((s) => s.user);
@@ -51,22 +59,27 @@ export function Layout() {
       <Toaster />
       <FxLayer />
       <InviteListener />
-      <header className={cx('sticky top-0 z-40 border-b border-white/[0.07] bg-ink-950/75 backdrop-blur-xl', inRoom && 'hidden md:block')}>
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-4">
-          <Link to="/" className="shrink-0">
-            <Logo compact />
+      {/* KHABSA 2.0 app bar: a floating glass bar with the app mark, the sections and your player chip */}
+      <header className={cx('sticky top-0 z-40 px-3 pt-3', inRoom && 'hidden md:block')}>
+        <div className="glass-bar mx-auto flex h-16 max-w-7xl items-center gap-2 rounded-[1.4rem] px-3 shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_18px_40px_-20px_rgb(0_0_0/0.9)] sm:gap-4">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label="خبصة KHABSA">
+            <AppMark className="size-10 text-lg" />
+            <span className="hidden font-display text-xl font-black text-ink-100 sm:inline">خبصة</span>
           </Link>
-          <nav className="hidden items-center gap-1 rounded-2xl border border-white/[0.06] bg-white/[0.03] p-1 md:flex" aria-label="التنقل الرئيسي">
-            {NAV.map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('rounded-xl px-3 py-1.5 text-sm font-semibold transition duration-200', isActive ? 'pill-on' : 'text-ink-300 hover:bg-white/[0.07] hover:text-ink-100')}>
+          <nav className="hidden items-center gap-1 md:flex" aria-label="التنقل الرئيسي">
+            {[...NAV, ...(PAGES ? [] : [{ to: '/achievements', label: 'الإنجازات', icon: Award }])].map((n) => (
+              <NavLink key={n.to} to={n.to} end={'end' in n ? n.end : false} className={({ isActive }) => cx('flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-bold transition duration-200', isActive ? 'pill-on' : 'text-ink-300 hover:bg-white/[0.07] hover:text-ink-100')}>
+                <n.icon className="size-4" aria-hidden />
                 {n.label}
               </NavLink>
             ))}
-            {!PAGES && <NavLink to="/achievements" className={({ isActive }) => cx('rounded-xl px-3 py-1.5 text-sm font-semibold transition duration-200', isActive ? 'pill-on' : 'text-ink-300 hover:bg-white/[0.07] hover:text-ink-100')}>
-              الإنجازات
-            </NavLink>}
           </nav>
           <div className="ms-auto flex items-center gap-1 sm:gap-2">
+            {!PAGES && (
+              <Link to="/plus" className="hidden items-center gap-1.5 rounded-xl bg-grad-gold px-3 py-1.5 text-xs font-black text-onaccent shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_3px_0_#a36d00] lg:flex" data-testid="nav-plus">
+                <Crown className="size-3.5" aria-hidden /> PLUS
+              </Link>
+            )}
             {!inRoom && <AudioToggles />}
             {!inRoom && <ThemeToggle />}
             {!PAGES && <OnlineBadge />}
@@ -80,50 +93,69 @@ export function Layout() {
                 <Link to="/settings" className="hidden rounded-xl p-2 text-ink-300 hover:bg-white/10 sm:block" aria-label="الإعدادات">
                   <Settings className="size-5" />
                 </Link>
-                <Link to={user.isGuest ? '/settings' : `/u/${user.username}`} className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.05] py-1 ps-1 transition hover:border-white/20 hover:bg-white/10 pe-1 min-[400px]:pe-3">
-                  <Avatar avatar={user.avatar} url={user.avatarUrl} size={32} />
-                  <span className="hidden max-w-24 truncate text-sm font-semibold min-[400px]:inline">{user.displayName}</span>
+                <Link to={user.isGuest ? '/settings' : `/u/${user.username}`} className="flex items-center gap-2 rounded-2xl border border-white/[0.1] bg-white/[0.06] py-1 ps-1 transition hover:border-white/20 hover:bg-white/10 pe-1 min-[400px]:pe-3">
+                  <Avatar avatar={user.avatar} url={user.avatarUrl} size={34} />
+                  <span className="hidden min-w-0 flex-col leading-tight min-[400px]:flex">
+                    <span className="max-w-24 truncate text-sm font-bold">{user.displayName}</span>
+                    <span className="text-[10px] font-semibold text-volt-300">مستوى {user.level}</span>
+                  </span>
                 </Link>
               </>
             ) : PAGES ? null : (
-              <Link to="/login">
-                <Button size="sm" variant="secondary" icon={<LogIn className="size-4" />}>
-                  دخول
-                </Button>
+              <Link to="/login" className="k-btn k-btn-glass h-10 px-4 text-sm">
+                <LogIn className="size-4" aria-hidden /> دخول
               </Link>
             )}
           </div>
         </div>
       </header>
       <ConnectionBanner />
-      <main className={cx('mx-auto w-full max-w-7xl flex-1 px-4', inRoom ? 'py-2 md:py-4' : 'py-6 pb-32 md:pb-10')}>
+      <main className={cx('mx-auto w-full max-w-7xl flex-1 px-4', inRoom ? 'py-2 md:py-4' : 'py-6 pb-36 md:pb-10')}>
         {/* one short entrance per page (keyed by the path, so a room never replays it mid-game) */}
         <div key={loc.pathname.startsWith('/admin') ? '/admin' : loc.pathname} className="page-in">
           <Outlet />
         </div>
       </main>
       {!inRoom && (
-        // phones: a floating glass bar above the home indicator, not a flat strip glued to the edge
-        <nav className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-5 rounded-[1.6rem] border border-white/10 bg-ink-900/80 px-1 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.75),inset_0_1px_0_rgb(255_255_255/0.08)] backdrop-blur-xl md:hidden" aria-label="التنقل السفلي">
-          {[...NAV, { to: '/settings', label: 'حسابي', icon: Settings }].map((n) => (
-            <NavLink key={n.to} to={n.to} end={'end' in n ? n.end : false} className={({ isActive }) => cx('group flex min-h-14 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-bold transition-colors', isActive ? 'nav-on text-ink-100' : 'text-ink-400')}>
-              <span className="grid h-8 w-12 place-items-center rounded-xl transition duration-200 group-[.nav-on]:-translate-y-0.5 group-[.nav-on]:bg-grad-brand group-[.nav-on]:text-[#fff] group-[.nav-on]:shadow-[0_6px_16px_-6px_rgb(124_58_237/0.9)]">
-                <n.icon className="size-5" />
-              </span>
-              {n.label}
-            </NavLink>
-          ))}
+        // phones: the dock, with the raised play key in the middle
+        <nav className="k-dock fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-5 items-end rounded-[1.75rem] border border-white/10 px-1 pb-1.5 md:hidden" aria-label="التنقل السفلي">
+          {DOCK.map((n) =>
+            n.play ? (
+              <NavLink key={n.to} to={n.to} className="flex flex-col items-center gap-1 pb-0.5 text-[11px] font-bold text-ink-100" aria-label={n.label}>
+                <span className="k-btn -mt-7 size-16 rounded-[1.4rem]">
+                  <n.icon className="size-7" aria-hidden />
+                </span>
+                {n.label}
+              </NavLink>
+            ) : (
+              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('group flex min-h-14 flex-col items-center justify-center gap-0.5 pt-2 text-[11px] font-bold transition-colors', isActive ? 'nav-on text-ink-100' : 'text-ink-400')}>
+                <span className="grid h-8 w-11 place-items-center rounded-xl transition duration-200 group-[.nav-on]:bg-white/10 group-[.nav-on]:text-volt-300">
+                  <n.icon className="size-5" aria-hidden />
+                </span>
+                {n.label}
+              </NavLink>
+            ),
+          )}
         </nav>
       )}
       {!inRoom && (
-        <footer className="mt-10 hidden border-t border-white/[0.06] py-10 text-center text-sm text-ink-400 md:block">
-          <Mascot mood="sleep" className="mx-auto size-16" />
-          <p className="font-display text-2xl text-ink-200">اللعب بلّش... <span className="text-gradient">والخبصة علينا!</span></p>
-          <p className="mt-1">© {new Date().getFullYear()} خبصة KHABSA{PAGES && ' · نسخة GitHub (بدون سيرفر)'}</p>
-          <TmdbCredit />
-          <p className="mt-1 text-xs text-ink-400" dir="ltr">
-            Picture artwork: <a className="underline" href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener noreferrer">Twemoji</a> by Twitter/X and contributors, CC-BY 4.0
-          </p>
+        <footer className="relative mt-20 hidden overflow-hidden border-t border-white/[0.06] pt-14 pb-10 text-center text-sm text-ink-400 md:block">
+          <Skyline className="pointer-events-none absolute inset-x-0 top-0 h-24 w-full -scale-y-100 opacity-30" />
+          <div className="relative flex flex-col items-center gap-3">
+            <Wordmark2 size={2.4} />
+            <p className="font-display text-lg font-bold text-ink-200">اللعب بلّش... <span className="text-gradient">والخبصة علينا!</span></p>
+            <nav className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-ink-300" aria-label="روابط">
+              <Link to="/games" className="hover:text-ink-100">الألعاب</Link>
+              {!PAGES && <Link to="/leaderboard" className="hover:text-ink-100">المتصدرين</Link>}
+              {!PAGES && <Link to="/plus" className="hover:text-ink-100">PLUS</Link>}
+              <Link to="/settings" className="hover:text-ink-100">الإعدادات</Link>
+            </nav>
+            <p>© {new Date().getFullYear()} خبصة KHABSA{PAGES && ' · نسخة GitHub (بدون سيرفر)'}</p>
+            <TmdbCredit />
+            <p className="text-xs text-ink-400" dir="ltr">
+              Picture artwork: <a className="underline" href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener noreferrer">Twemoji</a> by Twitter/X and contributors, CC-BY 4.0
+            </p>
+          </div>
         </footer>
       )}
     </div>

@@ -51,7 +51,7 @@ export async function checkThemeToggle(page: Page) {
   c = await colors(page);
   expect(lum(c.bg)).toBeGreaterThan(0.8);
   readable(c);
-  expect(c.meta).toBe('#f3f1fb');
+  expect(c.meta).toBe('#fbf4ee');
   await expect(toggle).toHaveAttribute('aria-label', 'غيّر لوضع الليل');
 
   // the choice survives a reload, and is applied before the first paint (no dark flash)

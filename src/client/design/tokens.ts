@@ -14,38 +14,41 @@
 import type { GameId } from '../../shared/games.ts';
 
 export const PALETTE = {
-  night: '#090817',
-  surface: '#141331',
-  purple: '#8b5cf6',
-  purpleDeep: '#6d28d9',
-  blue: '#3d7bff',
-  cyan: '#22d3ee',
-  coral: '#ff6b6b',
-  orange: '#ff9f43',
-  pink: '#ff5fa8',
-  green: '#3ee08f',
-  yellow: '#ffd23f',
-  /** text on bright fills (gold, cyan, paper) */
-  onAccent: '#14112b',
-  paper: '#f5f3ff',
-  paperMuted: '#5d5785',
+  night: '#07050f',
+  surface: '#130f26',
+  /** ember: the brand light */
+  purple: '#a184ff',
+  purpleDeep: '#7b55f5',
+  ember: '#ff2d72',
+  sunset: '#ff8a3d',
+  blue: '#2f8dff',
+  /** signal: focus, live, your turn */
+  cyan: '#c4ff3d',
+  coral: '#ff7b6b',
+  orange: '#ff8a3d',
+  pink: '#ff5bd6',
+  green: '#3ff0a6',
+  yellow: '#ffc531',
+  onAccent: '#120d22',
+  paper: '#fff8ef',
+  paperMuted: '#6e5a63',
   white: '#ffffff',
 } as const;
 
-/** the brand gradient (primary buttons, active navigation, the wordmark) */
-export const BRAND_GRADIENT = ['#8b5cf6', '#6366f1', '#3d7bff'] as const;
-/** the wordmark: purple → pink → orange */
-export const WORDMARK_GRADIENT = ['#a879ff', '#ff5fa8', '#ff9f43'] as const;
+/** the brand light (primary keys, the logo): ember pink to sunset orange */
+export const BRAND_GRADIENT = ['#ff2d72', '#ff5a4f', '#ff8a3d'] as const;
+/** the wordmark */
+export const WORDMARK_GRADIENT = ['#ffc531', '#ff8a3d', '#ff2d72'] as const;
 
-/** a celebration (confetti, sparks) uses the whole accent family */
-export const CELEBRATION = [PALETTE.purple, PALETTE.blue, PALETTE.cyan, PALETTE.pink, PALETTE.orange, PALETTE.yellow, PALETTE.green] as const;
+/** a celebration uses the whole jewel set */
+export const CELEBRATION = [PALETTE.ember, PALETTE.sunset, PALETTE.yellow, PALETTE.cyan, PALETTE.green, PALETTE.blue, PALETTE.purple, PALETTE.pink] as const;
 
 /** toast / notice kinds */
 export const NOTICE = {
   info: PALETTE.blue,
   success: PALETTE.green,
-  warning: PALETTE.orange,
-  error: PALETTE.coral,
+  warning: PALETTE.sunset,
+  error: PALETTE.ember,
 } as const;
 
 // ------------------------------------------------------------------ colour maths (tiny, no dependency)
@@ -84,24 +87,28 @@ export function rgba(h: string, a: number) {
 export type GameFamily = 'mystery' | 'brains' | 'creative' | 'party';
 /** every game's own colour, grouped by family so neighbouring games feel related but never identical */
 const GAME_BASE: Record<GameId, { color: string; family: GameFamily }> = {
-  'outsider-word': { color: '#7c4dff', family: 'mystery' },
-  'outsider-draw': { color: '#b44dff', family: 'mystery' },
-  'secret-mission': { color: '#5048e5', family: 'mystery' },
-  'innocent-suspect': { color: '#2f6bff', family: 'mystery' },
-  'believe-lie': { color: '#d45cff', family: 'mystery' },
-  'outsider-picture': { color: '#1fa2ff', family: 'brains' },
-  'speed-quiz': { color: '#00c2e8', family: 'brains' },
-  'five-seconds': { color: '#16d1c0', family: 'brains' },
-  'same-brain': { color: '#9b8cff', family: 'brains' },
-  'draw-guess': { color: '#2fd39a', family: 'creative' },
-  'drawing-chaos': { color: '#ff7a4d', family: 'creative' },
-  'crazy-auction': { color: '#7bd23a', family: 'party' },
-  'khabsa-court': { color: '#ffc23d', family: 'party' },
-  'most-likely': { color: '#ff9a3d', family: 'party' },
-  taboo: { color: '#ff5a5f', family: 'party' },
-  'cursed-word': { color: '#e8365d', family: 'party' },
-  'make-laugh': { color: '#ff4fa0', family: 'party' },
-  'odd-question': { color: '#ff7ac4', family: 'party' },
+  // mystery: deep jewels (violet, indigo, royal blue, amethyst)
+  'outsider-word': { color: '#8b5cff', family: 'mystery' },
+  'outsider-draw': { color: '#c04dff', family: 'mystery' },
+  'secret-mission': { color: '#5b63ff', family: 'mystery' },
+  'innocent-suspect': { color: '#3c7dff', family: 'mystery' },
+  'believe-lie': { color: '#e55cff', family: 'mystery' },
+  // brains: electric cool tones
+  'outsider-picture': { color: '#22a7ff', family: 'brains' },
+  'speed-quiz': { color: '#00d1e0', family: 'brains' },
+  'five-seconds': { color: '#b8f52e', family: 'brains' },
+  'same-brain': { color: '#2ee6b0', family: 'brains' },
+  // creative: fresh
+  'draw-guess': { color: '#3ff0a6', family: 'creative' },
+  'drawing-chaos': { color: '#ff8a3d', family: 'creative' },
+  // party: hot souk lights
+  'crazy-auction': { color: '#ffc531', family: 'party' },
+  'khabsa-court': { color: '#ffa726', family: 'party' },
+  'most-likely': { color: '#ff6b3d', family: 'party' },
+  taboo: { color: '#ff3d5a', family: 'party' },
+  'cursed-word': { color: '#ff2d72', family: 'party' },
+  'make-laugh': { color: '#ff5bd6', family: 'party' },
+  'odd-question': { color: '#ff7eb6', family: 'party' },
 };
 
 export interface GameTheme {

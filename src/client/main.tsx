@@ -2,9 +2,14 @@ import { StrictMode, Suspense, lazy, Component, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, createHashRouter, RouterProvider, type RouteObject } from 'react-router';
 import { PAGES } from './lib/mode.ts';
-import '@fontsource-variable/readex-pro';
-import '@fontsource/lalezar/arabic-400.css';
-import '@fontsource/lalezar/latin-400.css';
+// KHABSA 2.0 type: Alexandria (display, variable weight) + IBM Plex Sans Arabic (text)
+import '@fontsource-variable/alexandria/wght.css';
+import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
+import '@fontsource/ibm-plex-sans-arabic/arabic-500.css';
+import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
+import '@fontsource/ibm-plex-sans-arabic/arabic-700.css';
+import '@fontsource/ibm-plex-sans-arabic/latin-400.css';
+import '@fontsource/ibm-plex-sans-arabic/latin-600.css';
 import './styles.css';
 import { Layout } from './components/Layout.tsx';
 import { Mascot } from './art/index.tsx';
