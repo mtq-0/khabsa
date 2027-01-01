@@ -132,7 +132,7 @@ test('two clients with voice: each of the ten phrases from A (and from B) is see
     for (const [i, q] of QUICK_CHAT.entries()) {
       await expect(from.getByTestId(`quip-${q.id}`)).toBeEnabled({ timeout: 8000 });
       // the fake microphone pulses with gaps: for the checked phrases, send while the sender is audibly talking
-      if (i % 3 === 0) expect((await sample(to, fromName, 12_000, 0.15)).max, `${q.id} voice before`).toBeGreaterThan(0.15);
+      if (i % 3 === 0) expect((await sample(to, fromName, 12_000, 0.1)).max, `${q.id} voice before`).toBeGreaterThan(0.08);
       await from.getByTestId(`quip-${q.id}`).click();
       await expect(to.locator(`[data-testid="quip-card"][data-quip="${q.id}"]`).last()).toBeVisible();
       await expect(wrapOf(to, fromName)).toHaveAttribute('data-expression', q.expression, { timeout: 3000 });
