@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { ArrowLeft, DoorOpen, Gamepad2, Mic, Plus, Radio, ShieldCheck, Smartphone, Sparkles, Ticket, Users, Zap } from 'lucide-react';
 import { GAME_IDS, GAMES, type GameId } from '../../shared/games.ts';
 import { PARTY_GAME_IDS } from '../../shared/partyGames.ts';
-import type { PublicUser } from '../../shared/protocol.ts';
+import type { InviteView, PublicUser } from '../../shared/protocol.ts';
 import { Mascot } from '../art/index.tsx';
 import { FAMILIES, FAMILY_ORDER, gamesCount, gamesOf } from '../components/GameShelf.tsx';
 import { Avatar, GameArt, cx } from '../components/ui.tsx';
@@ -42,9 +42,12 @@ const isNew = (id: GameId) => (PARTY_GAME_IDS as readonly string[]).includes(id)
 const load = <T,>(path: string, set: (v: T) => void) => api<T>(path).then(set).catch(() => {});
 
 /**
- * KHABSA 2.0 home: a game launcher, not a website. Everything on it is live data:
- * the spotlight fan (the admin's featured game + the most played), live public rooms, your last games,
- * friends online, the four game worlds and the trending rail.
+ * الساحة (the play hub): the first destination. It answers "what do I do now?":
+ *   1. three ways in: quick match, a new room, a room code (the ticket)
+ *   2. what is waiting for you: invitations from friends, live public rooms
+ *   3. pick up again: your last games, friends online
+ *   4. a taste of the library (worlds, most played); browsing itself lives in اكتشف (/discover)
+ * Everything is live data; a section without data is not shown.
  */
 export default function HomePage() {
   const nav = useNavigate();
@@ -53,6 +56,7 @@ export default function HomePage() {
   const [rooms, setRooms] = useState<PublicRoom[] | null>(null);
   const [history, setHistory] = useState<HistoryRow[]>([]);
   const [friends, setFriends] = useState<Friend[]>([]);
+  const [invites, setInvites] = useState<InviteView[]>([]);
   const [code, setCode] = useState('');
 
   useEffect(() => {
@@ -65,7 +69,10 @@ export default function HomePage() {
   useEffect(() => {
     if (PAGES || !user) return;
     void load<{ history: HistoryRow[] }>('/api/me/stats', (d) => setHistory(d.history ?? []));
-    if (!user.isGuest) void load<{ friends: Friend[] }>('/api/friends', (d) => setFriends((d.friends ?? []).filter((f) => f.online)));
+    if (!user.isGuest) {
+      void load<{ friends: Friend[] }>('/api/friends', (d) => setFriends((d.friends ?? []).filter((f) => f.online)));
+      void load<{ invites: InviteView[] }>('/api/invites', (d) => setInvites(d.invites ?? []));
+    }
   }, [user]);
 
   const state = Object.fromEntries((info?.games ?? []).map((g) => [g.id, g]));
@@ -100,7 +107,8 @@ export default function HomePage() {
             </h1>
             <p className="mx-auto mt-4 max-w-xl text-lg text-ink-300 lg:mx-0">{GAME_IDS.length} لعبة ضحك وخداع ورسم وسرعة. غرفة وحدة، رابط واحد، وصوت مع الشلة من أي جهاز.</p>
 
-            <div className="mt-8 flex flex-wrap justify-center gap-4 lg:justify-start">
+            {user && !PAGES && <p className="mt-5 font-display text-lg font-bold text-volt-300">يا هلا {user.displayName}، شو بدك تعمل؟</p>}
+            <div className="mt-6 flex flex-wrap justify-center gap-4 lg:justify-start">
               <Key size="xl" icon={<Zap className="size-6" aria-hidden />} onClick={() => nav(PAGES ? '/create' : '/play')} data-testid="play-now">
                 العب هلأ
               </Key>
@@ -158,6 +166,35 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* ------------------------------------------------------------ invitations */}
+      {!!invites.length && (
+        <Rail eyebrow="إلك" title="عزموك" testId="hub-invites" className="mt-2">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {invites.map((i) => (
+              <div key={i.id} className="stage flex items-center gap-3 rounded-[var(--radius-card)] p-3" style={gameVars(i.gameId)}>
+                <Avatar avatar={i.from.avatar} url={i.from.avatarUrl} size={44} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-bold text-ink-100">{i.from.displayName} عزمك</span>
+                  <span className="block truncate text-xs text-ink-300">
+                    {GAMES[i.gameId].name} · {i.roomName}
+                  </span>
+                </span>
+                <Key
+                  size="sm"
+                  tone="signal"
+                  onClick={async () => {
+                    await api(`/api/invites/${i.id}/respond`, { body: { accept: true } }).catch(() => {});
+                    nav(`/r/${i.roomCode}`);
+                  }}
+                >
+                  ادخل
+                </Key>
+              </div>
+            ))}
+          </div>
+        </Rail>
+      )}
+
       {/* ------------------------------------------------------------ live rooms */}
       {!PAGES && rooms && (
         <Rail eyebrow="مباشر" title="غرف عامة شغّالة" testId="home-live" className="mt-2" action={<Link to="/play" className="text-sm font-bold text-volt-300 hover:underline">كل الغرف</Link>}>
@@ -208,7 +245,7 @@ export default function HomePage() {
 
       {/* ------------------------------------------------------------ friends online */}
       {!!friends.length && (
-        <Rail eyebrow="الشلة" title="أصحابك أونلاين" testId="home-friends" action={<Link to="/friends" className="text-sm font-bold text-volt-300 hover:underline">الأصحاب</Link>}>
+        <Rail eyebrow="الشلة" title="أصحابك أونلاين" testId="home-friends" action={<Link to="/crew" className="text-sm font-bold text-volt-300 hover:underline">الأصحاب</Link>}>
           <div className="flex flex-wrap gap-3">
             {friends.slice(0, 12).map((f) => (
               <Link key={f.id} to={`/u/${f.username}`} className="card card-hover flex items-center gap-3 py-2 ps-2 pe-4">
@@ -247,13 +284,24 @@ export default function HomePage() {
           </Scroller>
         </Rail>
       )}
-      <Rail eyebrow="المكتبة" title="كل الألعاب" testId="home-all" action={<Link to="/games" className="inline-flex items-center gap-1 text-sm font-bold text-volt-300 hover:underline">افتح المكتبة <ArrowLeft className="size-4" aria-hidden /></Link>}>
-        <Scroller>
-          {GAME_IDS.map((id) => (
-            <GameCard2 key={id} id={id} badge={isNew(id) ? 'جديدة' : undefined} off={!on(id)} />
+      <Link
+        to="/discover"
+        data-testid="hub-discover"
+        className="card card-hover group relative mt-14 flex min-h-36 items-center gap-5 overflow-hidden p-6"
+        style={{ backgroundImage: 'radial-gradient(70% 140% at 0% 50%, rgb(255 45 114 / 0.35), transparent 70%), radial-gradient(60% 120% at 100% 50%, rgb(123 85 245 / 0.3), transparent 70%)' }}
+      >
+        <span className="flex -space-x-6 rtl:space-x-reverse" aria-hidden>
+          {GAME_IDS.slice(0, 5).map((id) => (
+            <Mascot key={id} game={id} className="size-16 transition-transform duration-300 group-hover:-translate-y-1.5 sm:size-20" />
           ))}
-        </Scroller>
-      </Rail>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="k-eyebrow">اكتشف</span>
+          <span className="block font-display text-3xl font-black text-ink-100">كل الـ{GAME_IDS.length} لعبة</span>
+          <span className="text-ink-300">مجموعات حسب الجو وعدد الشلة ونوع اللعب.</span>
+        </span>
+        <ArrowLeft className="size-7 shrink-0 text-volt-300 transition-transform group-hover:-translate-x-1" aria-hidden />
+      </Link>
 
       {/* ------------------------------------------------------------ why */}
       <section className="mt-16 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -289,7 +337,7 @@ function WorldPortal({ family }: { family: GameFamily }) {
   const ids = gamesOf(family);
   return (
     <Link
-      to={`/games?family=${family}`}
+      to={`/discover?family=${family}`}
       data-testid={`world-${family}`}
       className="card card-hover group relative flex min-h-44 flex-col justify-end overflow-hidden p-4 sm:min-h-52"
       style={{ backgroundImage: `radial-gradient(90% 90% at 50% 0%, color-mix(in srgb, ${f.color} 55%, transparent), transparent 72%)`, borderColor: `color-mix(in srgb, ${f.color} 35%, transparent)` }}

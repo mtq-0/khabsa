@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useContext, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { ChevronDown, Shuffle } from 'lucide-react';
 import { AVATAR_CHARACTERS, AVATAR_PALETTES, parseAvatar, randomAvatar } from '../../shared/avatars.ts';
@@ -8,7 +8,7 @@ import { errorText } from '../lib/api.ts';
 import { reconnectSocket } from '../lib/socket.ts';
 import { PAGES } from '../lib/mode.ts';
 import { Mascot } from '../art/index.tsx';
-import { Avatar, Button, cx, Spinner } from './ui.tsx';
+import { Avatar, Button, EmbeddedTitle, cx, Spinner } from './ui.tsx';
 
 export function AvatarPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const [c, p] = value.split('-').map(Number);
@@ -127,7 +127,16 @@ export function GuestForm({ onDone, cta = 'يلا نلعب!' }: { onDone?: () =>
 export function RequireSession({ children, title = 'قبل ما نبلّش...' }: { children: ReactNode; title?: string }) {
   const { user, loading } = useSession();
   if (loading) return <Spinner label="لحظة..." />;
+  const embedded = useContext(EmbeddedTitle);
   if (user) return <>{children}</>;
+  // inside a sheet or a hub the container already has the title and the frame
+  if (embedded)
+    return (
+      <div>
+        <p className="mb-4 text-sm text-ink-300">اختار اسم وشكل وخلّينا نخبّص.</p>
+        <GuestForm />
+      </div>
+    );
   return (
     <div className="mx-auto max-w-md pt-24 pb-6">
       <div className="card relative p-6">

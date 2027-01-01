@@ -18,7 +18,7 @@ export function GameCard2({ id, badge, size = 'md', className, off, style, fluid
   return (
     <Link
       ref={tilt.ref}
-      to={`/games/${id}`}
+      to={`/discover/${id}`}
       onPointerMove={tilt.onPointerMove}
       onPointerLeave={tilt.onPointerLeave}
       data-testid={testId ?? `game2-${id}`}

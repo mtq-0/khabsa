@@ -18,7 +18,7 @@ export default function GameDetailsPage() {
       <section className="stage relative mx-[calc(50%-50vw)] overflow-hidden border-x-0 border-t-0" style={gameVars(id)}>
         <div className="mx-auto max-w-7xl px-4 pt-4 lg:min-h-[30rem]">
           <div className="relative z-10 pb-8 lg:w-1/2 lg:pt-6 lg:pb-14">
-            <Link to="/games" className="inline-flex min-h-10 items-center rounded-xl px-2 font-semibold text-ink-300 transition hover:bg-white/[0.07] hover:text-ink-100">
+            <Link to="/discover" className="inline-flex min-h-10 items-center rounded-xl px-2 font-semibold text-ink-300 transition hover:bg-white/[0.07] hover:text-ink-100">
               <ArrowRight className="me-1 size-4" aria-hidden /> كل الألعاب
             </Link>
             <span className="game-line mt-3 block h-1.5 w-16 rounded-full" aria-hidden />
