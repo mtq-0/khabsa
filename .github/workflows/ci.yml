@@ -114,6 +114,11 @@ jobs:
             webkit|iphone-safari) npx playwright install --with-deps webkit ;;
             mixed) npx playwright install --with-deps chromium firefox webkit msedge ;;
           esac
+      - name: Virtual sound card (CI machines have none; Firefox's Web Audio needs an output to run)
+        run: |
+          sudo apt-get install -y -q pulseaudio >/dev/null || true
+          pulseaudio --start --exit-idle-time=-1 || true
+          pactl load-module module-null-sink sink_name=virtual || true
       - name: "Cross-browser tests: ${{ matrix.project }}"
         run: npx playwright test -c playwright.browsers.config.ts --project=${{ matrix.project }}
       - uses: actions/upload-artifact@v4

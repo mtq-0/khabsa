@@ -1,4 +1,4 @@
-import { enterFullscreen, exitFullscreen, fullscreenElement } from '../lib/compat.ts';
+import { enterFullscreen, exitFullscreen, fullscreenElement, FrameResizeObserver } from '../lib/compat.ts';
 /**
  * "Big board" mode for the drawing games: the canvas fills the screen (phone or laptop) and keeps
  * its 4:3 shape; the tools (or the guess box) sit next to it in landscape and under it in portrait.
@@ -100,7 +100,7 @@ function BigLayout({ onClose, header, side, children }: { onClose: () => void; h
         land,
       });
     };
-    const ro = new ResizeObserver(measure);
+    const ro = new FrameResizeObserver(measure);
     ro.observe(el);
     window.addEventListener('resize', measure);
     measure();

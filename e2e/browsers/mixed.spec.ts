@@ -5,10 +5,9 @@ import { emoteSounds, guest, noErrors, shot, timerSeconds, type Player } from '.
  * Players on DIFFERENT browsers in one room: Chrome hosts, Firefox and Safari's engine (WebKit) join (Edge too when it
  * is installed). They must all see the same room and the same game, get each other's quick chat and drawing.
  */
-const BASE = (process.env.LIVE_URL ?? 'http://localhost:3333').replace(/\/$/, '');
 
-async function open(browser: Browser, name: string, viewport = { width: 1280, height: 800 }): Promise<Player> {
-  const ctx = await browser.newContext({ viewport, locale: 'ar', baseURL: BASE });
+async function open(browser: Browser, name: string, baseURL: string, viewport = { width: 1280, height: 800 }): Promise<Player> {
+  const ctx = await browser.newContext({ viewport, locale: 'ar', baseURL });
   const page = await ctx.newPage();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -16,13 +15,13 @@ async function open(browser: Browser, name: string, viewport = { width: 1280, he
   return { ctx, page, name, errors };
 }
 
-test('Chrome + Firefox + Safari (WebKit) (+ Edge) in one room: the same game, quick chat and drawing reach everybody', async ({}, info) => {
+test('Chrome + Firefox + Safari (WebKit) (+ Edge) in one room: the same game, quick chat and drawing reach everybody', async ({ baseURL }, info) => {
   test.setTimeout(240_000);
   const browsers: Browser[] = [await chromium.launch(), await firefox.launch(), await webkit.launch()];
   const edge = await chromium.launch({ channel: 'msedge' }).catch(() => null);
   if (edge) browsers.push(edge);
   const names = ['كروم', 'فايرفوكس', 'سفاري', 'إيدج'];
-  const players = await Promise.all(browsers.map((b, i) => open(b, names[i])));
+  const players = await Promise.all(browsers.map((b, i) => open(b, names[i], baseURL!)));
   const [host, ...guests] = players;
   try {
     await host.page.goto('/create');

@@ -594,7 +594,9 @@ select.field:disabled { cursor: not-allowed; opacity: 0.6; }
 input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
-  height: 1.5rem;
+  /* the whole strip is the hit area (WebKit ignores a smaller height on a styled slider and draws it 22px) */
+  height: 2rem;
+  min-height: 2rem;
   background: transparent;
   cursor: pointer;
 }
@@ -613,7 +615,14 @@ input[type='range']::-webkit-slider-thumb {
   box-shadow: 0 0 0 4px rgb(124 58 237 / 0.2), 0 4px 10px rgb(0 0 0 / 0.4);
   transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-base);
 }
-input[type='range']::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 3px solid #8b5cf6; box-shadow: 0 0 0 4px rgb(124 58 237 / 0.2); }
+/* Firefox: the same thumb as the others (its width/height exclude the border) */
+input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 3px solid #8b5cf6; box-shadow: 0 0 0 4px rgb(124 58 237 / 0.2), 0 4px 10px rgb(0 0 0 / 0.4); }
+/* fingers: a bigger strip and thumb */
+@media (pointer: coarse) {
+  input[type='range'] { height: 2.75rem; min-height: 2.75rem; }
+  input[type='range']::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -10px; }
+  input[type='range']::-moz-range-thumb { width: 20px; height: 20px; }
+}
 input[type='range']:hover::-webkit-slider-thumb { transform: scale(1.12); }
 input[type='range']:active::-webkit-slider-thumb { transform: scale(1.2); box-shadow: 0 0 0 7px rgb(124 58 237 / 0.25), 0 4px 10px rgb(0 0 0 / 0.4); }
 input[type='range']:focus-visible { outline: none; }

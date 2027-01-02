@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type TestInfo } from '@playwright/test';
-import { emoteSounds, guest, newPlayer, noErrors, shot, showTab, timerSeconds, type Player } from './kit.ts';
+import { emoteSounds, goOffline, goOnline, guest, newPlayer, noErrors, shot, showTab, timerSeconds, type Player } from './kit.ts';
 
 /** three separate sessions of this browser in one room: the host creates it, the others join with the code */
 async function room(browser: Browser, info: TestInfo) {
@@ -94,10 +94,10 @@ test('refresh, a dropped network and the host leaving: players come back to the 
   await showTab(p2.page, /اللاعبين/);
   await expect(p2.page.getByTestId('players-list').locator('li')).toHaveCount(3);
   // the network drops: the others see "disconnected", then the player is back by itself
-  await p3.ctx.setOffline(true);
+  await goOffline(p3);
   await showTab(host.page, /اللاعبين/);
   await expect(host.page.getByTestId('players-list')).toContainText('منقطع', { timeout: 60_000 });
-  await p3.ctx.setOffline(false);
+  await goOnline(p3);
   await expect(host.page.getByTestId('players-list')).not.toContainText('منقطع', { timeout: 60_000 });
   // the host leaves the room: somebody else becomes the host and can start
   host.page.once('dialog', (d) => void d.accept());

@@ -1,3 +1,4 @@
+import { FrameResizeObserver } from '../lib/compat.ts';
 /**
  * Tool bar of ارسم وخمّن: brushes, shapes, colours (palette, custom colour, eyedropper, recent),
  * size and opacity, undo / redo, mirror drawing, clear and the big board toggle.
@@ -202,7 +203,7 @@ function ScrollRow({ className, children, ...rest }: { className: string; childr
     };
     update();
     el.addEventListener('scroll', update, { passive: true });
-    const ro = new ResizeObserver(update);
+    const ro = new FrameResizeObserver(update);
     ro.observe(el);
     return () => {
       el.removeEventListener('scroll', update);

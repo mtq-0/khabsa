@@ -30,7 +30,8 @@ export async function newPlayer(browser: Browser, info: TestInfo, name: string, 
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
     // resources the test blocks on purpose (offline) and the browser's own noise are not app errors
-    if (m.type() === 'error' && !/Failed to load resource|net::ERR_INTERNET_DISCONNECTED|WebSocket connection to .* failed|NS_ERROR_NET|favicon/i.test(m.text())) errors.push(`console: ${m.text()}`);
+    // (Firefox logs a font download cut short by a page reload as "download failed ... status=2152398850", NS_BINDING_ABORTED)
+    if (m.type() === 'error' && !/Failed to load resource|net::ERR_INTERNET_DISCONNECTED|WebSocket connection to .* failed|NS_ERROR_NET|NS_BINDING_ABORTED|status=2152398850|favicon/i.test(m.text())) errors.push(`console: ${m.text()}`);
   });
   return { ctx, page, name, errors };
 }
@@ -95,4 +96,17 @@ export async function timerSeconds(page: Page): Promise<number> {
   const t = page.getByRole('timer').locator('visible=true').first();
   await expect(t).toBeVisible();
   return Number((await t.innerText()).trim());
+}
+
+/**
+ * The network goes away and comes back. A real browser also fires `offline` / `online` when that happens; Playwright's
+ * emulation does that in Chromium only and leaves open WebSockets alone in Firefox and WebKit, so the events are sent here.
+ */
+export async function goOffline(p: Player) {
+  await p.ctx.setOffline(true);
+  await p.page.evaluate(() => window.dispatchEvent(new Event('offline')));
+}
+export async function goOnline(p: Player) {
+  await p.ctx.setOffline(false);
+  await p.page.evaluate(() => window.dispatchEvent(new Event('online')));
 }

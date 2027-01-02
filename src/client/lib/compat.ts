@@ -58,3 +58,31 @@ export async function writeClipboard(text: string): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * A ResizeObserver whose work runs in the next animation frame. Resizing a canvas (or anything else that changes layout)
+ * inside the observer's own callback makes browsers report "ResizeObserver loop completed with undelivered
+ * notifications" (Safari raises it as a page error) and can lay the page out twice per frame. Several sizes in one
+ * frame become one call. Returns a ResizeObserver-like object with disconnect().
+ */
+export class FrameResizeObserver {
+  private ro: ResizeObserver;
+  private frame = 0;
+  constructor(fn: () => void) {
+    this.ro = new ResizeObserver(() => {
+      if (this.frame) return;
+      this.frame = requestAnimationFrame(() => {
+        this.frame = 0;
+        fn();
+      });
+    });
+  }
+  observe(el: Element) {
+    this.ro.observe(el);
+  }
+  disconnect() {
+    cancelAnimationFrame(this.frame);
+    this.frame = 0;
+    this.ro.disconnect();
+  }
+}
