@@ -111,7 +111,9 @@ export async function playQuickChatAudio(id: QuipId, source: 'local' | 'remote',
   if (!enabled || volume <= 0) return false;
   const ctx = audioContext();
   if (!ctx) return false;
-  // respect autoplay: audio that is not allowed yet is dropped, never queued to blast out at the first tap
+  // the first tap may still be waking the context up (Safari): give it a moment, but never queue a sound for later
+  if (ctx.state !== 'running') await Promise.race([ctx.resume().catch(() => {}), new Promise((r) => setTimeout(r, 300))]);
+  // respect autoplay: audio that is still not allowed is dropped, never queued to blast out at a later tap
   if (ctx.state !== 'running') return false;
   const plan = quipVocal(id, characterIndex);
   while (voices.length >= MAX_VOICES) {

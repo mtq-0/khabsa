@@ -1,3 +1,4 @@
+import { writeClipboard } from '../lib/compat.ts';
 import { createContext, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { Loader2, X } from 'lucide-react';
@@ -321,10 +322,6 @@ export function PageTitle({ title, subtitle, emoji, action }: { title: string; s
 }
 
 export async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.success('انتسخ ✔');
-  } catch {
-    toast.warning('ما قدرنا ننسخ تلقائياً، انسخه يدوياً.');
-  }
+  if (await writeClipboard(text)) toast.success('انتسخ ✔');
+  else toast.warning('ما قدرنا ننسخ تلقائياً، انسخه يدوياً.');
 }

@@ -1,0 +1,98 @@
+import { expect, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
+
+/**
+ * Helpers for the cross-browser suite (playwright.browsers.config.ts). Everything here works the same in Chromium,
+ * Edge, Firefox and WebKit: no Chromium-only flags, no fake media devices.
+ */
+export interface Player {
+  ctx: BrowserContext;
+  page: Page;
+  name: string;
+  /** page errors and console errors seen during the test (checked at the end, attached to the report) */
+  errors: string[];
+}
+
+/** a new, separate browser session with the project's device settings (viewport, touch, mobile user agent...) */
+export async function newPlayer(browser: Browser, info: TestInfo, name: string, extra: Parameters<Browser['newContext']>[0] = {}): Promise<Player> {
+  const u = info.project.use;
+  const ctx = await browser.newContext({
+    viewport: u.viewport,
+    userAgent: u.userAgent,
+    deviceScaleFactor: u.deviceScaleFactor,
+    isMobile: u.isMobile,
+    hasTouch: u.hasTouch,
+    locale: 'ar',
+    baseURL: u.baseURL,
+    ...extra,
+  });
+  const page = await ctx.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => {
+    // resources the test blocks on purpose (offline) and the browser's own noise are not app errors
+    if (m.type() === 'error' && !/Failed to load resource|net::ERR_INTERNET_DISCONNECTED|WebSocket connection to .* failed|NS_ERROR_NET|favicon/i.test(m.text())) errors.push(`console: ${m.text()}`);
+  });
+  return { ctx, page, name, errors };
+}
+
+export async function guest(p: Player) {
+  await p.page.getByLabel('شو اسمك بالخبصة؟').fill(p.name);
+  await p.page.getByRole('button', { name: 'يلا نلعب!' }).click();
+  await expect(p.page.getByLabel('شو اسمك بالخبصة؟')).toHaveCount(0);
+}
+
+/** the room page on phones is split into tabs */
+export async function showTab(page: Page, name: RegExp) {
+  const tab = page.getByRole('tab', { name });
+  if (await tab.isVisible().catch(() => false)) await tab.click();
+}
+
+export async function noErrors(info: TestInfo, players: Player[]) {
+  const all = players.flatMap((p) => p.errors.map((e) => `${p.name}: ${e}`));
+  if (all.length) await info.attach('console-errors', { body: all.join('\n'), contentType: 'text/plain' });
+  expect(all, all.join('\n')).toEqual([]);
+}
+
+export async function shot(info: TestInfo, p: Player, label: string) {
+  await info.attach(`${label}-${p.name}`, { body: await p.page.screenshot(), contentType: 'image/png' });
+}
+
+/** sideways scrolling, controls sticking out of the screen, tap targets too small on touch screens */
+export async function layoutProblems(page: Page, touch: boolean) {
+  return page.evaluate((touch) => {
+    const out: string[] = [];
+    const vw = document.documentElement.clientWidth;
+    if (document.documentElement.scrollWidth > vw + 1) out.push(`page scrolls sideways: ${document.documentElement.scrollWidth} > ${vw}`);
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('button, a[href], input, select, textarea, [role="button"], [role="tab"]'))) {
+      const r = el.getBoundingClientRect();
+      const st = getComputedStyle(el);
+      if (!r.width || !r.height || st.visibility === 'hidden' || st.display === 'none' || el.closest('[aria-hidden="true"], .sr-only, [inert]')) continue;
+      if (el instanceof HTMLInputElement && ['file', 'checkbox', 'radio', 'range'].includes(el.type) && (r.width < 2 || st.opacity === '0')) continue;
+      let sc: HTMLElement | null = el.parentElement;
+      let inScroller = false;
+      while (sc && sc !== document.body) {
+        const ox = getComputedStyle(sc).overflowX;
+        if ((ox === 'auto' || ox === 'scroll' || ox === 'hidden') && sc.scrollWidth > sc.clientWidth + 1) {
+          inScroller = true;
+          break;
+        }
+        sc = sc.parentElement;
+      }
+      const label = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('placeholder') || el.tagName).trim().slice(0, 30);
+      if (!inScroller && (r.right > vw + 1 || r.left < -1)) out.push(`sticks out: "${label}" ${Math.round(r.left)}..${Math.round(r.right)} of ${vw}`);
+      if (touch && (r.width < 24 || r.height < 24) && !el.closest('p, li span') && el.tagName !== 'A') out.push(`too small to tap: "${label}" ${Math.round(r.width)}x${Math.round(r.height)}`);
+    }
+    return [...new Set(out)];
+  }, touch);
+}
+
+/** the emote sound log (fx/quickChatAudio.ts) */
+export const emoteSounds = (page: Page) =>
+  page.evaluate(() => ((window as unknown as { __khabsaQuipAudio?: { sound: string; source: string; character: number }[] }).__khabsaQuipAudio ?? []).map((e) => `${e.source}:${e.sound}:${e.character}`));
+
+/** the seconds a visible countdown shows */
+export async function timerSeconds(page: Page): Promise<number> {
+  const t = page.getByRole('timer').locator('visible=true').first();
+  await expect(t).toBeVisible();
+  return Number((await t.innerText()).trim());
+}
