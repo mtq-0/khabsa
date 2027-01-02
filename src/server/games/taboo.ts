@@ -22,7 +22,11 @@ interface PlayedCard {
   by?: string;
 }
 
+/** the least time between two cards marked correct by the explainer */
+export const CORRECT_GAP_MS = 1200;
+
 export interface TabooState extends BaseState {
+  lastCorrectAt?: number;
   settings: { turnSeconds: number; maxSkips: number };
   teams: Record<string, number>;
   teamScores: number[];
@@ -96,7 +100,8 @@ export function createTabooEngine(): GameEngine<TabooState> {
     const tr = teamResults(s.teams, s.teamScores);
     res.teamScores = tr.teamScores;
     res.winningTeam = tr.winningTeam;
-    res.winners = tr.winningTeam == null ? [] : tr.teamScores[tr.winningTeam].members;
+    // players who left are still listed in their team for the scoreboard, but they did not win
+    res.winners = tr.winningTeam == null ? [] : tr.teamScores[tr.winningTeam].members.filter((p) => s.players.includes(p));
     finish(s, ctx, res);
   }
   function advance(s: TabooState, ctx: EngineCtx) {
@@ -169,6 +174,9 @@ export function createTabooEngine(): GameEngine<TabooState> {
           requirePhase(s, 'turn');
           if (pid !== s.explainer) throw new AppError('FORBIDDEN');
           checkCard(s, payload);
+          // a guess said out loud takes a moment: tapping through the deck does not score
+          if (s.lastCorrectAt != null && ctx.now - s.lastCorrectAt < CORRECT_GAP_MS) throw new AppError('INVALID_ACTION', 'على مهلك 😄');
+          s.lastCorrectAt = ctx.now;
           return correct(s, undefined, ctx);
         }
         case 'skip': {
@@ -243,7 +251,7 @@ export function createTabooEngine(): GameEngine<TabooState> {
         skipsLeft: s.skipsLeft,
         cardIndex: s.cardIndex,
         card: seesCard ? s.card : null,
-        played: s.phase === 'turn' ? s.played.map((p) => ({ result: p.result, word: myTeam !== s.turnTeam || viewer === s.explainer ? p.word : null })) : s.played,
+        played: s.phase === 'turn' ? s.played.map((p) => ({ result: p.result, word: isPlayer && (myTeam !== s.turnTeam || viewer === s.explainer) ? p.word : null })) : s.played,
         feed: s.feed,
         me: { isPlayer, team: myTeam, role: viewer === s.explainer ? 'explainer' : myTeam === s.turnTeam ? 'guesser' : isPlayer ? 'watcher' : 'spectator' },
       };

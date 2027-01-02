@@ -126,8 +126,9 @@ export function GuestForm({ onDone, cta = 'يلا نلعب!' }: { onDone?: () =>
 /** Renders children only once a (guest or registered) session exists. */
 export function RequireSession({ children, title = 'قبل ما نبلّش...' }: { children: ReactNode; title?: string }) {
   const { user, loading } = useSession();
-  if (loading) return <Spinner label="لحظة..." />;
+  // hooks before any early return (the same hooks in the same order on every render)
   const embedded = useContext(EmbeddedTitle);
+  if (loading) return <Spinner label="لحظة..." />;
   if (user) return <>{children}</>;
   // inside a sheet or a hub the container already has the title and the frame
   if (embedded)

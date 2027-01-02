@@ -376,6 +376,17 @@ function ImportModal({ open, kind, onClose, onDone }: { open: boolean; kind: str
   );
 }
 
+/** one picture of a pair (a stable component: defined inside Images it was re-created, and remounted, on every render) */
+function ImageSlot({ id, onFile, label }: { id: string | null; onFile: (f: File) => void; label: string }) {
+  return (
+    <label className="card flex cursor-pointer flex-col items-center gap-2 p-4 text-center">
+      <span className="font-bold">{label}</span>
+      {id ? <img src={`/api/admin/images/${id}`} alt="" className="aspect-[4/3] w-full rounded-xl object-cover" /> : <span className="grid aspect-[4/3] w-full place-items-center rounded-xl border border-dashed border-white/20 text-ink-400">اختار صورة</span>}
+      <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+    </label>
+  );
+}
+
 function Images() {
   const [a, setA] = useState<string | null>(null);
   const [b, setB] = useState<string | null>(null);
@@ -391,19 +402,12 @@ function Images() {
       toast.error(errorText(e));
     }
   };
-  const Slot = ({ id, set, label }: { id: string | null; set: (v: string) => void; label: string }) => (
-    <label className="card flex cursor-pointer flex-col items-center gap-2 p-4 text-center">
-      <span className="font-bold">{label}</span>
-      {id ? <img src={`/api/admin/images/${id}`} alt="" className="aspect-[4/3] w-full rounded-xl object-cover" /> : <span className="grid aspect-[4/3] w-full place-items-center rounded-xl border border-dashed border-white/20 text-ink-400">اختار صورة</span>}
-      <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => e.target.files?.[0] && void upload(e.target.files[0], set)} />
-    </label>
-  );
   return (
     <div className="space-y-4">
       <p className="text-sm text-ink-300">ارفع صورتين (الأغلبية والبرّا) لتعمل زوج جديد للعبة "مين برا الصورة". الصور بتنعاد معالجتها وبتتخزن بشكل خاص، وما بتوصل للاعبين إلا بروابط مؤقتة.</p>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Slot id={a} set={setA} label="صورة الأغلبية (A)" />
-        <Slot id={b} set={setB} label="صورة البرّا (B)" />
+        <ImageSlot id={a} onFile={(f) => void upload(f, setA)} label="صورة الأغلبية (A)" />
+        <ImageSlot id={b} onFile={(f) => void upload(f, setB)} label="صورة البرّا (B)" />
       </div>
       <div className="card grid gap-3 p-4 sm:grid-cols-4">
         <input className="field" placeholder="وصف A" value={form.labelA} onChange={(e) => setForm({ ...form, labelA: e.target.value })} />

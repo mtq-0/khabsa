@@ -348,7 +348,8 @@ export function createOutsiderEngine(variant: 'word' | 'picture', images?: Image
           const choice = str(payload, 'choice', 80);
           if (!s.secret!.guessOptions.includes(choice)) throw new AppError('VALIDATION');
           s.guesses[pid] = choice;
-          if (s.outsiders.every((o) => s.guesses[o])) closeGuess(s, ctx);
+          // an outsider who left does not hold up the others
+          if (s.outsiders.every((o) => s.guesses[o] || !s.players.includes(o))) closeGuess(s, ctx);
           return;
         }
         default:
@@ -401,6 +402,8 @@ export function createOutsiderEngine(variant: 'word' | 'picture', images?: Image
         // the asker or the one being asked left: draw a new pair (without counting this turn)
         if (s.asker === pid) s.asker = null;
         if (s.target === pid) s.target = null;
+        // everybody else may already be ready to vote: then go to the vote instead of starting another turn
+        if (s.players.every((p) => s.readyToVote.includes(p)) && canVote(s)) return setPhase(s, 'vote', ctx, s.settings.voteSeconds);
         beginTurn(s, ctx);
       } else if (s.phase === 'reveal' && s.players.every((p) => s.seen.includes(p))) startTurns(s, ctx);
       else if ((s.phase === 'discuss' || s.phase === 'turns') && s.players.every((p) => s.readyToVote.includes(p)) && (s.phase === 'discuss' || canVote(s))) setPhase(s, 'vote', ctx, s.settings.voteSeconds);

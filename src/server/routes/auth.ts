@@ -7,7 +7,7 @@ import { isValidAvatar, randomAvatar } from '../../shared/avatars.ts';
 import { GAME_IDS } from '../../shared/games.ts';
 import { DEFAULT_USER_SETTINGS } from '../../shared/protocol.ts';
 import { guestUsername, hashPassword, sha256, toPublicUser, toSessionUser, USER_COLUMNS, verifyPassword, type UserRow } from '../auth/auth.ts';
-import { parse, rateLimit, requireRegistered, requireUser, SESSION_COOKIE, setSessionCookie, type AppContext } from '../context.ts';
+import { parse, rateLimit, requireRegistered, requireUser, SESSION_COOKIE, setSessionCookie, type AppContext, disconnectSessions } from '../context.ts';
 import { cleanText, containsProfanity } from '../security/text.ts';
 
 const nickname = z
@@ -95,7 +95,10 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext) {
 
   app.post('/api/auth/logout', async (req, reply) => {
     const token = req.cookies[SESSION_COOKIE];
-    if (token) await ctx.sessions.revoke(token);
+    if (token) {
+      await ctx.sessions.revoke(token);
+      if (req.user) await disconnectSessions(ctx, req.user.id, { onlyToken: token });
+    }
     reply.clearCookie(SESSION_COOKIE, { path: '/' });
     return { ok: true };
   });
@@ -110,6 +113,7 @@ export function authRoutes(app: FastifyInstance, ctx: AppContext) {
     // revoke every other session
     await ctx.db.query('delete from sessions where user_id = $1 and token_hash <> $2', [u.id, sha256(token)]);
     ctx.sessions.invalidateUser(u.id);
+    await disconnectSessions(ctx, u.id, { keepToken: token });
     return { ok: true };
   });
 

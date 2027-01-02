@@ -183,6 +183,7 @@ export function createDrawGuessEngine(): GameEngine<DrawGuessState> {
           requirePhase(s, 'draw');
           if (pid === s.drawer) throw new AppError('FORBIDDEN', 'الرسام ما بيخمّن 😄');
           if (s.guessed.includes(pid)) throw new AppError('INVALID_ACTION', 'خمّنتها خلص!');
+          if (s.deadline != null && ctx.now > s.deadline) throw new AppError('INVALID_ACTION', 'خلص الوقت.');
           const text = maskProfanity(cleanText(str(payload, 'text', 120), 50));
           if (!text) throw new AppError('VALIDATION');
           const m = matchGuess(text, [s.word!.word, ...(s.word!.alternatives ?? [])]);
@@ -228,11 +229,16 @@ export function createDrawGuessEngine(): GameEngine<DrawGuessState> {
       if (gone >= 0) {
         const oldLen = s.order.length;
         const next = s.turnIndex % oldLen;
+        // only the turns this player still had are dropped; everybody else keeps theirs
+        // (the schedule is `order` repeated, continuing from the next drawer)
+        const remaining = Math.max(0, s.totalTurns - s.turnNumber);
+        let theirs = 0;
+        for (let i = 0; i < remaining; i++) if (s.order[(next + i) % oldLen] === pid) theirs++;
+        s.totalTurns -= theirs;
         s.turnIndex = Math.floor(s.turnIndex / oldLen) * (oldLen - 1) + (gone < next ? next - 1 : next);
       }
       s.players = s.players.filter((p) => p !== pid);
       s.order = s.order.filter((p) => p !== pid);
-      s.totalTurns = Math.max(s.turnNumber, s.order.length * s.totalRounds);
       if (s.players.length < 2) return advance(s, ctx);
       if (pid === s.drawer && (s.phase === 'choose' || s.phase === 'draw')) return endTurn(s, ctx);
       const guessers = s.players.filter((p) => p !== s.drawer);

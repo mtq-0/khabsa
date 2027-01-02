@@ -42,7 +42,7 @@ export function VoicePanel({ view, compact = false }: { view: RoomView; compact?
   const memberIds = view.members.map((m) => m.id).join(',');
   useEffect(() => {
     if (p2p) void modPromise?.then((m) => m.syncMembers?.(memberIds ? memberIds.split(',') : []));
-  }, [memberIds, mod]);
+  }, [memberIds, mod, p2p]);
 
   const join = async () => {
     const m = await loadVoice(p2p);

@@ -9,15 +9,26 @@ import { CONTENT_KINDS, dedupeKey, validateContent } from '../content/content.ts
 import { tmdbQueryFor } from '../db/seed/wordPictures.ts';
 import { csvToItems, toCsv } from '../content/csv.ts';
 import type { ContentKind } from '../games/types.ts';
-import { audit, parse, rateLimit, requireAdmin, type AppContext } from '../context.ts';
+import { audit, parse, rateLimit, requireAdmin, type AppContext, disconnectSessions } from '../context.ts';
 
 const kindEnum = z.enum(CONTENT_KINDS as [ContentKind, ...ContentKind[]]);
 const difficulty = z.enum(['easy', 'medium', 'hard']);
 const status = z.enum(['active', 'pending', 'disabled']);
 
+function safePath(url: string): string {
+  try {
+    return decodeURIComponent(url.split('?')[0]).toLowerCase();
+  } catch {
+    return url.toLowerCase();
+  }
+}
+
 export function adminRoutes(app: FastifyInstance, ctx: AppContext) {
   app.addHook('preHandler', async (req) => {
-    if (req.url.startsWith('/api/admin')) requireAdmin(req);
+    // the matched route pattern, not the raw URL: "/api/%61dmin/users" is routed to /api/admin/users but would
+    // slip past a check on req.url
+    const route = req.routeOptions?.url ?? '';
+    if (route.startsWith('/api/admin') || safePath(req.url).startsWith('/api/admin')) requireAdmin(req);
   });
 
   app.get('/api/admin/overview', async () => {
@@ -391,7 +402,10 @@ export function adminRoutes(app: FastifyInstance, ctx: AppContext) {
     const body = parse(z.object({ banned: z.boolean().optional(), role: z.enum(['user', 'admin']).optional() }), req.body);
     if (id === admin.id && (body.banned || body.role === 'user')) throw new AppError('VALIDATION', 'ما بتقدر توقف أو تنزّل حسابك.');
     await ctx.db.query('update users set banned = coalesce($2, banned), role = coalesce($3, role) where id = $1', [id, body.banned ?? null, body.role ?? null]);
-    if (body.banned) await ctx.sessions.revokeAllForUser(id);
+    if (body.banned) {
+      await ctx.sessions.revokeAllForUser(id);
+      await disconnectSessions(ctx, id);
+    }
     ctx.sessions.invalidateUser(id);
     await audit(ctx, admin.id, 'user.update', id, body);
     return { ok: true };

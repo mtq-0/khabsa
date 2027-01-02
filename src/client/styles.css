@@ -641,3 +641,15 @@ input[type='checkbox']:checked, input[type='radio']:checked { border-color: tran
 input[type='checkbox']:checked::after { content: ''; width: 0.55rem; height: 0.3rem; border: solid #fff; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
 input[type='radio']:checked::after { content: ''; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: #fff; }
 input[type='checkbox']:disabled, input[type='radio']:disabled { cursor: not-allowed; opacity: 0.5; }
+
+/*
+ * Full-bleed sections (heroes): edge to edge of the main area. From md up the navigation rail takes 6rem on the
+ * reading-start side (Layout: md:ps-24), so "the viewport" is the wrong width there: the section would slide under
+ * the rail on one side and out of the window on the other.
+ */
+@utility bleed {
+  margin-inline: calc(50% - 50vw);
+  @media (width >= 48rem) {
+    margin-inline: calc(50% - (100vw - 6rem) / 2);
+  }
+}

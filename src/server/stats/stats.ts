@@ -19,6 +19,9 @@ export const ACHIEVEMENTS = [
   { id: 'big-room', title: 'لمّة كبيرة', description: 'العب بغرفة فيها 8 لاعبين أو أكثر', emoji: '👨‍👩‍👧‍👦', xp: 50 },
 ] as const;
 
+/** the most XP a player can earn from matches in 24 hours (about 30 to 100 normal games) */
+export const DAILY_MATCH_XP_CAP = 2000;
+
 export function xpForPlacement(place: number, won: boolean, players: number): number {
   const base = 20;
   const placeBonus = place === 1 ? 30 : place === 2 ? 15 : place === 3 ? 8 : 0;
@@ -61,7 +64,11 @@ export class StatsService {
         const rank = results.ranking.find((r) => r.playerId === uid);
         const place = rank?.place ?? results.ranking.length;
         const won = winners.has(uid);
-        const xp = xpForPlacement(place, won, participants.length);
+        // daily cap: XP from matches cannot be farmed by skipping through games with alt accounts
+        const today = (
+          await tx.query<{ n: number }>(`select coalesce(sum(amount), 0)::int as n from xp_events where user_id = $1 and source = 'match' and created_at > now() - interval '1 day'`, [uid])
+        ).rows[0].n;
+        const xp = Math.max(0, Math.min(xpForPlacement(place, won, participants.length), DAILY_MATCH_XP_CAP - today));
         const ins = await tx.query('insert into match_players (match_id, user_id, score, place, won, xp_awarded) values ($1, $2, $3, $4, $5, $6) on conflict do nothing', [matchId, uid, rank?.score ?? 0, place, won, xp]);
         if (!ins.rowCount) continue;
         await this.grantXp(tx, uid, 'match', matchId, xp);

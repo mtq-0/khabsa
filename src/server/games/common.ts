@@ -114,6 +114,8 @@ export function rankingFromScores(s: BaseState): FinalResults {
 
 export function finish(s: BaseState, ctx: EngineCtx, results?: FinalResults) {
   s.results = results ?? rankingFromScores(s);
+  // an award for a player who already left would point at nobody on the results screen
+  if (s.results.awards) s.results.awards = s.results.awards.filter((a) => s.players.includes(a.playerId));
   s.finished = true;
   setPhase(s, 'finished', ctx, null);
 }

@@ -19,7 +19,8 @@
     "check": "npm run typecheck && npm test && npm run build && npm run test:e2e",
     "build:pages": "vite build --mode pages && node scripts/build-pages-content.ts dist-pages && node -e \"require('fs').writeFileSync('dist-pages/.nojekyll','')\"",
     "preview:pages": "node scripts/serve-pages.mjs",
-    "test:pages": "playwright test -c playwright.pages.config.ts"
+    "test:pages": "playwright test -c playwright.pages.config.ts",
+    "lint": "oxlint src tests e2e scripts"
   },
   "license": "UNLICENSED",
   "type": "module",
@@ -54,6 +55,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "oxlint": "^1.100.0",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

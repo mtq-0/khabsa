@@ -87,7 +87,7 @@ export default function HomePage() {
   return (
     <div className="-mt-6">
       {/* ------------------------------------------------------------ spotlight */}
-      <section className="relative mx-[calc(50%-50vw)] overflow-hidden" data-testid="home-hero">
+      <section className="relative bleed overflow-hidden" data-testid="home-hero">
         <Atmosphere />
         {info?.announcement && (
           <p className="relative mx-auto mt-3 w-fit max-w-[92vw] rounded-full border border-gold-400/30 bg-gold-400/10 px-4 py-1.5 text-center text-sm font-semibold text-gold-300 backdrop-blur">{info.announcement}</p>

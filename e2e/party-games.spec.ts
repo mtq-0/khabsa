@@ -416,3 +416,86 @@ test('خمس ثواني: synchronized countdown, verification, points', async ({
   noErrors(all);
   await closeAll(all);
 });
+
+// ---------------------------------------------------------------------------------- the three classic games without a browser test before the audit
+/** play on through the host's skip until the final results, then a rematch starts a new game for everybody */
+async function playToResultsAndRematch(all: P[], host: P, during?: () => Promise<void>) {
+  for (let i = 0; i < 20; i++) {
+    if (await host.page.getByTestId('results').isVisible()) break;
+    if (during) await during().catch(() => {});
+    await skipIfStill(host);
+  }
+  await finish(all, host);
+  noErrors(all);
+  await host.page.getByTestId('rematch').click();
+  for (const p of all) await expect(p.page.getByTestId('results')).toBeHidden({ timeout: 15_000 });
+}
+
+test('مين الأطرش بالزفة: one player gets a different question, answers are shown, the vote, results and rematch', async ({ browser }) => {
+  const { host, all } = await setup(browser, 'odd-question', 1);
+  for (const p of all) await expect(p.page.getByTestId('my-question')).toBeVisible();
+  // exactly one player holds a different question
+  const questions = await Promise.all(all.map((p) => p.page.getByTestId('my-question').innerText()));
+  expect(new Set(questions).size).toBe(2);
+  for (const [i, p] of all.entries()) {
+    const input = p.page.locator('form input.field').first();
+    await input.fill(`جواب ${i + 1}`);
+    await input.press('Enter');
+  }
+  // everybody answered: the answers are shown to all, then the vote
+  for (const p of all) await expect(p.page.getByText('جواب 3').first()).toBeVisible({ timeout: 15_000 });
+  await shot(host, 'odd-answers');
+  await playToResultsAndRematch(all, host, async () => {
+    for (const p of all) {
+      const ready = p.page.getByTestId('ready-vote');
+      if (await ready.isEnabled({ timeout: 500 })) await ready.click({ timeout: 2000 });
+    }
+    for (const [i, p] of all.entries()) {
+      const vote = p.page.locator('[data-testid^="vote-"]:not([disabled])').nth(i % 2);
+      if (await vote.isVisible({ timeout: 500 })) await vote.click({ timeout: 2000 });
+    }
+  });
+  await closeAll(all);
+});
+
+test('مين غالباً: everybody votes, the most-voted is shown the same on every screen, results and rematch', async ({ browser }) => {
+  const { host, all } = await setup(browser, 'most-likely', 1);
+  for (const p of all) await expect(p.page.getByTestId('ml-prompt')).toBeVisible();
+  const prompts = await Promise.all(all.map((p) => p.page.getByTestId('ml-prompt').innerText()));
+  expect(new Set(prompts).size).toBe(1);
+  // all three vote for the same player
+  const target = (await all[1].page.locator('[data-testid^="vote-"]').first().getAttribute('data-testid'))!;
+  for (const p of all) await p.page.getByTestId(target).click();
+  // the same result on every screen: one crowned player with all three votes
+  for (const p of all) {
+    await expect(p.page.getByText('👑')).toHaveCount(1, { timeout: 15_000 });
+    await expect(p.page.getByText('3', { exact: true }).first()).toBeVisible();
+  }
+  void target;
+  await shot(host, 'most-likely-result');
+  await playToResultsAndRematch(all, host, async () => {
+    for (const p of all) {
+      const v = p.page.locator('[data-testid^="vote-"]:not([disabled])').first();
+      if (await v.isVisible({ timeout: 500 })) await v.click({ timeout: 2000 });
+    }
+  });
+  await closeAll(all);
+});
+
+test('تحدي السرعة: the same question on every screen, answers lock, scores, results and rematch', async ({ browser }) => {
+  const { host, all } = await setup(browser, 'speed-quiz', 1);
+  for (const p of all) await expect(p.page.getByTestId('quiz-question')).toBeVisible({ timeout: 15_000 });
+  const qs = await Promise.all(all.map((p) => p.page.getByTestId('quiz-question').innerText()));
+  expect(new Set(qs).size).toBe(1);
+  for (const [i, p] of all.entries()) await p.page.getByTestId(`quiz-option-${i % 2}`).click();
+  // an answer cannot be changed
+  await expect(all[0].page.getByTestId('quiz-option-1')).toBeDisabled();
+  await shot(host, 'speed-quiz');
+  await playToResultsAndRematch(all, host, async () => {
+    for (const p of all) {
+      const o = p.page.getByTestId('quiz-option-0');
+      if (await o.isEnabled({ timeout: 500 })) await o.click({ timeout: 2000 });
+    }
+  });
+  await closeAll(all);
+});

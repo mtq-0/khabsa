@@ -9,7 +9,7 @@ interface V {
   words: Record<string, string>;
   me: { isPlayer: boolean };
   report: null | { id: number; reporter: string; target: string; trapper: string | null; until: number; word: string | null; myVote: boolean | null; canVote: boolean; voted: number; needed: number };
-  log: { id: number; kind: 'burn' | 'reject' | 'auto'; target: string; reporter: string | null; trapper: string | null; word: string }[];
+  log: { id: number; kind: 'burn' | 'reject' | 'auto'; target: string; reporter: string | null; trapper: string | null; word: string | null }[];
   burns: Record<string, number>;
   cooldownUntil: number;
 }
