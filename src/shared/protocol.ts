@@ -64,6 +64,8 @@ export interface ChatMessage {
   characterId?: number;
   expression?: QuipId;
   quipId?: string;
+  /** character_quip only: the body reaction of the emote (Reaction in quips.ts) */
+  reaction?: string;
   userId: string | null;
   name: string;
   avatar: string;

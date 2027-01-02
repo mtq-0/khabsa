@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AVATAR_CHARACTERS } from '../../shared/avatars.ts';
-import { QUIP_IDS, type Expression } from '../../shared/quips.ts';
+import { QUIP_IDS, REACTIONS, type Expression, type Reaction } from '../../shared/quips.ts';
 import { ReactiveAvatar } from '../components/ReactiveAvatar.tsx';
 import { audioContext } from '../fx/sound.ts';
 import { setVoiceStream } from '../voice/voiceStreams.ts';
@@ -14,6 +14,7 @@ const EXPRESSIONS: Expression[] = ['idle', ...QUIP_IDS];
  */
 export default function CharacterCheckPage() {
   const [expression, setExpression] = useState<Expression>('idle');
+  const [reaction, setReaction] = useState<Reaction | undefined>(undefined);
   const [level, setLevel] = useState(0);
   const [live, setLive] = useState(false);
   const [amp, setAmp] = useState(0);
@@ -57,6 +58,12 @@ export default function CharacterCheckPage() {
             {x}
           </button>
         ))}
+        <span className="text-xs text-ink-400">|</span>
+        {REACTIONS.map((r) => (
+          <button key={r} type="button" data-testid={`cc-react-${r}`} data-sfx="none" onClick={() => setReaction((cur) => (cur === r ? undefined : r))} className={`rounded-lg px-2 py-1 text-xs ${reaction === r ? 'bg-fuchsia-600 text-white' : 'bg-white/10'}`}>
+            {r}
+          </button>
+        ))}
         <label className="flex items-center gap-1 text-xs">
           مستوى الصوت
           <input type="range" min={0} max={1} step={0.01} value={level} data-testid="cc-level" onChange={(e) => setLevel(Number(e.target.value))} />
@@ -74,7 +81,7 @@ export default function CharacterCheckPage() {
       <div className="grid grid-cols-4 gap-4 sm:grid-cols-6 md:grid-cols-8">
         {AVATAR_CHARACTERS.map((name, i) => (
           <div key={name} className="flex flex-col items-center gap-1" data-testid={`cc-char-${i}`}>
-            <ReactiveAvatar avatar={`${i}-0`} playerId={`test-${i}`} size={96} expression={expression} level={live ? undefined : level} />
+            <ReactiveAvatar avatar={`${i}-0`} playerId={`test-${i}`} size={96} expression={expression} reaction={reaction} variant={reaction ? 'bust' : 'circle'} level={live ? undefined : level} />
             <span className="text-center text-[10px]">{name}</span>
           </div>
         ))}

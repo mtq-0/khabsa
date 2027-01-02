@@ -1,6 +1,6 @@
 import { ReactiveAvatar, StillCharacter } from '../components/ReactiveAvatar.tsx';
 import { cx } from '../components/ui.tsx';
-import { EXPRESSION_MS, isQuipId } from '../../shared/quips.ts';
+import { EXPRESSION_MS, QUICK_CHAT, isQuipId, type Reaction } from '../../shared/quips.ts';
 import type { ChatMessage, MemberView } from '../../shared/protocol.ts';
 import { QUICK_QUIPS } from '../characters/quickQuips.ts';
 
@@ -25,7 +25,7 @@ export function QuipCard({ m, member, mine, offset }: { m: ChatMessage; member: 
       >
         <span className="pointer-events-none absolute inset-0 rounded-[1.1rem] bg-[radial-gradient(circle_at_20%_0%,rgb(255_255_255/0.4),transparent_55%)]" aria-hidden />
         <span className="relative shrink-0">
-          {fresh ? <ReactiveAvatar avatar={avatar} url={member?.avatarUrl} playerId={m.userId ?? ''} expression={look?.id} size={64} voice name={m.name} /> : <StillCharacter avatar={avatar} url={member?.avatarUrl} size={64} />}
+          {fresh ? <ReactiveAvatar avatar={avatar} url={member?.avatarUrl} playerId={m.userId ?? ''} expression={look?.id} reaction={(m.reaction as Reaction | undefined) ?? QUICK_CHAT.find((q) => q.id === id)?.reaction} size={64} voice name={m.name} /> : <StillCharacter avatar={avatar} url={member?.avatarUrl} size={64} />}
         </span>
         <div className="relative min-w-0 flex-1">
           <p className="truncate text-[11px] font-extrabold opacity-80">{m.name}</p>

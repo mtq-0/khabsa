@@ -1,7 +1,8 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
 import { parseAvatar } from '../../shared/avatars.ts';
 import { characterParts, characterUrl } from '../../shared/characters.ts';
-import { asExpression, type Expression } from '../../shared/quips.ts';
+import { asExpression, type Expression, type Reaction } from '../../shared/quips.ts';
+import { GESTURES } from '../characters/gestures.ts';
 import { QUICK_QUIPS } from '../characters/quickQuips.ts';
 import { useExpressions } from '../lib/expressions.ts';
 import { SPEAK_MIN, useVoice } from '../voice/voiceStore.ts';
@@ -31,7 +32,7 @@ const cavity = (y: number, w: number) =>
  *
  * Photo avatars (an uploaded picture of the player) are not characters: they get the idle body animation and a voice bounce.
  */
-export const ReactiveAvatar = memo(function ReactiveAvatar({ avatar, url, playerId, size = 40, expression, voice = true, level: forced, offline, className, name, variant = 'circle' }: { avatar: string; url?: string | null; playerId: string; size?: number; /** force an expression (chat cards); default: the player's current one */ expression?: Expression; voice?: boolean; /** force a voice level 0..1 instead of listening to the voice chat */ level?: number; offline?: boolean; className?: string; name?: string; /** `bust`: no circle, so FX can reach outside (lobby seats) */ variant?: 'circle' | 'bust' }) {
+export const ReactiveAvatar = memo(function ReactiveAvatar({ avatar, url, playerId, size = 40, expression, voice = true, level: forced, offline, className, name, variant = 'circle', reaction }: { avatar: string; url?: string | null; playerId: string; size?: number; /** force an expression (chat cards); default: the player's current one */ expression?: Expression; voice?: boolean; /** force a voice level 0..1 instead of listening to the voice chat */ level?: number; offline?: boolean; className?: string; name?: string; /** `bust`: no circle, so FX can reach outside (lobby seats) */ variant?: 'circle' | 'bust'; /** an emote's body reaction: the character's own hands doing it (see characters/gestures.ts) */ reaction?: Reaction }) {
   const a = parseAvatar(avatar);
   const live = useExpressions((s) => s.byPlayer[playerId]?.expression);
   const expr: Expression = asExpression(expression ?? live);
@@ -51,6 +52,7 @@ export const ReactiveAvatar = memo(function ReactiveAvatar({ avatar, url, player
   const rig = parts.rig;
   const look = expr === 'idle' ? null : QUICK_QUIPS[expr];
   const circle = variant === 'circle';
+  const gesture = reaction ? GESTURES[reaction] : null;
   const boxShadow = circle && talking ? `0 0 0 ${2 + level * 4}px rgb(34 197 94), 0 0 ${6 + level * 20}px ${level * 8}px rgb(34 197 94 / ${0.35 + level * 0.45})` : undefined;
   const cls = cx('ra', look ? `ra-x-${expr}` : 'ra-idle', look && 'ra-has-face');
   const vm = look ? look.voice : rig.voice;
@@ -81,6 +83,7 @@ export const ReactiveAvatar = memo(function ReactiveAvatar({ avatar, url, player
           <g className="ra-post" dangerouslySetInnerHTML={{ __html: parts.post }} />
           {look && above && <g className="ra-xeyes" transform={eyesFrame(rig.eyes)} dangerouslySetInnerHTML={{ __html: eyesHtml }} />}
           {look && <g className="ra-fx" dangerouslySetInnerHTML={{ __html: look.fxMarkup }} />}
+          {gesture && <g className={`ge ge-${gesture.reaction}`} data-reaction={gesture.reaction} transform={gesture.frame === 'face' ? eyesFrame(rig.eyes) : undefined} dangerouslySetInnerHTML={{ __html: gesture.markup }} />}
         </svg>
       )}
     </span>

@@ -1,10 +1,9 @@
-import { createHash } from 'node:crypto';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { QUICK_CHAT, QUIP_AUDIO_FILES } from '../src/shared/quips.ts';
+import { QUICK_CHAT } from '../src/shared/quips.ts';
 
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } });
 
-type Entry = { id: string; file: string; gain: number; source: string };
+type Entry = { id: string; sound: string; gain: number; source: string };
 const log = (p: Page) => p.evaluate(() => ((window as unknown as { __khabsaQuipAudio?: Entry[] }).__khabsaQuipAudio ?? []).map((e) => ({ ...e })));
 const guest = async (page: Page, name: string) => {
   await page.getByLabel('شو اسمك بالخبصة؟').fill(name);
@@ -19,7 +18,8 @@ async function twoClients(browser: Browser) {
   const bad: string[] = [];
   for (const p of [pa, pb]) {
     p.on('pageerror', (e) => errors.push(String(e)));
-    p.on('response', (r) => r.status() >= 400 && r.url().includes('/audio/') && bad.push(`${r.status()} ${r.url()}`));
+    // no spoken clips: the page never downloads an audio file for quick chat
+    p.on('request', (r) => (r.url().includes('/audio/') || /\.(mp3|ogg|wav|m4a)(\?|$)/.test(r.url())) && bad.push(r.url()));
   }
   await pa.goto('/create');
   await guest(pa, 'أبو سند');
@@ -31,23 +31,13 @@ async function twoClients(browser: Browser) {
   return { pa, pb, errors, bad };
 }
 
-test('the ten clips are served: 200, audio/mpeg, real mp3 data, each one different', async ({ request }) => {
-  const seen = new Set<string>();
-  for (const [id, file] of Object.entries(QUIP_AUDIO_FILES)) {
-    const r = await request.get(`/audio/quick-chat/${file}`);
-    expect(r.status(), id).toBe(200);
-    expect(r.headers()['content-type'], id).toContain('audio/mpeg');
-    const body = await r.body();
-    expect(body.length, id).toBeGreaterThan(2000);
-    seen.add(createHash('sha256').update(body).digest('hex'));
-  }
-  expect(seen.size).toBe(10);
+test('no speech files: the old voice clips are gone', async ({ request }) => {
+  for (const file of ['king.mp3', 'scandal.mp3', 'not-me.mp3']) expect((await request.get(`/audio/quick-chat/${file}`)).headers()['content-type'] ?? '').not.toContain('audio');
 });
 
-test('every one of the ten lines speaks its own clip once on the sender and once on the other client, in both directions, with no 404', async ({ browser }) => {
+test('every one of the ten lines plays its own non-verbal sound once on the sender and once on the other client, in both directions, no audio files', async ({ browser }) => {
   test.setTimeout(240_000);
   const { pa, pb, errors, bad } = await twoClients(browser);
-  // a first tap unlocks audio in every browser; the clips are preloaded by then
   for (let i = 0; i < 10; i++) {
     const qa = QUICK_CHAT[i];
     const qb = QUICK_CHAT[(i + 5) % 10];
@@ -65,7 +55,7 @@ test('every one of the ten lines speaks its own clip once on the sender and once
   expect(lb).toHaveLength(20);
   for (const q of QUICK_CHAT) {
     // A: local for its own line, remote for B's line (the same line comes from B in a different round)
-    expect(la.find((e) => e.id === q.id)?.file).toBe(QUIP_AUDIO_FILES[q.id]);
+    expect(la.find((e) => e.id === q.id)?.sound).toBe(q.reaction);
     expect(la.filter((e) => e.id === q.id && e.source === 'local'), `A local ${q.id}`).toHaveLength(1);
     expect(la.filter((e) => e.id === q.id && e.source === 'remote'), `A remote ${q.id}`).toHaveLength(1);
     expect(lb.filter((e) => e.id === q.id && e.source === 'local'), `B local ${q.id}`).toHaveLength(1);
@@ -75,7 +65,7 @@ test('every one of the ten lines speaks its own clip once on the sender and once
   expect(errors).toEqual([]);
 });
 
-test('re-sent history after a reload does not talk again; the voice switch silences only the phrases, not the rest', async ({ browser }) => {
+test('re-sent history after a reload stays quiet; the emote-sound switch silences only the emotes, not the rest', async ({ browser }) => {
   test.setTimeout(120_000);
   const { pa, pb, errors } = await twoClients(browser);
   await pa.getByTestId('quip-king').click();
@@ -104,7 +94,7 @@ test('re-sent history after a reload does not talk again; the voice switch silen
   expect(errors).toEqual([]);
 });
 
-test('the phrase volume is its own setting: it is saved and used as the playback gain', async ({ browser }) => {
+test('the emote volume is its own setting: it is saved and used as the playback gain', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 1366, height: 900 }, locale: 'ar' });
   const p = await ctx.newPage();
   await p.goto('/create');
