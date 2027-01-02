@@ -777,7 +777,7 @@ export class RoomManager {
           room.chatIds.add(clientId);
           if (room.chatIds.size > 300) room.chatIds.delete(room.chatIds.values().next().value!);
         }
-        this.pushChat(room, { id: clientId || randomUUID(), kind: 'character_quip', userId: user.id, name: m.name, avatar: m.avatar, text: quip.text, at: nowQ, characterId, expression: quip.expression, quipId: quip.id });
+        this.pushChat(room, { id: clientId || randomUUID(), kind: 'character_quip', userId: user.id, name: m.name, avatar: m.avatar, text: quip.text, at: nowQ, characterId, expression: quip.expression, quipId: quip.id, reaction: quip.reaction });
         return;
       }
       let text = maskProfanity(cleanText(p.text, 300));

@@ -132,9 +132,9 @@ function Settings() {
       <div className="card p-5">
         <h2 className="mb-2 font-bold">التفضيلات</h2>
         <Toggle label="أصوات اللعبة والكبسات" checked={u.settings.sound} onChange={(v) => setSetting('sound', v)} />
-        <Toggle label="صوت الجمل السريعة (الشخصية بتحكي الجملة)" checked={u.settings.quickChatVoice} onChange={(v) => setSetting('quickChatVoice', v)} />
+        <Toggle label="أصوات التعابير بالجمل السريعة (مؤثرات بدون كلام)" checked={u.settings.quickChatVoice} onChange={(v) => setSetting('quickChatVoice', v)} />
         <label className="flex items-center justify-between gap-4 py-2">
-          <span className="text-sm text-ink-200">مستوى صوت الجمل السريعة</span>
+          <span className="text-sm text-ink-200">مستوى أصوات التعابير</span>
           <input type="range" min={0} max={1} step={0.05} defaultValue={u.settings.quickChatVolume} disabled={!u.settings.quickChatVoice} data-testid="quip-volume" aria-label="مستوى صوت الجمل السريعة" onChange={(e) => configureQuickChatAudio({ volume: Number(e.target.value) })} onPointerUp={(e) => setSetting('quickChatVolume', Number((e.target as HTMLInputElement).value))} onKeyUp={(e) => setSetting('quickChatVolume', Number((e.target as HTMLInputElement).value))} />
         </label>
         <Toggle label="تقليل الحركة والأنيميشن" checked={u.settings.reducedMotion} onChange={(v) => setSetting('reducedMotion', v)} />

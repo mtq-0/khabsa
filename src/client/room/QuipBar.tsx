@@ -33,7 +33,7 @@ export function QuipBar({ playerId, avatar, avatarUrl }: { playerId: string; ava
     const quip = QUICK_CHAT[index];
     setNow(Date.now());
     setUntil(Date.now() + QUIP_COOLDOWN_MS);
-    // the spoken phrase at once (no wait for the server); when it is off or blocked, the old synth blip keeps the tap audible
+    // the emote's sound at once (no wait for the server; never speech); when it is off or blocked, the small tap blip keeps the tap audible
     void playQuickChatAudio(quip.id, 'local').then((ok) => ok || sfx.quip(index));
     setExpression(playerId, quip.expression); // at once, before the server's answer comes back
     const r = await room.sendQuip(quip.id);

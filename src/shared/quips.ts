@@ -11,40 +11,40 @@ export type QuipId = (typeof QUIP_IDS)[number];
 /** every quip has its own expression (same name as the quip); `idle` is the resting face */
 export type Expression = 'idle' | QuipId;
 
+/**
+ * The body reactions every character can perform (the emote's gesture: hands, body motion). Each one is drawn on the player's
+ * OWN character (same face, skin, clothes), so a clap looks like your character clapping. The look is client-side
+ * (src/client/characters/gestures.ts); the server only sends which one.
+ */
+export const REACTIONS = ['laugh', 'surprised', 'angry', 'celebrate', 'clap', 'facepalm', 'cry', 'confused', 'greet', 'victory', 'deny', 'sneaky'] as const;
+export type Reaction = (typeof REACTIONS)[number];
+
 export interface Quip {
   id: QuipId;
   text: string;
   expression: QuipId;
+  /** what the character does with its body while making the face */
+  reaction: Reaction;
 }
 
 /** the exact ten, in the order the bar shows them */
 export const QUICK_CHAT: readonly Quip[] = [
-  { id: 'not_me', text: 'مش أنا!', expression: 'not_me' },
-  { id: 'what_chaos', text: 'شو الخبصة هاي؟', expression: 'what_chaos' },
-  { id: 'ya_zalameh', text: 'يا زلمة', expression: 'ya_zalameh' },
-  { id: 'nice_cheat', text: 'أحلى غش', expression: 'nice_cheat' },
-  { id: 'scandal', text: 'فضيحة!', expression: 'scandal' },
-  { id: 'chill', text: 'عادي عادي', expression: 'chill' },
-  { id: 'respect', text: 'كفو والله', expression: 'respect' },
-  { id: 'dont_believe', text: 'لا تصدّقوا', expression: 'dont_believe' },
-  { id: 'gotcha', text: 'تعيش وتوكل غيرها', expression: 'gotcha' },
-  { id: 'king', text: 'أنا الملك', expression: 'king' },
+  { id: 'not_me', text: 'مش أنا!', expression: 'not_me', reaction: 'deny' },
+  { id: 'what_chaos', text: 'شو الخبصة هاي؟', expression: 'what_chaos', reaction: 'confused' },
+  { id: 'ya_zalameh', text: 'يا زلمة', expression: 'ya_zalameh', reaction: 'facepalm' },
+  { id: 'nice_cheat', text: 'أحلى غش', expression: 'nice_cheat', reaction: 'sneaky' },
+  { id: 'scandal', text: 'فضيحة!', expression: 'scandal', reaction: 'surprised' },
+  { id: 'chill', text: 'عادي عادي', expression: 'chill', reaction: 'greet' },
+  { id: 'respect', text: 'كفو والله', expression: 'respect', reaction: 'clap' },
+  { id: 'dont_believe', text: 'لا تصدّقوا', expression: 'dont_believe', reaction: 'cry' },
+  { id: 'gotcha', text: 'تعيش وتوكل غيرها', expression: 'gotcha', reaction: 'laugh' },
+  { id: 'king', text: 'أنا الملك', expression: 'king', reaction: 'victory' },
 ];
 
-/** the one voice clip of every quick-chat line (public/audio/quick-chat/): exactly one file per id, no two ids share a file */
-export const QUIP_AUDIO_FILES: Readonly<Record<QuipId, string>> = {
-  not_me: 'not-me.mp3',
-  what_chaos: 'what-chaos.mp3',
-  ya_zalameh: 'ya-zalameh.mp3',
-  nice_cheat: 'nice-cheat.mp3',
-  scandal: 'scandal.mp3',
-  chill: 'chill.mp3',
-  respect: 'respect.mp3',
-  dont_believe: 'dont-believe.mp3',
-  gotcha: 'gotcha.mp3',
-  king: 'king.mp3',
-};
-export const QUIP_AUDIO_DIR = 'audio/quick-chat/';
+/**
+ * No spoken words: a quick-chat line is never said out loud. Each one has its own short NON-verbal sound effect
+ * (laugh-like bounces, a gasp sting, applause, a fanfare...), synthesised in the browser (src/client/fx/quickChatAudio.ts).
+ */
 
 const BY_ID = new Map<string, Quip>(QUICK_CHAT.map((q) => [q.id, q]));
 

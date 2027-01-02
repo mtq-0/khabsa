@@ -653,3 +653,99 @@ input[type='checkbox']:disabled, input[type='radio']:disabled { cursor: not-allo
     margin-inline: calc(50% - (100vw - 6rem) / 2);
   }
 }
+
+/* ======================================================================================================================
+   Emote reactions (characters/gestures.ts): the character's own hands. One keyframe set per reaction; .ge-l / .ge-r are
+   the two hands. transform-box: fill-box so each hand turns around its own centre.
+   ==================================================================================================================== */
+.ge { pointer-events: none; }
+.ge .ge-hand { transform-box: fill-box; transform-origin: 50% 50%; }
+.ge-laugh .ge-l, .ge-laugh .ge-r { animation: geBelly 0.32s ease-in-out 9 both; }
+.ge-laugh .ge-r { animation-delay: 0.08s; }
+.ge-surprised .ge-hand { animation: gePop 0.45s cubic-bezier(0.3, 1.8, 0.5, 1) both, geTremble 0.12s linear 0.45s 14 both; }
+.ge-angry .ge-hand { animation: geShakeFist 0.18s ease-in-out 16 both; }
+.ge-angry .ge-r { animation-delay: 0.09s; }
+.ge-angry .ge-steam { animation: geSteam 0.9s ease-out 3 both; }
+.ge-celebrate .ge-l { animation: geWaveArmL 0.5s ease-in-out 6 both; }
+.ge-celebrate .ge-r { animation: geWaveArmR 0.5s ease-in-out 6 both; }
+.ge-confetti rect { transform-box: fill-box; transform-origin: 50% 50%; animation: geConfetti 1.4s ease-out 2 both; }
+.ge-confetti rect:nth-child(2n) { animation-delay: 0.25s; }
+.ge-clap .ge-l { animation: geClapL 0.26s ease-in-out 11 both; }
+.ge-clap .ge-r { animation: geClapR 0.26s ease-in-out 11 both; }
+.ge-facepalm .ge-palm { animation: geFacepalm 3s ease-out 1 both; }
+.ge-cry .ge-hand { animation: geRub 0.3s ease-in-out 10 both; }
+.ge-cry .ge-r { animation-delay: 0.15s; }
+.ge-cry .ge-tear { animation: geTear 0.6s linear 5 both; }
+.ge-confused .ge-r { animation: geScratch 0.22s ease-in-out 13 both; }
+.ge-greet .ge-wave { animation: geWave 0.42s ease-in-out 7 both; transform-origin: 30% 100%; }
+.ge-victory .ge-hand { animation: gePump 0.36s cubic-bezier(0.3, 1.5, 0.5, 1) 8 both; }
+.ge-victory .ge-r { animation-delay: 0.18s; }
+.ge-deny .ge-l { animation: geDenyL 0.3s ease-in-out 9 both; }
+.ge-deny .ge-r { animation: geDenyR 0.3s ease-in-out 9 both; }
+.ge-sneaky .ge-l { animation: geRubL 0.34s ease-in-out 9 both; }
+.ge-sneaky .ge-r { animation: geRubR 0.34s ease-in-out 9 both; }
+
+@keyframes geBelly { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px) rotate(6deg); } }
+@keyframes gePop { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+@keyframes geTremble { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(0.8px); } }
+@keyframes geShakeFist { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-10deg); } }
+@keyframes geSteam { 0% { opacity: 0; transform: translateY(4px); } 40% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-8px); } }
+@keyframes geWaveArmL { 0%, 100% { transform: rotate(0) translateY(0); } 50% { transform: rotate(-22deg) translateY(-4px); } }
+@keyframes geWaveArmR { 0%, 100% { transform: rotate(0) translateY(0); } 50% { transform: rotate(22deg) translateY(-4px); } }
+@keyframes geConfetti { 0% { opacity: 0; transform: translateY(8px) rotate(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px) rotate(220deg); } }
+@keyframes geClapL { 0%, 100% { transform: translateX(-5px); } 50% { transform: translateX(2px); } }
+@keyframes geClapR { 0%, 100% { transform: translateX(5px); } 50% { transform: translateX(-2px); } }
+@keyframes geFacepalm { 0% { transform: translateY(22px) scale(0.6); opacity: 0; } 14% { transform: translateY(-1px) scale(1.08); opacity: 1; } 22% { transform: translateY(0) scale(1); } 80% { transform: translateY(3px); } 100% { transform: translateY(4px); } }
+@keyframes geRub { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(1.4px, -1.6px) rotate(12deg); } }
+@keyframes geTear { 0% { stroke-dasharray: 0 20; opacity: 0.9; } 100% { stroke-dasharray: 20 0; opacity: 0.3; } }
+@keyframes geScratch { 0%, 100% { transform: translate(0, 0) rotate(0); } 50% { transform: translate(-2px, 1.6px) rotate(-14deg); } }
+@keyframes geWave { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(18deg); } }
+@keyframes gePump { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-7px) scale(1.08); } }
+@keyframes geDenyL { 0%, 100% { transform: translateX(-3px) rotate(-10deg); } 50% { transform: translateX(4px) rotate(8deg); } }
+@keyframes geDenyR { 0%, 100% { transform: translateX(3px) rotate(10deg); } 50% { transform: translateX(-4px) rotate(-8deg); } }
+@keyframes geRubL { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(2px, -2px); } }
+@keyframes geRubR { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-2px, 2px); } }
+
+/* ----------------------------------------------------------------------------------------------- the emote stage
+   A big pop-up of the sender's character in the room (room/EmoteStage.tsx): springs in, acts, floats away. */
+.emote { animation: emoteLife var(--emote-ms, 3000ms) cubic-bezier(0.25, 1.4, 0.45, 1) both; transform-origin: 50% 100%; }
+@keyframes emoteLife {
+  0% { transform: translateY(40%) scale(0.2) rotate(-8deg); opacity: 0; }
+  10% { transform: translateY(-6%) scale(1.12) rotate(3deg); opacity: 1; }
+  16% { transform: translateY(0) scale(0.96) rotate(-1deg); }
+  22% { transform: translateY(0) scale(1) rotate(0); }
+  86% { transform: translateY(0) scale(1); opacity: 1; }
+  100% { transform: translateY(-24%) scale(0.82); opacity: 0; }
+}
+.emote-bubble { animation: emoteBubble 0.5s cubic-bezier(0.3, 1.7, 0.5, 1) 0.15s both; }
+@keyframes emoteBubble { 0% { transform: scale(0) rotate(-6deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+/* whole-body motion per reaction (around the character, so it adds to the expression's own animation) */
+.emote-body-laugh { animation: ebLaugh 0.34s ease-in-out 7 both; }
+.emote-body-surprised { animation: ebJump 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 1 both; }
+.emote-body-angry { animation: ebShake 0.1s linear 18 both; }
+.emote-body-celebrate, .emote-body-victory { animation: ebHop 0.5s ease-in-out 4 both; }
+.emote-body-clap { animation: ebBob 0.52s ease-in-out 5 both; }
+.emote-body-facepalm { animation: ebSlump 2.6s ease-out 1 both; }
+.emote-body-cry { animation: ebSob 0.5s ease-in-out 5 both; }
+.emote-body-confused { animation: ebTilt 1.2s ease-in-out 2 both; }
+.emote-body-greet { animation: ebSway 1.2s ease-in-out 2 both; }
+.emote-body-deny { animation: ebShake 0.15s ease-in-out 12 both; }
+.emote-body-sneaky { animation: ebCreep 1.3s ease-in-out 2 both; }
+@keyframes ebLaugh { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-3%) rotate(-3deg); } }
+@keyframes ebJump { 0% { transform: translateY(0); } 40% { transform: translateY(-14%) scale(1.04); } 100% { transform: translateY(0); } }
+@keyframes ebShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2%); } 75% { transform: translateX(2%); } }
+@keyframes ebHop { 0%, 100% { transform: translateY(0) scale(1, 1); } 20% { transform: translateY(0) scale(1.05, 0.94); } 55% { transform: translateY(-12%) scale(0.97, 1.05); } }
+@keyframes ebBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3%); } }
+@keyframes ebSlump { 0% { transform: rotate(0) translateY(0); } 20% { transform: rotate(-6deg) translateY(3%); } 100% { transform: rotate(-5deg) translateY(4%); } }
+@keyframes ebSob { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(2%) scale(1.02, 0.97); } }
+@keyframes ebTilt { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(9deg); } 70% { transform: rotate(-7deg); } }
+@keyframes ebSway { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(5deg); } }
+@keyframes ebCreep { 0%, 100% { transform: translateX(0) rotate(0); } 50% { transform: translateX(4%) rotate(4deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ge .ge-hand, .ge-steam, .ge-confetti rect, .ge-tear, [class*='emote-body-'] { animation: none !important; }
+  .emote { animation-name: emoteFade !important; }
+}
+.reduce-motion .ge .ge-hand, .reduce-motion .ge-steam, .reduce-motion .ge-confetti rect, .reduce-motion .ge-tear, .reduce-motion [class*='emote-body-'] { animation: none !important; }
+.reduce-motion .emote { animation-name: emoteFade !important; }
+@keyframes emoteFade { 0%, 100% { opacity: 0; } 8%, 88% { opacity: 1; } }

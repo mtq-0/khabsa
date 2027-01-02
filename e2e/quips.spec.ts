@@ -84,7 +84,7 @@ test('quick chat: one player cooling down never blocks another; repeats from the
   await expect(pa.getByTestId('quip-chill')).toBeDisabled();
   await expect(pb.getByTestId('quip-chill')).toBeEnabled(); // B is not blocked by A's cooldown
   await pb.getByTestId('quip-chill').click();
-  await expect(pa.locator('[data-quip="chill"]')).toBeVisible();
+  await expect(pa.locator('[data-testid="quip-card"][data-quip="chill"]')).toBeVisible();
   // A, after the cooldown, sends another: A's profile avatar shows the new face only (one expression at a time)
   await expect(pa.getByTestId('quip-chill')).toBeEnabled({ timeout: 6000 });
   await pa.getByTestId('quip-king').click();
@@ -104,7 +104,7 @@ test('quick chat: one player cooling down never blocks another; repeats from the
   await expect(pb.locator('[data-testid="quip-card"] svg[class*="ra-x-"]')).toHaveCount(0); // old cards are still pictures
   await expect(pa.getByTestId('quip-king')).toBeEnabled({ timeout: 6000 });
   await pa.getByTestId('quip-gotcha').click();
-  await expect(pb.locator('[data-quip="gotcha"]')).toBeVisible({ timeout: 10_000 });
+  await expect(pb.locator('[data-testid="quip-card"][data-quip="gotcha"]')).toBeVisible({ timeout: 10_000 });
   // plain text chat still works next to the cards
   await pa.getByTestId('chat-input').fill('أهلاً يا شلة');
   await pa.getByTestId('chat-input').press('Enter');

@@ -21,6 +21,7 @@ const HostBadge = loadHostBadge ? lazy(loadHostBadge) : null;
 import { RequireSession } from '../components/GuestGate.tsx';
 import { Mascot } from '../art/index.tsx';
 import { Avatar, Button, Modal, Spinner, Tabs, copyText, cx, toast } from '../components/ui.tsx';
+import { EmoteStage } from '../room/EmoteStage.tsx';
 import { Lobby } from '../room/Lobby.tsx';
 import { ChatPanel, PlayersPanel } from '../room/Panels.tsx';
 import { Results } from '../room/Results.tsx';
@@ -155,6 +156,7 @@ function RoomInner({ code }: { code: string }) {
 
   return (
     <RoomContext.Provider value={room}>
+      <EmoteStage />
       <div className="flex min-w-0 flex-col gap-3">
         {/* header */}
         <div className={cx('card flex flex-wrap items-center gap-3 p-3', compact && 'max-lg:flex-nowrap max-lg:gap-2 max-lg:py-2')}>
