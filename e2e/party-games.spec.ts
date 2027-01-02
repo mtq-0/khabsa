@@ -58,10 +58,12 @@ async function setup(browser: Browser, gameId: GameId, rounds?: number) {
   for (const p of all) await gameTab(p.page);
   return { host, p2, p3, all, code };
 }
-const skip = async (host: P) => {
-  await host.page.getByTestId('host-skip').click();
+const skip = async (host: P, timeout?: number) => {
+  await host.page.getByTestId('host-skip').click({ timeout });
   await host.page.waitForTimeout(250);
 };
+/** in "play until the results" loops: the results can arrive between the check and the click (real network latency) */
+const skipIfStill = (host: P) => skip(host, 3000).catch(() => {});
 const shot = (p: P, name: string) => p.page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: false });
 const noErrors = (all: P[]) => {
   for (const p of all) expect(p.errors, `${p.name} page errors`).toEqual([]);
@@ -239,7 +241,7 @@ test('خربط الرسمة: draw, describe, draw again, the chain reveal and th
   await shot(host, 'chaos-reveal');
   // react to a step written by somebody else
   await host.page.locator('[data-testid^="react-"]:not([disabled])').first().click();
-  for (let i = 0; i < 4 && !(await host.page.getByTestId('results').isVisible()); i++) await skip(host);
+  for (let i = 0; i < 4 && !(await host.page.getByTestId('results').isVisible()); i++) await skipIfStill(host);
   await finish(all, host);
   noErrors(all);
   await closeAll(all);
@@ -323,7 +325,7 @@ test('مزاد المجانين: concurrent bids, hidden value revealed after th
   expect(board).toMatch(/9\d\d|1\d\d\d/);
   for (let i = 0; i < 12; i++) {
     if (await host.page.getByTestId('results').isVisible()) break;
-    await skip(host);
+    await skipIfStill(host);
   }
   await finish(all, host);
   noErrors(all);
@@ -347,8 +349,13 @@ test('نفس المخ: simultaneous reveal with Arabic spelling variants matched
   for (let i = 0; i < 8; i++) {
     if (await host.page.getByTestId('results').isVisible()) break;
     if (await host.page.getByTestId('brain-input').isVisible()) {
-      for (const p of all) await p.page.getByTestId('brain-input').fill('قهوة').then(() => p.page.getByTestId('brain-input').press('Enter'));
-    } else await skip(host);
+      for (const p of all)
+        await p.page
+          .getByTestId('brain-input')
+          .fill('قهوة', { timeout: 3000 })
+          .then(() => p.page.getByTestId('brain-input').press('Enter', { timeout: 3000 }))
+          .catch(() => {}); // the round can end while the others are still typing
+    } else await skipIfStill(host);
   }
   await finish(all, host);
   noErrors(all);
@@ -375,7 +382,7 @@ test('اضحكني إذا بتقدر: the target stays serious, claims, backing,
   await skip(host);
   for (let i = 0; i < 6; i++) {
     if (await host.page.getByTestId('results').isVisible()) break;
-    await skip(host);
+    await skipIfStill(host);
   }
   await finish(all, host);
   noErrors(all);
@@ -403,7 +410,7 @@ test('خمس ثواني: synchronized countdown, verification, points', async ({
   await shot(host, 'five-result');
   for (let i = 0; i < 12; i++) {
     if (await host.page.getByTestId('results').isVisible()) break;
-    await skip(host);
+    await skipIfStill(host);
   }
   await finish(all, host);
   noErrors(all);

@@ -158,6 +158,17 @@ describe('KHABSA PLUS over MyFatoorah', () => {
     await expect(plus.checkout(user, 'weekly')).rejects.toThrow();
   });
 
+  it('the same payment confirmed at the same moment (redirect + webhook + reconcile) extends the period exactly once', async () => {
+    await plus.checkout(user, 'weekly');
+    const inv = mf.lastInvoice();
+    mf.pay(inv);
+    const results = await Promise.all([1, 2, 3, 4].map(() => plus.confirmByPaymentId(paymentIdOf(inv))));
+    expect(results).toEqual(['paid', 'paid', 'paid', 'paid']);
+    const st = await plus.state(user.id);
+    expect(new Date(st.subscription!.periodEnd!).getTime()).toBe(periodEnd('weekly', clock).getTime());
+    expect(st.payments.filter((p) => p.status === 'paid')).toHaveLength(1);
+  });
+
   it('when the account has no Recurring, the checkout falls back to one paid period (no auto-renewal) and remembers it', async () => {
     mf.recurringEnabled = false;
     const r = await plus.checkout(user, 'weekly');
