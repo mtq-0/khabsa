@@ -30,7 +30,7 @@ test('full journey: create, invite link, chat, play مين برا السالفة
 
   // 1–3. open site, guest profile, create room
   await host.page.goto('/');
-  await expect(host.page.getByRole('heading', { name: /وين الشلّة/ })).toBeVisible();
+  await expect(host.page.getByRole('heading', { name: /الشلّة جاهزة/ })).toBeVisible();
   await host.page.getByTestId('create-room').click();
   await guest(host.page, 'أبو سند');
   await host.page.getByTestId('create-submit').click();

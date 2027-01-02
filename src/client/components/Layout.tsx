@@ -1,31 +1,42 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { Gamepad2, Home, Trophy, Users, Settings, Shield, LogIn, WifiOff, RefreshCw, PlusCircle } from 'lucide-react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
+import { Compass, Crown, Home, Users, UserRound, Shield, LogIn, WifiOff, RefreshCw, Zap, type LucideIcon } from 'lucide-react';
 import { GAMES } from '../../shared/games.ts';
 import type { InviteView } from '../../shared/protocol.ts';
 import { useSession } from '../lib/session.ts';
 import { api } from '../lib/api.ts';
 import { PAGES } from '../lib/mode.ts';
 import { getSocket, reconnectSocket, useConnection } from '../lib/socket.ts';
-import { Mascot } from '../art/index.tsx';
-import { Avatar, Button, cx, Logo, toast, Toaster } from './ui.tsx';
+import { Avatar, Button, cx, toast, Toaster } from './ui.tsx';
+import { AppMark, Skyline, Wordmark2 } from '../ui2/brand.tsx';
 import { TmdbNotice } from './TmdbNotice.tsx';
 import { FxLayer, setReducedMotion } from '../fx/visual.tsx';
 import { AudioToggles, ThemeToggle, useAudioRuntime } from '../fx/audioUi.tsx';
 
-const NAV = PAGES
+/**
+ * KHABSA 2.0 information architecture: four destinations and one action.
+ *   الساحة  /            the play hub (quick match, create, join, invites, live rooms, your last games)
+ *   اكتشف   /discover    the library: collections, worlds, search; a game's page is /discover/:id
+ *   العب     (action)     quick match (server) or a new room (GitHub edition)
+ *   الشلة   /crew        friends, requests, invites and the leaderboards
+ *   أنا     /me          your player card, stats, achievements, history; settings at /me/settings; PLUS at /plus
+ * Rooms (/r/:code) are a full-screen arena without app navigation. Admin has its own console.
+ */
+type Dest = { to: string; label: string; icon: LucideIcon; end?: boolean; match?: string[] };
+const DESTS: Dest[] = PAGES
   ? [
-      { to: '/', label: 'الرئيسية', icon: Home, end: true },
-      { to: '/games', label: 'الألعاب', icon: Gamepad2 },
-      { to: '/create', label: 'غرفة جديدة', icon: PlusCircle },
-      { to: '/join', label: 'ادخل غرفة', icon: LogIn },
+      { to: '/', label: 'الساحة', icon: Home, end: true, match: ['/create', '/join'] },
+      { to: '/discover', label: 'اكتشف', icon: Compass },
+      { to: '/me/settings', label: 'أنا', icon: UserRound, match: ['/me'] },
     ]
   : [
-      { to: '/', label: 'الرئيسية', icon: Home, end: true },
-      { to: '/games', label: 'الألعاب', icon: Gamepad2 },
-      { to: '/friends', label: 'الأصحاب', icon: Users },
-      { to: '/leaderboard', label: 'المتصدرين', icon: Trophy },
+      { to: '/', label: 'الساحة', icon: Home, end: true, match: ['/create', '/join', '/play'] },
+      { to: '/discover', label: 'اكتشف', icon: Compass },
+      { to: '/crew', label: 'الشلة', icon: Users },
+      { to: '/me', label: 'أنا', icon: UserRound, match: ['/u/', '/plus'] },
     ];
+const PLAY_TO = PAGES ? '/create' : '/play';
+const isOn = (d: Dest, path: string) => (d.end ? path === d.to : path.startsWith(d.to)) || !!d.match?.some((m) => path.startsWith(m));
 
 export function Layout() {
   const user = useSession((s) => s.user);
@@ -47,110 +58,130 @@ export function Layout() {
   }, [user]);
 
   return (
-    <div className="flex min-h-dvh flex-col overflow-x-clip">
+    <div className={cx('flex min-h-dvh overflow-x-clip', !inRoom && 'md:ps-24')}>
       <Toaster />
       <FxLayer />
       <InviteListener />
-      <header className={cx('sticky top-0 z-40 border-b border-white/[0.07] bg-ink-950/75 backdrop-blur-xl', inRoom && 'hidden md:block')}>
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-4">
-          <Link to="/" className="shrink-0">
-            <Logo compact />
-          </Link>
-          <nav className="hidden items-center gap-1 rounded-2xl border border-white/[0.06] bg-white/[0.03] p-1 md:flex" aria-label="التنقل الرئيسي">
-            {NAV.map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => cx('rounded-xl px-3 py-1.5 text-sm font-semibold transition duration-200', isActive ? 'pill-on' : 'text-ink-300 hover:bg-white/[0.07] hover:text-ink-100')}>
-                {n.label}
-              </NavLink>
-            ))}
-            {!PAGES && <NavLink to="/achievements" className={({ isActive }) => cx('rounded-xl px-3 py-1.5 text-sm font-semibold transition duration-200', isActive ? 'pill-on' : 'text-ink-300 hover:bg-white/[0.07] hover:text-ink-100')}>
-              الإنجازات
-            </NavLink>}
-          </nav>
-          <div className="ms-auto flex items-center gap-1 sm:gap-2">
-            {!inRoom && <AudioToggles />}
-            {!inRoom && <ThemeToggle />}
-            {!PAGES && <OnlineBadge />}
-            {user?.role === 'admin' && (
-              <Link to="/admin" className="rounded-xl p-2 text-ink-300 hover:bg-white/10" aria-label="لوحة الإدارة">
-                <Shield className="size-5" />
-              </Link>
-            )}
-            {user ? (
-              <>
-                <Link to="/settings" className="hidden rounded-xl p-2 text-ink-300 hover:bg-white/10 sm:block" aria-label="الإعدادات">
-                  <Settings className="size-5" />
+      {!inRoom && <Rail path={loc.pathname} />}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <ConnectionBanner />
+        {/* phones: a slim top strip with the brand and the quick toggles (desktop has them in the rail) */}
+        {!inRoom && (
+          <div className="flex items-center gap-2 px-4 pt-3 md:hidden">
+            <Link to="/" className="flex items-center gap-2" aria-label="خبصة KHABSA">
+              <AppMark className="size-9 text-base" />
+              <span className="font-display text-lg font-black">خبصة</span>
+            </Link>
+            <div className="ms-auto flex items-center gap-1">
+              <AudioToggles />
+              <ThemeToggle />
+              {!user && !PAGES && (
+                <Link to="/login" className="k-btn k-btn-glass h-9 px-3 text-sm">
+                  <LogIn className="size-4" aria-hidden /> دخول
                 </Link>
-                <Link to={user.isGuest ? '/settings' : `/u/${user.username}`} className="flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.05] py-1 ps-1 transition hover:border-white/20 hover:bg-white/10 pe-1 min-[400px]:pe-3">
-                  <Avatar avatar={user.avatar} url={user.avatarUrl} size={32} />
-                  <span className="hidden max-w-24 truncate text-sm font-semibold min-[400px]:inline">{user.displayName}</span>
-                </Link>
-              </>
-            ) : PAGES ? null : (
-              <Link to="/login">
-                <Button size="sm" variant="secondary" icon={<LogIn className="size-4" />}>
-                  دخول
-                </Button>
-              </Link>
-            )}
+              )}
+            </div>
           </div>
-        </div>
-      </header>
-      <ConnectionBanner />
-      <main className={cx('mx-auto w-full max-w-7xl flex-1 px-4', inRoom ? 'py-2 md:py-4' : 'py-6 pb-32 md:pb-10')}>
-        {/* one short entrance per page (keyed by the path, so a room never replays it mid-game) */}
-        <div key={loc.pathname.startsWith('/admin') ? '/admin' : loc.pathname} className="page-in">
-          <Outlet />
-        </div>
-      </main>
-      {!inRoom && (
-        // phones: a floating glass bar above the home indicator, not a flat strip glued to the edge
-        <nav className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid grid-cols-5 rounded-[1.6rem] border border-white/10 bg-ink-900/80 px-1 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.75),inset_0_1px_0_rgb(255_255_255/0.08)] backdrop-blur-xl md:hidden" aria-label="التنقل السفلي">
-          {[...NAV, { to: '/settings', label: 'حسابي', icon: Settings }].map((n) => (
-            <NavLink key={n.to} to={n.to} end={'end' in n ? n.end : false} className={({ isActive }) => cx('group flex min-h-14 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] font-bold transition-colors', isActive ? 'nav-on text-ink-100' : 'text-ink-400')}>
-              <span className="grid h-8 w-12 place-items-center rounded-xl transition duration-200 group-[.nav-on]:-translate-y-0.5 group-[.nav-on]:bg-grad-brand group-[.nav-on]:text-[#fff] group-[.nav-on]:shadow-[0_6px_16px_-6px_rgb(124_58_237/0.9)]">
-                <n.icon className="size-5" />
-              </span>
-              {n.label}
-            </NavLink>
-          ))}
-        </nav>
-      )}
-      {!inRoom && (
-        <footer className="mt-10 hidden border-t border-white/[0.06] py-10 text-center text-sm text-ink-400 md:block">
-          <Mascot mood="sleep" className="mx-auto size-16" />
-          <p className="font-display text-2xl text-ink-200">اللعب بلّش... <span className="text-gradient">والخبصة علينا!</span></p>
-          <p className="mt-1">© {new Date().getFullYear()} خبصة KHABSA{PAGES && ' · نسخة GitHub (بدون سيرفر)'}</p>
-          <TmdbCredit />
-          <p className="mt-1 text-xs text-ink-400" dir="ltr">
-            Picture artwork: <a className="underline" href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener noreferrer">Twemoji</a> by Twitter/X and contributors, CC-BY 4.0
-          </p>
-        </footer>
-      )}
+        )}
+        <main className={cx('mx-auto w-full max-w-7xl flex-1 px-4', inRoom ? 'py-2 md:py-4' : 'py-6 pb-36 md:pb-12')}>
+          {/* one short entrance per destination (keyed by its first path segment: tabs and sheets inside it do not replay it) */}
+          <div key={'/' + (loc.pathname.split('/')[1] ?? '')} className="page-in">
+            <Outlet />
+          </div>
+        </main>
+        {!inRoom && (
+          <footer className="relative mt-10 hidden overflow-hidden border-t border-white/[0.06] pt-14 pb-10 text-center text-sm text-ink-400 md:block">
+            <Skyline className="pointer-events-none absolute inset-x-0 top-0 h-24 w-full -scale-y-100 opacity-30" />
+            <div className="relative flex flex-col items-center gap-3">
+              <Wordmark2 size={2.4} />
+              <p className="font-display text-lg font-bold text-ink-200">اللعب بلّش... <span className="text-gradient">والخبصة علينا!</span></p>
+              <p>© {new Date().getFullYear()} خبصة KHABSA{PAGES && ' · نسخة GitHub (بدون سيرفر)'}</p>
+              <TmdbCredit />
+              <p className="text-xs text-ink-400" dir="ltr">
+                Picture artwork: <a className="underline" href="https://github.com/jdecked/twemoji" target="_blank" rel="noopener noreferrer">Twemoji</a> by Twitter/X and contributors, CC-BY 4.0
+              </p>
+            </div>
+          </footer>
+        )}
+      </div>
+      {!inRoom && <Dock path={loc.pathname} />}
     </div>
   );
 }
 
-function OnlineBadge() {
-  const [n, setN] = useState<number | null>(null);
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
-      api<{ online?: { online: number } }>('/api/platform')
-        .then((d) => alive && setN(d.online?.online ?? 0))
-        .catch(() => {});
-    void load();
-    const t = setInterval(load, 30_000);
-    return () => {
-      alive = false;
-      clearInterval(t);
-    };
-  }, []);
-  if (n == null) return null;
+/** desktop: a fixed vertical rail on the reading-start side: brand, the play key, the destinations, then PLUS, toggles and you */
+function Rail({ path }: { path: string }) {
+  const user = useSession((s) => s.user);
   return (
-    <span className="chip hidden sm:inline-flex" title="لاعبين متصلين الآن">
-      <span className="size-2 rounded-full bg-lime-400 shadow-[0_0_8px_rgb(62_224_143/0.9)]" />
-      {n} أونلاين
-    </span>
+    <nav className="glass-bar fixed inset-y-3 start-3 z-40 hidden w-20 flex-col items-center gap-2 rounded-[1.6rem] py-4 shadow-[inset_0_1px_0_rgb(255_255_255/0.08),0_24px_50px_-24px_rgb(0_0_0/0.9)] md:flex" aria-label="التنقل الرئيسي" data-testid="app-rail">
+      <Link to="/" aria-label="خبصة KHABSA" className="mb-2">
+        <AppMark className="size-12 text-xl" />
+      </Link>
+      <Link to={PLAY_TO} className="k-btn mb-3 size-14 flex-col gap-0 rounded-2xl text-[10px]" data-testid="rail-play" aria-label="العب">
+        <Zap className="size-6" aria-hidden />
+        العب
+      </Link>
+      {DESTS.map((d) => {
+        const on = isOn(d, path);
+        return (
+          <Link key={d.to} to={d.to} aria-current={on ? 'page' : undefined} className={cx('group flex w-16 flex-col items-center gap-1 rounded-2xl py-2 text-[11px] font-bold transition', on ? 'text-ink-100' : 'text-ink-400 hover:text-ink-100')}>
+            <span className={cx('grid h-10 w-12 place-items-center rounded-xl transition', on ? 'bg-white/10 text-volt-300 shadow-[inset_0_1px_0_rgb(255_255_255/0.1)]' : 'group-hover:bg-white/[0.06]')}>
+              <d.icon className="size-5" aria-hidden />
+            </span>
+            {d.label}
+          </Link>
+        );
+      })}
+      <div className="mt-auto flex flex-col items-center gap-1.5">
+        {!PAGES && (
+          <Link to="/plus" className="grid size-11 place-items-center rounded-xl bg-grad-gold text-onaccent shadow-[inset_0_1px_0_rgb(255_255_255/0.5),0_3px_0_#a36d00]" aria-label="خبصة PLUS" title="خبصة PLUS" data-testid="nav-plus">
+            <Crown className="size-5" aria-hidden />
+          </Link>
+        )}
+        {user?.role === 'admin' && (
+          <Link to="/admin" className="grid size-10 place-items-center rounded-xl text-ink-300 hover:bg-white/10" aria-label="لوحة الإدارة" title="لوحة الإدارة">
+            <Shield className="size-5" />
+          </Link>
+        )}
+        <AudioToggles className="flex-col" />
+        <ThemeToggle />
+        {user ? (
+          <Link to={PAGES ? '/me/settings' : '/me'} className="mt-1 rounded-full ring-2 ring-white/10 transition hover:ring-volt-400" aria-label={user.displayName} title={user.displayName}>
+            <Avatar avatar={user.avatar} url={user.avatarUrl} size={40} />
+          </Link>
+        ) : PAGES ? null : (
+          <Link to="/login" className="grid size-11 place-items-center rounded-xl bg-white/[0.07] text-ink-100 hover:bg-white/[0.12]" aria-label="دخول" title="دخول">
+            <LogIn className="size-5" />
+          </Link>
+        )}
+      </div>
+    </nav>
+  );
+}
+
+/** phones: the dock with the raised play key in the middle */
+function Dock({ path }: { path: string }) {
+  const items: (Dest | 'play')[] = PAGES ? [DESTS[0], DESTS[1], 'play', DESTS[2]] : [DESTS[0], DESTS[1], 'play', DESTS[2], DESTS[3]];
+  return (
+    <nav className={cx('k-dock fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid items-end rounded-[1.75rem] border border-white/10 px-1 pb-1.5 md:hidden', PAGES ? 'grid-cols-4' : 'grid-cols-5')} aria-label="التنقل السفلي">
+      {items.map((d) =>
+        d === 'play' ? (
+          <Link key="play" to={PLAY_TO} className="flex flex-col items-center gap-1 pb-0.5 text-[11px] font-bold text-ink-100" aria-label="العب">
+            <span className="k-btn -mt-7 size-16 rounded-[1.4rem]">
+              <Zap className="size-7" aria-hidden />
+            </span>
+            العب
+          </Link>
+        ) : (
+          <Link key={d.to} to={d.to} aria-current={isOn(d, path) ? 'page' : undefined} className={cx('group flex min-h-14 flex-col items-center justify-center gap-0.5 pt-2 text-[11px] font-bold transition-colors', isOn(d, path) ? 'text-ink-100' : 'text-ink-400')}>
+            <span className={cx('grid h-8 w-11 place-items-center rounded-xl transition duration-200', isOn(d, path) && 'bg-white/10 text-volt-300')}>
+              <d.icon className="size-5" aria-hidden />
+            </span>
+            {d.label}
+          </Link>
+        ),
+      )}
+    </nav>
   );
 }
 

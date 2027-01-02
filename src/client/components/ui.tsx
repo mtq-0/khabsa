@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { Loader2, X } from 'lucide-react';
 import { parseAvatar } from '../../shared/avatars.ts';
@@ -24,23 +24,24 @@ export function Button({
   children,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg'; loading?: boolean; icon?: ReactNode }) {
-  // primary: the brand gradient · volt: cyan for the decisive in-game action · secondary: glass · danger: pink-coral
+  // KHABSA 2.0 keys (styles.css .k-btn): primary = ember, volt = signal lime (the decisive in-game action),
+  // secondary = glass, danger = magenta; ghost stays flat
   const styles: Record<Variant, string> = {
-    primary: 'bg-grad-brand text-[#fff] shadow-[0_10px_26px_-12px_rgb(124_58_237/0.85)] hover:brightness-110 hover:shadow-[0_14px_30px_-12px_rgb(124_58_237/0.95)]',
-    volt: 'theme-dark bg-grad-cyan text-onaccent! shadow-[0_10px_26px_-12px_rgb(34_211_238/0.75)] hover:brightness-105',
-    secondary: 'border border-white/10 bg-white/[0.07] text-ink-100 hover:border-white/20 hover:bg-white/[0.12]',
-    ghost: 'text-ink-200 hover:bg-white/[0.07]',
-    danger: 'bg-grad-danger text-[#fff] shadow-[0_10px_26px_-12px_rgb(224_36_94/0.8)] hover:brightness-110',
+    primary: 'k-btn',
+    volt: 'k-btn k-btn-signal theme-dark',
+    secondary: 'k-btn k-btn-glass',
+    ghost: 'press rounded-xl font-semibold text-ink-200 hover:bg-white/[0.07]',
+    danger: 'k-btn k-btn-danger',
   };
-  const sizes = { sm: 'h-9 px-3 text-sm rounded-xl gap-1.5', md: 'h-11 px-5 rounded-xl gap-2', lg: 'h-15 px-7 font-display text-2xl font-normal rounded-2xl gap-2.5' };
+  const sizes = { sm: 'h-9 px-3.5 text-sm gap-1.5', md: 'h-11 px-5 gap-2', lg: 'h-14 px-7 text-xl gap-2.5' };
   return (
     <button
       {...rest}
       disabled={rest.disabled || loading}
       aria-busy={loading || undefined}
       className={cx(
-        'press inline-flex select-none items-center justify-center font-semibold transition-[filter,background-color,transform,box-shadow] disabled:cursor-not-allowed disabled:opacity-50 disabled:saturate-50',
-        variant !== 'ghost' && variant !== 'secondary' && 'btn-sheen',
+        'inline-flex select-none items-center justify-center disabled:cursor-not-allowed',
+        variant === 'ghost' ? 'disabled:opacity-50' : '',
         styles[variant],
         sizes[size],
         className,
@@ -297,7 +298,12 @@ export function Tabs<T extends string>({ tabs, value, onChange, fill }: { tabs: 
   );
 }
 
+/** Inside a hub (tabs) or a sheet the container already shows the title: embedded screens hide their own. */
+export const EmbeddedTitle = createContext(false);
+
 export function PageTitle({ title, subtitle, emoji, action }: { title: string; subtitle?: string; emoji?: string; action?: ReactNode }) {
+  const embedded = useContext(EmbeddedTitle);
+  if (embedded) return action ? <div className="mb-4 flex justify-end">{action}</div> : null;
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>

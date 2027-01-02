@@ -383,7 +383,7 @@ function InviteModal({ open, onClose, view, link }: { open: boolean; onClose: ()
           <Spinner />
         ) : list.length === 0 ? (
           <p className="text-center text-sm text-ink-400" data-testid="no-friends-to-invite">
-            {friends.length ? 'كل أصحابك بالغرفة.' : 'ما عندك أصحاب تعزمهم.'} ضيف أصحاب بالـID تبعهم من <Link to="/friends" className="text-volt-300 underline">صفحة الأصحاب</Link>.
+            {friends.length ? 'كل أصحابك بالغرفة.' : 'ما عندك أصحاب تعزمهم.'} ضيف أصحاب بالـID تبعهم من <Link to="/crew" className="text-volt-300 underline">صفحة الأصحاب</Link>.
           </p>
         ) : (
           <div className="space-y-2" data-testid="invite-list">

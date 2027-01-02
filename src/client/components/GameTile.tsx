@@ -11,7 +11,7 @@ export function GameTile({ id, className, off, tags, badge }: { id: GameId; clas
   const w = WORLD[id];
   return (
     <Link
-      to={`/games/${id}`}
+      to={`/discover/${id}`}
       data-testid={`game-card-${id}`}
       className={cx('still game-card group relative flex min-h-72 flex-col overflow-hidden rounded-[var(--radius-tile)] focus-visible:outline-2 focus-visible:outline-offset-3', off && 'opacity-50 saturate-50', className)}
       style={gameVars(id)}
