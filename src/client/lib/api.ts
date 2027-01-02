@@ -12,14 +12,20 @@ export class ApiError extends Error {
   }
 }
 
+/** requests still running when the page is left (reload, logout, closing the tab): cancelled, not left to fail */
+const inflight = new Set<AbortController>();
+if (typeof window !== 'undefined') window.addEventListener('pagehide', () => inflight.forEach((c) => c.abort('unload')));
+
 export async function api<T = unknown>(path: string, opts: { method?: string; body?: unknown; form?: FormData; timeoutMs?: number; signal?: AbortSignal } = {}): Promise<T> {
   const method = opts.method ?? (opts.body !== undefined || opts.form ? 'POST' : 'GET');
   const local = localApi(path, { method, body: opts.body });
   if (local) return local as Promise<T>;
   const ctrl = new AbortController();
+  inflight.add(ctrl);
   const timer = setTimeout(() => ctrl.abort('timeout'), opts.timeoutMs ?? 15_000);
   opts.signal?.addEventListener('abort', () => ctrl.abort('cancelled'), { once: true });
   let res: Response;
+  let text: string;
   try {
     res = await fetch(path, {
       method,
@@ -28,14 +34,16 @@ export async function api<T = unknown>(path: string, opts: { method?: string; bo
       headers: { 'x-khabsa': '1', ...(opts.body !== undefined ? { 'content-type': 'application/json' } : {}) },
       body: opts.form ?? (opts.body !== undefined ? JSON.stringify(opts.body) : undefined),
     });
+    // the body can fail too (the connection drops half way): the same network error, not a raw TypeError
+    text = await res.text();
   } catch {
     if (ctrl.signal.reason === 'timeout') throw new ApiError('TIMEOUT');
-    if (ctrl.signal.reason === 'cancelled') throw new ApiError('NETWORK', 'انلغى الطلب');
+    if (ctrl.signal.reason === 'cancelled' || ctrl.signal.reason === 'unload') throw new ApiError('NETWORK', 'انلغى الطلب');
     throw new ApiError('NETWORK');
   } finally {
     clearTimeout(timer);
+    inflight.delete(ctrl);
   }
-  const text = await res.text();
   let data: unknown = null;
   try {
     data = text ? JSON.parse(text) : null;

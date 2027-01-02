@@ -1,3 +1,4 @@
+import { enterFullscreen, exitFullscreen, fullscreenElement, FrameResizeObserver } from '../lib/compat.ts';
 /**
  * "Big board" mode for the drawing games: the canvas fills the screen (phone or laptop) and keeps
  * its 4:3 shape; the tools (or the guess box) sit next to it in landscape and under it in portrait.
@@ -32,11 +33,7 @@ export function useBigBoard(role: 'draw' | 'watch'): [boolean, (v: boolean) => v
       /* private mode */
     }
     // real full screen where the browser allows it (Android, laptops); iPhones keep the overlay only
-    try {
-      if (v && !document.fullscreenElement && document.fullscreenEnabled) void document.documentElement.requestFullscreen?.().catch(() => {});
-    } catch {
-      /* not supported */
-    }
+    if (v) enterFullscreen();
   };
   return [big, setBig];
 }
@@ -103,7 +100,7 @@ function BigLayout({ onClose, header, side, children }: { onClose: () => void; h
         land,
       });
     };
-    const ro = new ResizeObserver(measure);
+    const ro = new FrameResizeObserver(measure);
     ro.observe(el);
     window.addEventListener('resize', measure);
     measure();
@@ -117,17 +114,13 @@ function BigLayout({ onClose, header, side, children }: { onClose: () => void; h
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !document.fullscreenElement) onClose();
+      if (e.key === 'Escape' && !fullscreenElement()) onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener('keydown', onKey);
-      try {
-        if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {});
-      } catch {
-        /* not supported */
-      }
+      exitFullscreen();
     };
   }, [onClose]);
 

@@ -27,18 +27,42 @@ export function audioContext(): AudioContext | null {
       return null;
     }
   }
-  if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+  // 'suspended' before the first gesture; Safari also uses 'interrupted' (phone call, another app, the tab in the background)
+  if (ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => {});
   return ctx;
 }
+
+let unlocked = false;
 
 function audio(): AudioContext | null {
   return enabled ? audioContext() : null;
 }
 
-/** Call from a click/tap so later sounds are allowed to play. */
+/**
+ * Call from a click/tap/key so later sounds are allowed to play. iOS Safari only really unlocks Web Audio when a sound is
+ * STARTED inside the gesture, so the first call also plays one silent sample.
+ */
 export function unlockAudio() {
-  audioContext();
+  const ac = audioContext();
+  if (!ac || unlocked) return;
+  try {
+    const src = ac.createBufferSource();
+    src.buffer = ac.createBuffer(1, 1, ac.sampleRate);
+    src.connect(ac.destination);
+    src.start(0);
+    src.onended = () => src.disconnect();
+    if (ac.state === 'running') unlocked = true;
+    else void ac.resume().then(() => (unlocked = ac.state === 'running')).catch(() => {});
+  } catch {
+    /* try again at the next gesture */
+  }
 }
+
+if (typeof document !== 'undefined')
+  // back from the background (Safari leaves the context 'interrupted'): wake it up again
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && ctx && ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => {});
+  });
 
 interface Note {
   f: number; // frequency (Hz)

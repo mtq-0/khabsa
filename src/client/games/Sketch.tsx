@@ -1,3 +1,4 @@
+import { FrameResizeObserver } from '../lib/compat.ts';
 /**
  * The shared canvas of مين برا الرسمة؟: replays every player's lines (each in their own
  * colour) and, on your turn, lets you add exactly ONE line (pen down → pen up), which is
@@ -114,7 +115,7 @@ export function SharedCanvas({
       c.style.height = `${w * 0.75}px`;
       redraw();
     };
-    const ro = new ResizeObserver(fit);
+    const ro = new FrameResizeObserver(fit);
     ro.observe(wrap);
     fit();
     return () => ro.disconnect();

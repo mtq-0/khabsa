@@ -1,3 +1,4 @@
+import { FrameResizeObserver } from '../../lib/compat.ts';
 /**
  * The drawing board of خربط الرسمة. It reuses the draw & guess tools (brushes, colours, sizes, eraser, undo / redo,
  * clear, big board) but nothing is streamed while drawing: the strokes stay on the device and are sent once,
@@ -45,7 +46,7 @@ export function DrawingView({ segs, className, label }: { segs: DrawSegment[]; c
       c.style.height = `${w.clientWidth * 0.75}px`;
       painter.repaint(c.getContext('2d', { willReadFrequently: true })!, segs);
     };
-    const ro = new ResizeObserver(draw);
+    const ro = new FrameResizeObserver(draw);
     ro.observe(w);
     draw();
     return () => ro.disconnect();
@@ -153,7 +154,7 @@ function Surface({ segsRef, version, style, locked, commit, nextId, onPick }: { 
     const c = canvasRef.current!;
     const pv = previewRef.current!;
     const wrap = wrapRef.current!;
-    const ro = new ResizeObserver(() => {
+    const ro = new FrameResizeObserver(() => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       c.width = pv.width = Math.max(1, Math.round(wrap.clientWidth * dpr));
       c.height = pv.height = Math.max(1, Math.round(wrap.clientWidth * 0.75 * dpr));

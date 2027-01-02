@@ -1,3 +1,4 @@
+import { FrameResizeObserver } from '../lib/compat.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DrawEvent, DrawSegment, RoomView } from '../../shared/protocol.ts';
 import { getSocket, request } from '../lib/socket.ts';
@@ -158,7 +159,7 @@ function Canvas({ board, canDraw, style, send, onPick }: { board: Board; canDraw
     const c = canvasRef.current!;
     const pv = previewRef.current!;
     const wrap = wrapRef.current!;
-    const ro = new ResizeObserver(() => {
+    const ro = new FrameResizeObserver(() => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const w = wrap.clientWidth;
       c.width = pv.width = Math.max(1, Math.round(w * dpr));

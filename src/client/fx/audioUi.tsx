@@ -114,11 +114,16 @@ export function useAudioRuntime() {
       if (!el || el.matches(':disabled, [aria-disabled="true"]')) return;
       clickSound(el);
     };
+    // older iOS Safari only counts touchend / click as a gesture that may start audio, newer browsers also pointerdown
     window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('touchend', unlock, { passive: true });
+    window.addEventListener('click', unlock, { passive: true });
     window.addEventListener('keydown', unlock);
     window.addEventListener('click', onClick, { capture: true, passive: true });
     return () => {
       window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('touchend', unlock);
+      window.removeEventListener('click', unlock);
       window.removeEventListener('keydown', unlock);
       window.removeEventListener('click', onClick, { capture: true });
     };
