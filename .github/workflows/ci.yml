@@ -25,6 +25,8 @@ jobs:
       - run: npm ci
       - name: Typecheck
         run: npm run typecheck
+      - name: Lint (oxlint: correctness, rules of hooks)
+        run: npm run lint
       - name: Unit, integration, database and security tests
         run: npm test
       - name: Production build

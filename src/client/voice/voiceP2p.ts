@@ -182,7 +182,7 @@ async function openMic(deviceId?: string): Promise<MediaStream | null> {
 }
 
 /** puts a (new) microphone on every live connection and on the relay */
-async function useMic(stream: MediaStream | null) {
+async function applyMic(stream: MediaStream | null) {
   const old = local;
   local = stream;
   const track = outTrack();
@@ -207,7 +207,7 @@ async function recoverMic() {
   recovering = true;
   try {
     const s = await openMic();
-    if (code) await useMic(s);
+    if (code) await applyMic(s);
   } finally {
     recovering = false;
   }
@@ -660,7 +660,7 @@ export async function joinVoice(roomCode: string, memberIds: string[] = [], meId
       useVoice.setState({ muted: true });
       return;
     }
-    await useMic(stream);
+    await applyMic(stream);
     if (sender) sender.enabled = !useVoice.getState().muted;
   });
   const sock = roomSock();
@@ -728,7 +728,7 @@ export async function setMuted(muted: boolean) {
       useVoice.setState({ muted: true });
       return;
     }
-    await useMic(s);
+    await applyMic(s);
   }
   local?.getAudioTracks().forEach((t) => (t.enabled = !muted));
   if (sender) sender.enabled = !!local && !muted;
@@ -764,7 +764,7 @@ export async function listMics(): Promise<MediaDeviceInfo[]> {
 
 export async function switchMic(deviceId: string) {
   const s = await openMic(deviceId);
-  if (s) await useMic(s);
+  if (s) await applyMic(s);
 }
 
 export function activeMic() {
