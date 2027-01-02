@@ -53,7 +53,8 @@ export function createSpeedQuizEngine(): GameEngine<SpeedQuizState> {
     const q = s.questions[s.round - 1];
     const totalMs = s.settings.questionSeconds * 1000;
     // order by answer time so "first correct" is deterministic
-    const ordered = Object.entries(s.answers).sort((a, b) => a[1].ms - b[1].ms);
+    // players who left are not scored (and cannot take the first-correct bonus from someone still playing)
+    const ordered = Object.entries(s.answers).filter(([pid]) => s.players.includes(pid)).sort((a, b) => a[1].ms - b[1].ms);
     for (const p of s.players) if (!s.answers[p]) s.streaks[p] = 0;
     for (const [pid, a] of ordered) {
       if (a.choice === q.correct) {
@@ -116,6 +117,8 @@ export function createSpeedQuizEngine(): GameEngine<SpeedQuizState> {
       if (type !== 'answer') throw new AppError('INVALID_ACTION');
       requirePhase(s, 'question');
       if (s.answers[pid]) throw new AppError('INVALID_ACTION', 'جاوبت قبل.');
+      // the time is up even if the timer has not fired yet
+      if (s.deadline != null && ctx.now > s.deadline) throw new AppError('INVALID_ACTION', 'خلص الوقت.');
       const choice = asObject(payload).choice;
       const q = s.questions[s.round - 1];
       if (typeof choice !== 'number' || !Number.isInteger(choice) || choice < 0 || choice >= q.options.length) throw new AppError('VALIDATION');

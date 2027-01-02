@@ -320,6 +320,9 @@ export function createKhabsaCourtEngine(): GameEngine<CourtState> {
       }
       // a main role left: this case is void and a new one starts with new roles
       if (['charge', 'prosecution', 'defense', 'questions', 'vote'].includes(s.phase)) {
+        // points won in the void case (sustained objections) do not count
+        for (const [p, v] of Object.entries(s.roundPoints)) s.scores[p] = (s.scores[p] ?? 0) - v;
+        s.roundPoints = {};
         s.round -= 1;
         advance(s, ctx);
       } else delete s.roles[pid];

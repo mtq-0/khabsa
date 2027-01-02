@@ -342,7 +342,9 @@ export function createOutsiderDrawEngine(): GameEngine<OutsiderDrawState> {
       if (s.phase === 'turn') {
         if (wasDrawer) {
           s.drawer = null;
-          beginTurn(s, ctx);
+          // everybody else may already be ready to vote: vote instead of handing the pen on
+          if (canVote(s) && s.players.every((p) => s.readyToVote.includes(p))) startVote(s, ctx);
+          else beginTurn(s, ctx);
         } else if (canVote(s) && s.players.every((p) => s.readyToVote.includes(p))) startVote(s, ctx);
       } else if (s.phase === 'reveal' && s.players.every((p) => s.seen.includes(p))) startTurns(s, ctx);
       else if (s.phase === 'discuss' && s.players.every((p) => s.readyToVote.includes(p))) startVote(s, ctx);

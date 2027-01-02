@@ -229,8 +229,9 @@ export function createCursedWordEngine(): GameEngine<CursedState> {
               needed: voters(s, r).length,
             }
           : null,
-        // log entries are shown without the word to its owner
-        log: s.log,
+        // a rejected report leaves the word in play: its owner must not learn it from the log
+        // (a burned word was already replaced, so showing it is harmless)
+        log: s.log.map((e) => (e.kind === 'reject' && e.target === viewer ? { ...e, word: null } : e)),
         burns: s.burns,
         cooldownUntil: (s.lastReportAt[viewer] ?? 0) + REPORT_COOLDOWN_MS,
         roundPoints: s.roundPoints,

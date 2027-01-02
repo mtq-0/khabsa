@@ -210,6 +210,38 @@ describe('social', () => {
   });
 });
 
+describe('audit regressions', () => {
+  it('admin endpoints cannot be reached through an encoded path (/api/%61dmin/...)', async () => {
+    const anon = new Player(srv.url);
+    for (const path of ['/api/%61dmin/users', '/api/%61dmin/settings', '/api/%61dmin/audit', '/api/ADMIN/users', '/api/admin%2Fusers', '/api/adm%69n/overview']) {
+      const r = await anon.http('GET', path);
+      expect([401, 403, 404], path).toContain(r.status);
+    }
+    const u = await registered('plain@example.com', 'plain_user');
+    expect((await u.http('GET', '/api/%61dmin/users')).status).toBe(403);
+  });
+
+  it('logout and a ban end the live connection too (no more room state for a revoked session)', async () => {
+    const host = await registered('livehost@example.com', 'live_host');
+    const p = await registered('livep@example.com', 'live_p');
+    const { code } = (await host.http('POST', '/api/rooms', {})).data as { code: string };
+    await host.connect();
+    await host.join(code);
+    const sock = await p.connect();
+    await p.join(code);
+    const gone = new Promise<void>((resolve) => sock.on('disconnect', () => resolve()));
+    expect((await p.http('POST', '/api/auth/logout')).status).toBe(200);
+    await gone;
+    // ban: the admin bans the host; the host's socket is closed
+    const admin = new Player(srv.url);
+    expect((await admin.http('POST', '/api/auth/login', { email: 'admin@khabsa.test', password: 'secret-pass-1' })).status).toBe(200);
+    const hs = host.socket!;
+    const banned = new Promise<void>((resolve) => hs.on('disconnect', () => resolve()));
+    expect((await admin.http('PATCH', '/api/admin/users/' + host.user!.id, { banned: true })).status).toBe(200);
+    await banned;
+  });
+});
+
 describe('uploads', () => {
   it('rejects non-image avatar uploads and accepts real images (re-encoded)', async () => {
     const p = await registered('img@example.com', 'img_user');

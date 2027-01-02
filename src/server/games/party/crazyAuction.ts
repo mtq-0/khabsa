@@ -204,7 +204,8 @@ export function createCrazyAuctionEngine(): GameEngine<AuctionState> {
       const amount = (payload as { amount?: unknown })?.amount;
       if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount <= 0 || amount > MAX_BID) throw new AppError('VALIDATION', 'مبلغ غير صالح.');
       const min = s.bid ? s.bid.amount + MIN_STEP : MIN_STEP;
-      if (amount < min) throw new AppError('INVALID_ACTION', `أقل عرض مسموح ${min}.`);
+      // blind auction: saying the minimum would reveal the hidden top bid
+      if (amount < min) throw new AppError('INVALID_ACTION', s.blind && s.bid ? 'في عرض أعلى من هيك. زيد!' : `أقل عرض مسموح ${min}.`);
       if (amount > (s.coins[pid] ?? 0)) throw new AppError('INVALID_ACTION', 'رصيدك ما بيكفي.');
       if (s.bid?.by === pid) throw new AppError('INVALID_ACTION', 'إنت صاحب أعلى عرض أصلاً.');
       s.bid = { by: pid, amount };
@@ -244,7 +245,9 @@ export function createCrazyAuctionEngine(): GameEngine<AuctionState> {
       const idx = s.itemIdx[Math.max(0, s.round - 1)];
       const item = AUCTION_ITEMS[idx];
       const selling = s.phase === 'bid';
-      const min = s.bid ? s.bid.amount + MIN_STEP : MIN_STEP;
+      const hidden = !!(s.blind && selling && s.bid && s.bid.by !== viewer);
+      // blind auction: the real minimum would reveal the hidden top bid, so others only see the base step
+      const min = s.bid && !hidden ? s.bid.amount + MIN_STEP : MIN_STEP;
       return {
         ...baseView(s, now),
         item: item ? { idx, name: item[0], blurb: item[1], group: item[2], groupName: AUCTION_GROUPS[item[2]].name, groupEmoji: AUCTION_GROUPS[item[2]].emoji, rarity: item[3] } : null,

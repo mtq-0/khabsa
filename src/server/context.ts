@@ -88,3 +88,17 @@ export function rateLimit(ctx: AppContext, bucket: keyof Limits, key: string, co
 export async function audit(ctx: AppContext, actorId: string, action: string, target: string | null, details: unknown = {}) {
   await ctx.db.query('insert into audit_log (actor_id, action, target, details) values ($1, $2, $3, $4::jsonb)', [actorId, action, target, JSON.stringify(details)]);
 }
+
+/**
+ * End the live connections of a player whose session ended (logout, ban, password change), so they stop receiving
+ * room state and chat. `keepToken`: the session that stays (the one that changed the password).
+ */
+export async function disconnectSessions(ctx: AppContext, userId: string, opts: { onlyToken?: string | null; keepToken?: string | null } = {}) {
+  const sockets = await ctx.io.in(`user:${userId}`).fetchSockets();
+  for (const s of sockets) {
+    const t = s.data?.token as string | undefined;
+    if (opts.onlyToken !== undefined && t !== opts.onlyToken) continue;
+    if (opts.keepToken && t === opts.keepToken) continue;
+    s.disconnect(true);
+  }
+}

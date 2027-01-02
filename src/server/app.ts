@@ -62,7 +62,8 @@ export async function buildApp(config: Config, opts: { db?: Db; log?: boolean } 
     maxHttpBufferSize: 64 * 1024,
     pingInterval: 20_000,
     pingTimeout: 25_000,
-    connectionStateRecovery: { maxDisconnectionDuration: 60_000, skipMiddlewares: false },
+    // no connection-state recovery: a restored socket would get back the room channels it had, even after a kick;
+    // the room page re-joins on every reconnect and receives the full, current state instead
   });
 
   const signer = new ImageSigner(config.sessionSecret);

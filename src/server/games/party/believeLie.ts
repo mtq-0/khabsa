@@ -31,6 +31,8 @@ export interface BelieveLieState extends BaseState {
   real: string;
   house: string;
   fakes: Record<string, string>;
+  /** per player this round: how often their lie was "too close to the real answer" (capped, so it cannot be used to probe) */
+  closeTries?: Record<string, number>;
   options: Option[];
   votes: Record<string, string>;
   roundPoints: Record<string, number>;
@@ -39,6 +41,8 @@ export interface BelieveLieState extends BaseState {
 }
 
 /** a made-up answer too close to the real one would make the real answer impossible to tell apart */
+export const MAX_CLOSE_WARNINGS = 2;
+
 export function tooCloseToReal(fake: string, real: string): boolean {
   // the real answers often start with the answer and continue with an explanation in brackets: compare the first part too
   const head = real.split(/[(/،]/)[0];
@@ -53,6 +57,7 @@ export function createBelieveLieEngine(): GameEngine<BelieveLieState> {
     s.real = q[1];
     s.house = q[2];
     s.fakes = {};
+    s.closeTries = {};
     s.options = [];
     s.votes = {};
     s.roundPoints = {};
@@ -63,6 +68,7 @@ export function createBelieveLieEngine(): GameEngine<BelieveLieState> {
     // identical lies are merged: the authors share the option (and the points)
     const byKey = new Map<string, Option>();
     for (const [pid, text] of Object.entries(s.fakes)) {
+      if (tooCloseToReal(text, s.real)) continue;
       const k = normalizeArabic(text).replace(/\s/g, '');
       const o = byKey.get(k);
       if (o) o.authors.push(pid);
@@ -139,7 +145,13 @@ export function createBelieveLieEngine(): GameEngine<BelieveLieState> {
           requirePhase(s, 'write');
           const text = userText(payload, 'text', 60);
           if (text.length < 2) throw new AppError('VALIDATION', 'اكتب جواب أطول شوي.');
-          if (tooCloseToReal(text, s.real)) throw new AppError('INVALID_ACTION', 'هاد قريب كثير من الجواب الحقيقي! اكتب كذبة غيرها.');
+          if (tooCloseToReal(text, s.real)) {
+            // warn twice; after that the text is taken without a word and left out of the vote, so the warning
+            // cannot be used again and again to find the real answer
+            const tries = (s.closeTries ??= {});
+            tries[pid] = (tries[pid] ?? 0) + 1;
+            if (tries[pid] <= MAX_CLOSE_WARNINGS) throw new AppError('INVALID_ACTION', 'هاد قريب كثير من الجواب الحقيقي! اكتب كذبة غيرها.');
+          }
           s.fakes[pid] = text;
           if (writers(s).every((p) => s.fakes[p])) toVote(s, ctx);
           return;
