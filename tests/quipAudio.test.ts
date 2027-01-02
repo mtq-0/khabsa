@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_USER_SETTINGS } from '../src/shared/protocol.ts';
 import { QUICK_CHAT, QUIP_IDS, REACTIONS } from '../src/shared/quips.ts';
-import { QUIP_SOUND_NAMES, isDuplicateQuip, quipSoundName } from '../src/client/fx/quickChatAudio.ts';
+import { isDuplicateQuip, quipSoundName } from '../src/client/fx/quickChatAudio.ts';
 import { GESTURES } from '../src/client/characters/gestures.ts';
 
 describe('quick-chat emotes: reactions and non-verbal sounds', () => {
@@ -10,7 +10,7 @@ describe('quick-chat emotes: reactions and non-verbal sounds', () => {
     expect(QUICK_CHAT.map((q) => q.reaction).every((r) => (REACTIONS as readonly string[]).includes(r))).toBe(true);
     expect(new Set(QUICK_CHAT.map((q) => q.reaction)).size).toBe(QUICK_CHAT.length);
     for (const q of QUICK_CHAT) expect(quipSoundName(q.id), q.id).toBe(q.reaction);
-    expect(new Set(QUIP_SOUND_NAMES).size).toBe(QUIP_IDS.length);
+    expect(new Set(QUIP_IDS.map(quipSoundName)).size).toBe(QUIP_IDS.length);
   });
 
   it('every reaction the set offers has a drawing with the hands in the character\'s own skin colour', () => {

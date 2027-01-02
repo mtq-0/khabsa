@@ -1,3 +1,4 @@
+import { parseAvatar } from '../../shared/avatars.ts';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { ErrorCode } from '../../shared/errors.ts';
 import type { ChatMessage, RoomView } from '../../shared/protocol.ts';
@@ -89,10 +90,10 @@ export function useRoom(code: string): RoomApi {
     const onChat = (m: ChatMessage) => {
       // a quick-chat quip makes the sender's character show its expression for everybody (history replays only get what is left of the 3.5 s)
       if (m.kind === 'character_quip' && m.expression && m.userId) setExpression(m.userId, m.expression, m.at + EXPRESSION_MS - (Date.now() + clockOffsetRef.current));
-      // and says it: only new messages from other players (our own tap already played locally), once per message
+      // and voices it in the SENDER's character's own voice (the server stamped their character on the message): only new messages from other players (our own tap already played locally), once per message
       if (m.kind === 'character_quip' && isQuipId(m.expression) && m.userId && m.userId !== useSession.getState().user?.id) {
         const fresh = Date.now() + clockOffsetRef.current - m.at <= FRESH_MS;
-        if (fresh && !isDuplicateQuip(m.id, `${m.userId}:${m.expression}`)) void playQuickChatAudio(m.expression, 'remote');
+        if (fresh && !isDuplicateQuip(m.id, `${m.userId}:${m.expression}`)) void playQuickChatAudio(m.expression, 'remote', typeof m.characterId === 'number' ? m.characterId : parseAvatar(m.avatar).index);
       }
       setChat((c) => {
         if (c.some((x) => x.id === m.id)) return c;

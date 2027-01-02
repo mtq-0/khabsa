@@ -1,3 +1,4 @@
+import { parseAvatar } from '../../shared/avatars.ts';
 import { useEffect, useState } from 'react';
 import { ReactiveAvatar } from '../components/ReactiveAvatar.tsx';
 import { Avatar, cx, toast } from '../components/ui.tsx';
@@ -34,7 +35,7 @@ export function QuipBar({ playerId, avatar, avatarUrl }: { playerId: string; ava
     setNow(Date.now());
     setUntil(Date.now() + QUIP_COOLDOWN_MS);
     // the emote's sound at once (no wait for the server; never speech); when it is off or blocked, the small tap blip keeps the tap audible
-    void playQuickChatAudio(quip.id, 'local').then((ok) => ok || sfx.quip(index));
+    void playQuickChatAudio(quip.id, 'local', parseAvatar(avatar).index).then((ok) => ok || sfx.quip(index));
     setExpression(playerId, quip.expression); // at once, before the server's answer comes back
     const r = await room.sendQuip(quip.id);
     if (!r.ok) {
