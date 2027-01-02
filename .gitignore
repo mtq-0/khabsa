@@ -13,3 +13,7 @@ coverage/
 
 # local Cloudflare simulator state (never committed)
 .wrangler/
+
+# local secrets and scratch files
+.dev.vars
+.tmp/

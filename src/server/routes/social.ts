@@ -119,6 +119,7 @@ export function socialRoutes(app: FastifyInstance, ctx: AppContext, presence: Pr
     const me = requireUser(req);
     const body = parse(z.object({ userId: uuid }), req.body);
     if (body.userId === me.id) throw new AppError('VALIDATION');
+    if (!(await ctx.db.query('select 1 from users where id = $1', [body.userId])).rowCount) throw new AppError('NOT_FOUND');
     await ctx.db.transaction(async (tx) => {
       await tx.query('insert into blocks (blocker_id, blocked_id) values ($1, $2) on conflict do nothing', [me.id, body.userId]);
       await tx.query('delete from friendships where (requester_id = $1 and addressee_id = $2) or (requester_id = $2 and addressee_id = $1)', [me.id, body.userId]);
@@ -211,6 +212,8 @@ export function socialRoutes(app: FastifyInstance, ctx: AppContext, presence: Pr
     );
     if (!body.targetUserId && !body.contentItemId) throw new AppError('VALIDATION');
     if (body.targetUserId === me.id) throw new AppError('VALIDATION');
+    if (body.targetUserId && !(await ctx.db.query('select 1 from users where id = $1', [body.targetUserId])).rowCount) throw new AppError('NOT_FOUND');
+    if (body.contentItemId && !(await ctx.db.query('select 1 from content_items where id = $1', [body.contentItemId])).rowCount) throw new AppError('NOT_FOUND');
     await ctx.db.query('insert into reports (reporter_id, target_user_id, content_item_id, room_code, reason, details) values ($1, $2, $3, $4, $5, $6)', [
       me.id,
       body.targetUserId ?? null,

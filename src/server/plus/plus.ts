@@ -267,7 +267,14 @@ export class PlusService {
         if (!moved.rowCount && attempt < 5) continue;
         if (pay.kind === 'initial') {
           // a new subscription replaces an older one that is still running (e.g. bought again after canceling)
-          await tx.query(`update plus_subscriptions set status = 'canceled', auto_renew = false, updated_at = now() where user_id = $1 and id <> $2 and status = 'active'`, [sub.user_id, sub.id]);
+          const replaced = await tx.query<{ recurring_id: string | null; auto_renew: boolean }>(
+            `update plus_subscriptions set status = 'canceled', auto_renew = false, updated_at = now() where user_id = $1 and id <> $2 and status = 'active' returning recurring_id, auto_renew`,
+            [sub.user_id, sub.id],
+          );
+          // and MyFatoorah stops charging for the old one (best effort: the new one is already paid)
+          for (const old of replaced.rows)
+            if (old.recurring_id && old.auto_renew && this.cfg.client)
+              void this.cfg.client.cancelRecurringPayment(old.recurring_id).catch((e: unknown) => console.error('[plus] cancel of a replaced subscription failed', e instanceof Error ? e.message : e));
         }
         await this.refreshAccess(sub.user_id, tx);
         return 'paid';

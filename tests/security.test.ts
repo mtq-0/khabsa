@@ -242,6 +242,16 @@ describe('audit regressions', () => {
   });
 });
 
+describe('audit regressions: unknown targets', () => {
+  it('blocking or reporting somebody who does not exist is a 404, not a server error', async () => {
+    const u = await registered('ghost@example.com', 'ghost_hunter');
+    const nobody = '00000000-0000-4000-8000-000000000000';
+    expect((await u.http('POST', '/api/blocks', { userId: nobody })).status).toBe(404);
+    expect((await u.http('POST', '/api/reports', { targetUserId: nobody, reason: 'spam' })).status).toBe(404);
+    expect((await u.http('POST', '/api/reports', { contentItemId: nobody, reason: 'content' })).status).toBe(404);
+  });
+});
+
 describe('uploads', () => {
   it('rejects non-image avatar uploads and accepts real images (re-encoded)', async () => {
     const p = await registered('img@example.com', 'img_user');
