@@ -10,6 +10,8 @@ export interface Player {
   name: string;
   /** page errors and console errors seen during the test (checked at the end, attached to the report) */
   errors: string[];
+  /** unhandled promise rejections in the app */
+  unhandled?: string[];
 }
 
 /** a new, separate browser session with the project's device settings (viewport, touch, mobile user agent...) */
@@ -25,15 +27,24 @@ export async function newPlayer(browser: Browser, info: TestInfo, name: string, 
     baseURL: u.baseURL,
     ...extra,
   });
-  const page = await ctx.newPage();
   const errors: string[] = [];
+  // promises the app leaves rejected without a handler, reported even across reloads (see noErrors)
+  const unhandled: string[] = [];
+  await ctx.exposeBinding('__khabsaUnhandled', (_src, msg: string) => void unhandled.push(msg));
+  await ctx.addInitScript(() =>
+    window.addEventListener('unhandledrejection', (e) => {
+      const r = e.reason as { message?: string } | undefined;
+      void (window as unknown as { __khabsaUnhandled: (m: string) => Promise<void> }).__khabsaUnhandled(String(r?.message ?? r));
+    }),
+  );
+  const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
     // resources the test blocks on purpose (offline) and the browser's own noise are not app errors
     // (Firefox logs a font download cut short by a page reload as "download failed ... status=2152398850", NS_BINDING_ABORTED)
     if (m.type() === 'error' && !/Failed to load resource|net::ERR_INTERNET_DISCONNECTED|WebSocket connection to .* failed|NS_ERROR_NET|NS_BINDING_ABORTED|status=2152398850|favicon/i.test(m.text())) errors.push(`console: ${m.text()}`);
   });
-  return { ctx, page, name, errors };
+  return { ctx, page, name, errors, unhandled };
 }
 
 export async function guest(p: Player) {
@@ -48,8 +59,19 @@ export async function showTab(page: Page, name: RegExp) {
   if (await tab.isVisible().catch(() => false)) await tab.click();
 }
 
+/**
+ * WebKit reports every same-origin request that a page navigation cancels as a page error "Fetch API cannot load <url>
+ * due to access control checks", even when the app handles the rejection (it is not a CORS problem: the requests are
+ * same-origin and the same flows pass in Chromium and Firefox). Those are ignored ONLY when the app left no rejection
+ * unhandled, which the page itself reports (newPlayer records `unhandledrejection`).
+ */
+const WEBKIT_CANCELLED = /^pageerror: .*\/api\/[^ ]* due to access control checks\.$/;
+
 export async function noErrors(info: TestInfo, players: Player[]) {
-  const all = players.flatMap((p) => p.errors.map((e) => `${p.name}: ${e}`));
+  const all = players.flatMap((p) => [
+    ...p.errors.filter((e) => !(WEBKIT_CANCELLED.test(e) && !(p.unhandled ?? []).length)).map((e) => `${p.name}: ${e}`),
+    ...(p.unhandled ?? []).map((e) => `${p.name}: unhandled rejection: ${e}`),
+  ]);
   if (all.length) await info.attach('console-errors', { body: all.join('\n'), contentType: 'text/plain' });
   expect(all, all.join('\n')).toEqual([]);
 }

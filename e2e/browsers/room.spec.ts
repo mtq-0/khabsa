@@ -5,7 +5,9 @@ import { emoteSounds, goOffline, goOnline, guest, newPlayer, noErrors, shot, sho
 async function room(browser: Browser, info: TestInfo) {
   const host = await newPlayer(browser, info, 'المضيف');
   const p2 = await newPlayer(browser, info, 'سلمى');
-  const p3 = await newPlayer(browser, info, 'زيد');
+  // the third player uses the address by IP: Socket.IO's client listens for the browser's "offline" event on every host
+  // except "localhost", and real players are never on localhost (see the reconnect test)
+  const p3 = await newPlayer(browser, info, 'زيد', { baseURL: (info.project.use.baseURL ?? 'http://localhost:3333').replace('localhost', '127.0.0.1') });
   const all = [host, p2, p3];
   await host.page.goto('/create');
   await guest(host);
