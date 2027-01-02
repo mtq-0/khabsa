@@ -28,14 +28,20 @@ async function measureVocal(character: number, reaction: Reaction) {
   for (let i = 0; i + w < d.length; i += w / 2) {
     let e = 0;
     for (let j = i; j < i + w; j++) e += d[j] * d[j];
-    if (e > best) (best = e), (at = i);
+    if (e > best) {
+      best = e;
+      at = i;
+    }
   }
   let lag = 0;
   let top = -Infinity;
   for (let L = Math.round(rate / 900); L < Math.round(rate / 50); L++) {
     let c = 0;
     for (let j = at; j < at + w - L; j++) c += d[j] * d[j + L];
-    if (c > top) (top = c), (lag = L);
+    if (c > top) {
+      top = c;
+      lag = L;
+    }
   }
   return { peak, rms: Math.sqrt(sum / d.length), brightness: cross / (d.length / rate), pitch: rate / lag, length: plan.length };
 }
