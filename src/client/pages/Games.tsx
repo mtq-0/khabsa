@@ -83,7 +83,7 @@ export default function GamesPage() {
   return (
     <div className="-mt-6">
       {/* header band: the worlds are the tabs */}
-      <section className="relative mx-[calc(50%-50vw)] overflow-hidden pb-6">
+      <section className="relative bleed overflow-hidden pb-6">
         <Atmosphere skyline={false} />
         <div className="relative mx-auto max-w-7xl px-4 pt-8">
           <p className="k-eyebrow">اكتشف</p>

@@ -48,7 +48,7 @@ function Me() {
   return (
     <div className="-mt-6">
       {/* the player card */}
-      <section className="relative mx-[calc(50%-50vw)] overflow-hidden pb-8" data-testid="me-card">
+      <section className="relative bleed overflow-hidden pb-8" data-testid="me-card">
         <Atmosphere skyline={false} />
         <div className="relative mx-auto flex max-w-7xl flex-wrap items-end gap-6 px-4 pt-10">
           <span className="relative">

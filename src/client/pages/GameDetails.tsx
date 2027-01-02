@@ -15,7 +15,7 @@ export default function GameDetailsPage() {
   const w = WORLD[id];
   return (
     <div className="-mt-6" key={id}>
-      <section className="stage relative mx-[calc(50%-50vw)] overflow-hidden border-x-0 border-t-0" style={gameVars(id)}>
+      <section className="stage relative bleed overflow-hidden border-x-0 border-t-0" style={gameVars(id)}>
         <div className="mx-auto max-w-7xl px-4 pt-4 lg:min-h-[30rem]">
           <div className="relative z-10 pb-8 lg:w-1/2 lg:pt-6 lg:pb-14">
             <Link to="/discover" className="inline-flex min-h-10 items-center rounded-xl px-2 font-semibold text-ink-300 transition hover:bg-white/[0.07] hover:text-ink-100">
