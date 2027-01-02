@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { create } from 'zustand';
 import { Loader2, X } from 'lucide-react';
 import { parseAvatar } from '../../shared/avatars.ts';
@@ -298,7 +298,12 @@ export function Tabs<T extends string>({ tabs, value, onChange, fill }: { tabs: 
   );
 }
 
+/** Inside a hub (tabs) or a sheet the container already shows the title: embedded screens hide their own. */
+export const EmbeddedTitle = createContext(false);
+
 export function PageTitle({ title, subtitle, emoji, action }: { title: string; subtitle?: string; emoji?: string; action?: ReactNode }) {
+  const embedded = useContext(EmbeddedTitle);
+  if (embedded) return action ? <div className="mb-4 flex justify-end">{action}</div> : null;
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>

@@ -175,7 +175,7 @@ export default function ProfilePage() {
       </div>
       <p className="text-center text-sm text-ink-400">
         {data.stats.achievements.length} إنجاز ·{' '}
-        <Link className="text-volt-300" to="/achievements">
+        <Link className="text-volt-300" to="/me?tab=achievements">
           كل الإنجازات
         </Link>
       </p>

@@ -10,3 +10,6 @@ playwright-report/
 .tools/
 coverage/
 /dist-pages/
+
+# local Cloudflare simulator state (never committed)
+.wrangler/

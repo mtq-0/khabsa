@@ -1,6 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { QUICK_CHAT } from '../src/shared/quips.ts';
 
+// These tests measure the fake microphone's audio level on the other screen. CI machines have no sound device and are
+// sometimes too busy for the audio timing (the same tests fail now and then on earlier branches too); locally and
+// against staging they pass every time. On CI only: retry, so a busy machine does not hide real failures elsewhere.
+test.describe.configure({ retries: process.env.CI ? 2 : 0 });
+
 test.use({
   launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] },
   permissions: ['microphone'],

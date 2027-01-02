@@ -10,6 +10,7 @@ import { GAME_THEME, type GameFamily } from '../design/tokens.ts';
 import { api } from '../lib/api.ts';
 import { useSession } from '../lib/session.ts';
 import { Atmosphere } from '../ui2/brand.tsx';
+import { COLLECTIONS, collectionById } from '../design/collections.ts';
 import { GameCard2 } from '../ui2/GameCard2.tsx';
 import { Rail, Scroller } from '../ui2/kit.tsx';
 
@@ -37,9 +38,29 @@ export default function GamesPage() {
     else next.delete('family');
     setParams(next, { replace: true });
   };
+  const collection = collectionById(params.get('c'));
+  const setCollection = (c: string | null) => {
+    const next = new URLSearchParams(params);
+    if (c) next.set('c', c);
+    else next.delete('c');
+    setParams(next, { replace: true });
+  };
   const [games, setGames] = useState<Record<string, PlatformGame>>({});
-  const [tag, setTag] = useState<string | null>(null);
-  const [q, setQ] = useState('');
+  const tag = params.get('t');
+  const setTag = (v: string | null) => {
+    const next = new URLSearchParams(params);
+    if (v) next.set('t', v);
+    else next.delete('t');
+    setParams(next, { replace: true });
+  };
+  // the search lives in the URL like the other filters (?q=), so a link to /discover always starts clean
+  const q = params.get('q') ?? '';
+  const setQ = (v: string) => {
+    const next = new URLSearchParams(params);
+    if (v) next.set('q', v);
+    else next.delete('q');
+    setParams(next, { replace: true });
+  };
   useEffect(() => {
     api<{ games: PlatformGame[] }>('/api/platform')
       .then((d) => setGames(Object.fromEntries(d.games.map((g) => [g.id, g]))))
@@ -56,8 +77,8 @@ export default function GamesPage() {
 
   const tags = useMemo(() => Array.from(new Set((family ? gamesOf(family) : GAME_IDS).flatMap((id) => GAMES[id].tags))), [family]);
   const needle = q.trim();
-  const list = GAME_IDS.filter((id) => (!family || GAME_THEME[id].family === family) && (!tag || GAMES[id].tags.includes(tag)) && (!needle || GAMES[id].name.includes(needle) || GAMES[id].tagline.includes(needle)));
-  const browsing = !family && !tag && !needle;
+  const list = GAME_IDS.filter((id) => (!collection || collection.ids.includes(id)) && (!family || GAME_THEME[id].family === family) && (!tag || GAMES[id].tags.includes(tag)) && (!needle || GAMES[id].name.includes(needle) || GAMES[id].tagline.includes(needle)));
+  const browsing = !family && !tag && !needle && !collection;
 
   return (
     <div className="-mt-6">
@@ -65,9 +86,9 @@ export default function GamesPage() {
       <section className="relative mx-[calc(50%-50vw)] overflow-hidden pb-6">
         <Atmosphere skyline={false} />
         <div className="relative mx-auto max-w-7xl px-4 pt-8">
-          <p className="k-eyebrow">المكتبة</p>
+          <p className="k-eyebrow">اكتشف</p>
           <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
-            <h1 className="font-display text-5xl font-black text-ink-100 sm:text-6xl">كل الألعاب</h1>
+            <h1 className="font-display text-5xl font-black text-ink-100 sm:text-6xl">المكتبة</h1>
             <label className="relative w-full max-w-xs">
               <Search className="pointer-events-none absolute start-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-400" aria-hidden />
               <input className="field ps-10 pe-10" placeholder="دوّر على لعبة" value={q} onChange={(e) => setQ(e.target.value)} aria-label="دوّر على لعبة" data-testid="library-search" />
@@ -84,6 +105,34 @@ export default function GamesPage() {
               <WorldTab key={f} active={family === f} onClick={() => setFamily(family === f ? null : f)} title={FAMILIES[f].name} blurb={FAMILIES[f].blurb} color={FAMILIES[f].color} ids={gamesOf(f).slice(0, 3)} testId={`family-${f}`} />
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* collections: pick by the night you are having */}
+      <section className="mt-6" aria-label="مجموعات">
+        <p className="k-eyebrow mb-3">شو جو الليلة؟</p>
+        <div className="scrollbar-thin -mx-4 flex gap-3 overflow-x-auto px-4 pb-2">
+          {COLLECTIONS.map((c) => {
+            const on = collection?.id === c.id;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setCollection(on ? null : c.id)}
+                data-testid={`collection-${c.id}`}
+                className={cx('press flex shrink-0 items-center gap-3 rounded-2xl border px-4 py-3 text-start transition', on ? 'border-transparent pill-on' : 'border-white/10 bg-white/[0.05] hover:border-white/20')}
+              >
+                <span className="text-2xl" aria-hidden>{c.emoji}</span>
+                <span>
+                  <span className="block font-display text-sm font-bold">{c.name}</span>
+                  <span className={cx('text-xs', on ? 'text-[#fff]/85' : 'text-ink-400')}>
+                    {c.blurb} · {gamesCount(c.ids.length)}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -113,7 +162,7 @@ export default function GamesPage() {
 
       <section className="mt-12" aria-label="الألعاب">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <h2 className="font-display text-3xl font-extrabold text-ink-100">{family ? FAMILIES[family].name : needle ? `نتائج «${needle}»` : 'كل العوالم'}</h2>
+          <h2 className="font-display text-3xl font-extrabold text-ink-100">{collection ? `${collection.emoji} ${collection.name}` : family ? FAMILIES[family].name : needle ? `نتائج «${needle}»` : 'كل العوالم'}</h2>
           <span className="text-sm text-ink-400">{gamesCount(list.length)}</span>
         </div>
         <div className="scrollbar-thin mb-6 flex gap-2 overflow-x-auto pb-1">
