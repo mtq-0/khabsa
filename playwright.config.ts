@@ -33,8 +33,6 @@ export default defineConfig({
       STORAGE_DIR: '.tools/e2e-storage',
       IP_RATE_LIMIT_SCALE: '100',
       ADMIN_EMAILS: 'admin@khabsa.test',
-      // the cross-browser suite also opens the app on 127.0.0.1 (Socket.IO's client treats "localhost" specially)
-      ALLOWED_ORIGINS: `http://127.0.0.1:${PORT}`,
       // every movie word gets the (real) Titanic poster, so a movie round always shows one
       KHABSA_POSTERS_FILE: 'e2e/fixtures/posters.json',
     },

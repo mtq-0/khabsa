@@ -1,13 +1,13 @@
 import { expect, test, type Browser, type TestInfo } from '@playwright/test';
-import { emoteSounds, goOffline, goOnline, guest, newPlayer, noErrors, shot, showTab, timerSeconds, type Player } from './kit.ts';
+import { emoteSounds, guest, withNetworkSwitch, newPlayer, noErrors, shot, showTab, timerSeconds, type Player } from './kit.ts';
 
 /** three separate sessions of this browser in one room: the host creates it, the others join with the code */
 async function room(browser: Browser, info: TestInfo) {
   const host = await newPlayer(browser, info, 'المضيف');
   const p2 = await newPlayer(browser, info, 'سلمى');
-  // the third player uses the address by IP: Socket.IO's client listens for the browser's "offline" event on every host
-  // except "localhost", and real players are never on localhost (see the reconnect test)
-  const p3 = await newPlayer(browser, info, 'زيد', { baseURL: (info.project.use.baseURL ?? 'http://localhost:3333').replace('localhost', '127.0.0.1') });
+  const p3 = await newPlayer(browser, info, 'زيد');
+  // the third player's network can be cut (the reconnect test)
+  const net = await withNetworkSwitch(p3);
   const all = [host, p2, p3];
   await host.page.goto('/create');
   await guest(host);
@@ -32,7 +32,7 @@ async function room(browser: Browser, info: TestInfo) {
   }
   await showTab(host.page, /اللاعبين/);
   await expect(host.page.getByTestId('players-list').locator('li')).toHaveCount(3);
-  return { host, p2, p3, all, code };
+  return { host, p2, p3, all, code, net };
 }
 
 const close = async (all: Player[]) => Promise.all(all.map((p) => p.ctx.close()));
@@ -89,17 +89,17 @@ test('a room: join by code, the same game for everybody with a synchronised time
 });
 
 test('refresh, a dropped network and the host leaving: players come back to the same room, a new host takes over', async ({ browser }, info) => {
-  const { host, p2, p3, all, code } = await room(browser, info);
+  const { host, p2, p3, all, code, net } = await room(browser, info);
   // a refresh keeps the session and the seat
   await p2.page.reload();
   await expect(p2.page).toHaveURL(new RegExp(`/r/${code}$`));
   await showTab(p2.page, /اللاعبين/);
   await expect(p2.page.getByTestId('players-list').locator('li')).toHaveCount(3);
   // the network drops: the others see "disconnected", then the player is back by itself
-  await goOffline(p3);
+  await net.off();
   await showTab(host.page, /اللاعبين/);
   await expect(host.page.getByTestId('players-list')).toContainText('منقطع', { timeout: 60_000 });
-  await goOnline(p3);
+  await net.on();
   await expect(host.page.getByTestId('players-list')).not.toContainText('منقطع', { timeout: 60_000 });
   // the host leaves the room: somebody else becomes the host and can start
   host.page.once('dialog', (d) => void d.accept());

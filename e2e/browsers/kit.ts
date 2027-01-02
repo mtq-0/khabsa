@@ -121,14 +121,35 @@ export async function timerSeconds(page: Page): Promise<number> {
 }
 
 /**
- * The network goes away and comes back. A real browser also fires `offline` / `online` when that happens; Playwright's
- * emulation does that in Chromium only and leaves open WebSockets alone in Firefox and WebKit, so the events are sent here.
+ * A real network cut that works the same in every engine. The player's realtime connection runs through the test
+ * (Playwright routeWebSocket), so the test can drop it and refuse new ones until the network "comes back"; HTTP goes
+ * offline too, and the browser's `offline` / `online` events fire as they do on a real phone or laptop.
+ * (Playwright's offline emulation alone leaves open WebSockets alone in Firefox and WebKit.)
+ * Call `withNetworkSwitch` before the player opens the app.
  */
-export async function goOffline(p: Player) {
-  await p.ctx.setOffline(true);
-  await p.page.evaluate(() => window.dispatchEvent(new Event('offline')));
-}
-export async function goOnline(p: Player) {
-  await p.ctx.setOffline(false);
-  await p.page.evaluate(() => window.dispatchEvent(new Event('online')));
+export async function withNetworkSwitch(p: Player) {
+  let down = false;
+  const open = new Set<{ close(o?: { code?: number; reason?: string }): Promise<void> }>();
+  await p.ctx.routeWebSocket(/\/socket\.io\//, (ws) => {
+    if (down) return void ws.close({ code: 1006, reason: 'offline' });
+    const server = ws.connectToServer();
+    open.add(ws);
+    open.add(server);
+    ws.onClose(() => void server.close().catch(() => {}));
+    server.onClose(() => void ws.close().catch(() => {}));
+  });
+  return {
+    async off() {
+      down = true;
+      await p.ctx.setOffline(true);
+      for (const c of [...open]) await c.close({ code: 1006, reason: 'offline' }).catch(() => {});
+      open.clear();
+      await p.page.evaluate(() => window.dispatchEvent(new Event('offline')));
+    },
+    async on() {
+      down = false;
+      await p.ctx.setOffline(false);
+      await p.page.evaluate(() => window.dispatchEvent(new Event('online')));
+    },
+  };
 }
