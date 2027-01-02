@@ -244,19 +244,34 @@ export class PlusService {
         if (failed && pay.kind === 'initial') await tx.query(`update plus_subscriptions set status = 'expired', updated_at = now() where id = $1 and status = 'pending'`, [pay.subscription_id]);
         return failed ? 'failed' : 'pending';
       }
-      const sub = (await tx.query<SubRow>(`select * from plus_subscriptions where id = $1 for update`, [pay.subscription_id])).rows[0];
       const now = this.now();
-      const from = sub.period_end && new Date(sub.period_end) > now ? new Date(sub.period_end) : now;
-      const end = periodEnd(sub.plan, from);
-      await tx.query(`update plus_payments set status = 'paid', paid_at = $2, payment_id = coalesce($3, payment_id) where id = $1`, [pay.id, now, paymentId ?? null]);
-      if (pay.kind === 'initial') {
-        // a new subscription replaces an older one that is still running (e.g. bought again after canceling)
-        await tx.query(`update plus_subscriptions set status = 'canceled', auto_renew = false, updated_at = now() where user_id = $1 and id <> $2 and status = 'active'`, [sub.user_id, sub.id]);
+      // claim the payment: only one caller (webhook, redirect check, reconcile) can move it to paid.
+      // Compare-and-set instead of a row lock, so it is just as safe on Cloudflare D1 (no interactive transactions).
+      const claimed = await tx.query(`update plus_payments set status = 'paid', paid_at = $2, payment_id = coalesce($3, payment_id) where id = $1 and status <> 'paid' returning id`, [
+        pay.id,
+        now,
+        paymentId ?? null,
+      ]);
+      if (!claimed.rowCount) return 'paid';
+      // extend the period; retried if another renewal of the same subscription moved period_end in between
+      for (let attempt = 0; ; attempt++) {
+        const sub = (await tx.query<SubRow>(`select * from plus_subscriptions where id = $1 for update`, [pay.subscription_id])).rows[0];
+        const from = sub.period_end && new Date(sub.period_end) > now ? new Date(sub.period_end) : now;
+        const end = periodEnd(sub.plan, from);
+        const status: PlusStatus = sub.status === 'canceled' ? 'canceled' : 'active';
+        const prev = sub.period_end ? new Date(sub.period_end) : null;
+        const moved = await tx.query(
+          `update plus_subscriptions set status = $2, period_end = $3, updated_at = now() where id = $1 and (period_end = $4::timestamptz or (period_end is null and $4::timestamptz is null))`,
+          [sub.id, status, end, prev],
+        );
+        if (!moved.rowCount && attempt < 5) continue;
+        if (pay.kind === 'initial') {
+          // a new subscription replaces an older one that is still running (e.g. bought again after canceling)
+          await tx.query(`update plus_subscriptions set status = 'canceled', auto_renew = false, updated_at = now() where user_id = $1 and id <> $2 and status = 'active'`, [sub.user_id, sub.id]);
+        }
+        await this.refreshAccess(sub.user_id, tx);
+        return 'paid';
       }
-      const status: PlusStatus = sub.status === 'canceled' ? 'canceled' : 'active';
-      await tx.query(`update plus_subscriptions set status = $2, period_end = $3, updated_at = now() where id = $1`, [sub.id, status, end]);
-      await this.refreshAccess(sub.user_id, tx);
-      return 'paid';
     });
   }
 
