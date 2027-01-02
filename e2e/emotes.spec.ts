@@ -54,9 +54,10 @@ test("the sender's own character performs the emote on the other player's screen
   await expect(a.getByTestId('emote').first()).toHaveAttribute('data-mine', '1');
   await expect(a.getByTestId('emote').first().locator('.ra-wrap')).toHaveAttribute('data-character', '3');
   // a non-verbal sound on both: no speech, no file
-  const sounds = (p: Page) => p.evaluate(() => ((window as unknown as { __khabsaQuipAudio?: { sound: string; source: string }[] }).__khabsaQuipAudio ?? []).map((e) => `${e.source}:${e.sound}`));
-  await expect.poll(() => sounds(b)).toEqual(['remote:clap']);
-  await expect.poll(() => sounds(a)).toEqual(['local:clap']);
+  // the sound is A's character's OWN voice (character 3) on both screens, never B's (17)
+  const sounds = (p: Page) => p.evaluate(() => ((window as unknown as { __khabsaQuipAudio?: { sound: string; source: string; character: number }[] }).__khabsaQuipAudio ?? []).map((e) => `${e.source}:${e.sound}:${e.character}`));
+  await expect.poll(() => sounds(b)).toEqual(['remote:clap:3']);
+  await expect.poll(() => sounds(a)).toEqual(['local:clap:3']);
   // it goes away by itself
   await expect(b.getByTestId('emote')).toHaveCount(0, { timeout: 6000 });
 
@@ -66,6 +67,8 @@ test("the sender's own character performs the emote on the other player's screen
   await expect(onA.locator('.ra-wrap')).toHaveAttribute('data-character', '17');
   await expect(onA).toHaveAttribute('data-reaction', 'laugh');
   await expect(onA.getByTestId('emote-text')).toHaveText('تعيش وتوكل غيرها');
+  // and B's laugh is in B's voice
+  await expect.poll(() => sounds(a)).toEqual(['local:clap:3', 'remote:laugh:17']);
   expect(errors).toEqual([]);
 });
 

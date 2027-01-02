@@ -2,7 +2,50 @@ import { useEffect, useState } from 'react';
 import { AVATAR_CHARACTERS } from '../../shared/avatars.ts';
 import { QUIP_IDS, REACTIONS, type Expression, type Reaction } from '../../shared/quips.ts';
 import { ReactiveAvatar } from '../components/ReactiveAvatar.tsx';
-import { audioContext } from '../fx/sound.ts';
+import { audioContext, unlockAudio } from '../fx/sound.ts';
+import { voiceOf } from '../characters/voices.ts';
+import { planVocal, renderVocal } from '../fx/vocal.ts';
+
+/** render one vocalization offline and measure it (for e2e/character-voices.spec.ts) */
+async function measureVocal(character: number, reaction: Reaction) {
+  const rate = 22050;
+  const plan = planVocal(voiceOf(character), reaction, character);
+  const ctx = new OfflineAudioContext(1, Math.ceil((plan.length + 0.3) * rate), rate);
+  renderVocal(ctx, ctx.destination, voiceOf(character), plan, 0);
+  const d = (await ctx.startRendering()).getChannelData(0);
+  let peak = 0;
+  let sum = 0;
+  let cross = 0;
+  for (let i = 0; i < d.length; i++) {
+    peak = Math.max(peak, Math.abs(d[i]));
+    sum += d[i] * d[i];
+    if (i && (d[i - 1] < 0) !== (d[i] < 0)) cross++;
+  }
+  // loudest 50 ms window: autocorrelation pitch there
+  const w = Math.round(rate * 0.05);
+  let best = 0;
+  let at = 0;
+  for (let i = 0; i + w < d.length; i += w / 2) {
+    let e = 0;
+    for (let j = i; j < i + w; j++) e += d[j] * d[j];
+    if (e > best) {
+      best = e;
+      at = i;
+    }
+  }
+  let lag = 0;
+  let top = -Infinity;
+  for (let L = Math.round(rate / 900); L < Math.round(rate / 50); L++) {
+    let c = 0;
+    for (let j = at; j < at + w - L; j++) c += d[j] * d[j + L];
+    if (c > top) {
+      top = c;
+      lag = L;
+    }
+  }
+  return { peak, rms: Math.sqrt(sum / d.length), brightness: cross / (d.length / rate), pitch: rate / lag, length: plan.length };
+}
+if (typeof window !== 'undefined') (window as unknown as { __measureVocal?: typeof measureVocal }).__measureVocal = measureVocal;
 import { setVoiceStream } from '../voice/voiceStreams.ts';
 
 const EXPRESSIONS: Expression[] = ['idle', ...QUIP_IDS];
@@ -78,9 +121,20 @@ export default function CharacterCheckPage() {
           </label>
         )}
       </div>
+      <p className="mb-2 text-xs text-ink-300">اضغط على شخصية لتسمع صوتها{reaction ? ` (${reaction})` : ' (اختار ردة فعل فوق)'}.</p>
       <div className="grid grid-cols-4 gap-4 sm:grid-cols-6 md:grid-cols-8">
         {AVATAR_CHARACTERS.map((name, i) => (
-          <div key={name} className="flex flex-col items-center gap-1" data-testid={`cc-char-${i}`}>
+          <div
+            key={name}
+            className="flex cursor-pointer flex-col items-center gap-1"
+            data-testid={`cc-char-${i}`}
+            title={voiceOf(i).style}
+            onClick={() => {
+              unlockAudio();
+              const ctx = audioContext();
+              if (ctx) renderVocal(ctx, ctx.destination, voiceOf(i), planVocal(voiceOf(i), reaction ?? 'laugh', i));
+            }}
+          >
             <ReactiveAvatar avatar={`${i}-0`} playerId={`test-${i}`} size={96} expression={expression} reaction={reaction} variant={reaction ? 'bust' : 'circle'} level={live ? undefined : level} />
             <span className="text-center text-[10px]">{name}</span>
           </div>
